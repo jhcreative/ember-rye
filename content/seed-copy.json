@@ -1,0 +1,859 @@
+{
+  "_note": "Ember & Rye seed copy (fictional). Keyed by slug.",
+  "tag_vocabulary": {
+    "music": {
+      "vocal-jazz": "Vocal jazz",
+      "hard-bop": "Hard bop",
+      "ballads": "Ballads"
+    },
+    "kitchen": {
+      "wood-fire": "Wood fire",
+      "seasonal-menu": "Seasonal menu",
+      "cocktails": "Cocktails"
+    }
+  },
+  "events": {
+    "hollis-brand-quartet": {
+      "title": "Hollis Brand Quartet",
+      "date": "2026-12-04",
+      "price_usd": 35,
+      "price_note": "$35 per seat; dinner is ordered at the table and billed separately.",
+      "summary": "Hollis Brand brings his quartet up from Grand Rapids for two sets of hard bop by the fire.",
+      "description": "Hollis Brand plays tenor saxophone the way Mike works the hearth: steady heat, then a flare when the tune asks for one. His quartet drives up from Grand Rapids twice a year, and the December trip is the one the band asks for first, snow tires and all. Expect hard bop at a pace that keeps the room leaning forward, two sets, and one ballad in each so the kitchen can catch its breath. Seats are $35 each; dinner is ordered from the board at your table and billed separately.",
+      "meta_description": "Hollis Brand Quartet plays two sets of hard bop at Ember & Rye. Seats are $35, and dinner is ordered at the table.",
+      "slug": "hollis-brand-quartet",
+      "word_count": 90,
+      "quote": {
+        "text": "I drive north for the bone-marrow butter on the sirloin. My drummer claims he comes for the music.",
+        "source": "Hollis Brand, tenor saxophone"
+      }
+    },
+    "mae-corrigan-trio": {
+      "title": "Mae Corrigan Trio",
+      "date": "2026-12-11",
+      "price_usd": 35,
+      "price_note": "$35 per seat; dinner is ordered at the table and billed separately.",
+      "summary": "Mae Corrigan sings standards and snow songs with piano, bass and brushes all night.",
+      "description": "Mae Corrigan sings close to the microphone and lets the trio carry the volume. She builds her set from standards and the colder songs of the season, the ones about snow, trains and people coming home, and she takes requests written on a cocktail napkin. Her pianist and bassist have played behind her since the trio formed, and her drummer stays on brushes all night. During her ballads the room gets quiet enough to hear a napkin unfold. Seats are $35 each, with dinner from the board billed separately.",
+      "meta_description": "Vocalist Mae Corrigan and her trio sing standards and winter ballads at Ember & Rye. Seats are $35.",
+      "slug": "mae-corrigan-trio",
+      "word_count": 89,
+      "quote": {
+        "text": "Mae finishes every night with a burnt-honey custard at the pass. Her bassist orders two, because she steals.",
+        "source": "Stacy Haverkamp, owner"
+      }
+    },
+    "winter-solstice-session": {
+      "title": "Winter Solstice Session",
+      "date": "2026-12-19",
+      "price_usd": 35,
+      "price_note": "$35 per seat; dinner is ordered at the table and billed separately.",
+      "summary": "The house band plays one long set as the bay goes dark before the longest night of the year.",
+      "description": "Once a season the house band drops the two-set format and plays straight through, and the winter session lands in the days before the solstice. The set runs close to three hours, with tunes called on the stand and plates sent out in the quiet stretches. Dmitri Redmer leads from the piano while June Halvorsen and Clarence Fox trade choruses on trumpet and tenor. The patio fire pits burn until the last tune. Seats are $35 each, and dinner from the board is billed separately.",
+      "meta_description": "Ember & Rye's house band plays one long set in the days before the winter solstice. Seats are $35.",
+      "slug": "winter-solstice-session",
+      "word_count": 85,
+      "quote": {
+        "text": "No set break means I eat my chocolate cake left-handed and keep a brush going with my right.",
+        "source": "Doug Kowalczyk, house band drums"
+      }
+    },
+    "low-brass-holiday-revue": {
+      "title": "Low Brass Holiday Revue",
+      "date": "2026-12-23",
+      "price_usd": 35,
+      "price_note": "$35 per seat; dinner is ordered at the table and billed separately.",
+      "summary": "Four trombones and a tuba turn the holiday songbook into slow blues and second-line marches.",
+      "description": "Four trombones and a tuba play the holiday songbook in arrangements Wendell Ostrowski writes each November. Carols turn into slow blues, a sleigh song becomes a second-line march, and one hymn is played so quietly that the bar stops pouring until it ends. That close to Christmas the room is mostly regulars, families home for the holidays and friends getting one night out before the relatives arrive. Wear the loud sweater; the band wears theirs. Seats are $35 each, and dinner from the board is billed separately.",
+      "meta_description": "Four trombones and a tuba play holiday arrangements at Ember & Rye two nights before Christmas. Seats are $35.",
+      "slug": "low-brass-holiday-revue",
+      "word_count": 87,
+      "quote": {
+        "text": "I write the tuba part low enough to rattle the coupes on the back bar. Stacy calls that the sixth player.",
+        "source": "Wendell Ostrowski, arranger"
+      }
+    },
+    "nye-bash": {
+      "title": "New Year's Eve Bash",
+      "date": "2026-12-31",
+      "price_usd": 125,
+      "price_note": "$125 per seat, dinner included.",
+      "summary": "Dinner from the hearth, two sets from the house band and a midnight pour, at $125 a seat.",
+      "description": "New Year's Eve is the one night the ticket covers dinner. Each $125 seat includes four courses from the hearth, two sets from the house band, and a glass of sparkling wine from Old Mission Peninsula poured at midnight. The first set starts with the first course, and the second runs to the countdown, with Mae Corrigan sitting in for two songs. At midnight the room steps out to the patio fire pits above the bay. The menu has planked whitefish, short rib from the coals and a tart cherry dessert, with a vegetarian menu on request at booking. Dress up, and bring the good coat.",
+      "meta_description": "Ring in the new year at Ember & Rye with four courses from the hearth, two sets of live jazz and a midnight pour, $125 a seat.",
+      "slug": "nye-bash",
+      "word_count": 106,
+      "quote": {
+        "text": "The cup mute comes out for the countdown. Ten seconds of open trumpet, then the whole room takes the melody.",
+        "source": "June Halvorsen, house band trumpet"
+      }
+    }
+  },
+  "past_nights": {
+    "blue-bottle-night": {
+      "slug": "blue-bottle-night",
+      "title": "The Blue Bottle Night",
+      "date": "2026-09-12",
+      "replaces": "Billie Night and the Fantabulous Blue bottles (our-story/billie-night)",
+      "tags": [
+        "vocal-jazz",
+        "cocktails"
+      ],
+      "music_tag": "vocal-jazz",
+      "kitchen_tag": "cocktails",
+      "meta_description": "Iris Delacourt sang ninety minutes without a set break under forty cobalt bottles, and the drink built for the night stayed through October.",
+      "sections": [
+        {
+          "heading": "One long set",
+          "paragraphs": [
+            "Iris Delacourt sang for ninety minutes without a set break on the second Saturday in September, and nobody in the dining room got up to leave.",
+            "She had asked for it that way. Most singers who come through want two sets and a breather; she wanted one long arc, starting with the bright, quick songs of late summer and ending on the slow ones that belong to the first cold night. Her trio followed her without a written list. The pianist watched her left hand for the key, and the bassist watched the pianist.",
+            "By the fourth song the room had gone quiet the way a room does when people stop talking to their tables and start listening. The kitchen slowed the pass to match, and plates went out between songs instead of during them."
+          ]
+        },
+        {
+          "heading": "The blue bottles",
+          "paragraphs": [
+            "The name came from the bar. Over the summer our bar manager had collected forty cobalt glass bottles at estate sales up and down the peninsula, and that night she lined them along the back bar with a candle behind each one. The whole stage end of the room turned a deep, cold blue, and every photograph from that night carries the color.",
+            "She built a drink to match: rye, a blueberry shrub, lemon and a float of dry sparkling wine from Old Mission, served in a coupe. We ran out of shrub before the last song, made a double batch on Monday, and kept the drink on the menu through October.",
+            "The bottles stayed too. Iris comes back in the spring, and she has already asked for them to be lit."
+          ]
+        }
+      ],
+      "word_count": 267,
+      "teaser": "Forty cobalt bottles turned the stage end of the room blue while Iris Delacourt sang ninety minutes straight."
+    },
+    "harvest-saturday-cats-be-wild": {
+      "slug": "harvest-saturday-cats-be-wild",
+      "title": "Harvest Saturday with Cats Be Wild",
+      "date": "2026-09-26",
+      "replaces": null,
+      "tags": [
+        "hard-bop",
+        "seasonal-menu"
+      ],
+      "music_tag": "hard-bop",
+      "kitchen_tag": "seasonal-menu",
+      "meta_description": "Cats Be Wild played hard bop on the first night of the harvest board: squash from the coals, pork with late apples and a plum tart.",
+      "sections": [
+        {
+          "heading": "Hard bop at harvest speed",
+          "paragraphs": [
+            "The harvest board starts on the last Saturday in September. This year Cats Be Wild drove up from Lansing to open it.",
+            "Angel Bushman plays trumpet and leads a quintet that plays fast without sounding hurried. The band took its name from its first rehearsal, in a barn outside Lansing that four barn cats refused to leave. Their book is mostly hard bop written by Bushman and her pianist, Lucille Marsh, with a few standards taken at tempos that had the floor staff walking a little quicker. The first set opened with a Bushman original called \"Peninsula Road\" and held a strong pace until the ballad that closed it.",
+            "The second set was where the band stretched. Their tenor player, Calvin Oduya, took a solo on the third tune that ran four full minutes, and the drummer answered with one of his own that stopped the bartenders mid-pour."
+          ]
+        },
+        {
+          "heading": "What was on the board",
+          "paragraphs": [
+            "The board changes the week the orchards and vineyards on Old Mission Peninsula start bringing in fruit, and the kitchen cooks whatever comes through the back door that morning.",
+            "That night it was squash roasted whole in the coals, pork shoulder with a sauce of late apples and cider vinegar, and a salad of bitter greens with grapes still warm from the fire. Dessert was a tart of the last plums with brown butter ice cream.",
+            "The quintet ate between sets at the table by the kitchen door, where the band always eats, and Bushman asked for the pork twice. They are booked for the same Saturday next September."
+          ]
+        }
+      ],
+      "word_count": 257,
+      "teaser": "Cats Be Wild played hard bop at harvest speed, and their trumpet leader ordered the pork shoulder twice."
+    },
+    "whitefish-night-gus-arneson-trio": {
+      "slug": "whitefish-night-gus-arneson-trio",
+      "title": "Whitefish Night with the Gus Arneson Trio",
+      "date": "2026-10-17",
+      "replaces": null,
+      "tags": [
+        "hard-bop",
+        "wood-fire"
+      ],
+      "music_tag": "hard-bop",
+      "kitchen_tag": "wood-fire",
+      "meta_description": "Gus Arneson's organ trio played two sets of blues while the kitchen cooked Lake Michigan whitefish on cedar planks beside the coals.",
+      "sections": [
+        {
+          "heading": "Moving the organ",
+          "paragraphs": [
+            "Gus Arneson travels with his own organ, which weighs as much as a small piano, and on October 17 it took four of our staff and the trio's drummer to carry it through the back door.",
+            "It was worth the effort. Arneson plays organ in the hard bop tradition, walking the bass line with his left hand and feet while the right hand cuts across the top, and his guitarist, Paulette Wren, plays chords clean enough that the organ never crowds her. The drummer, Sid Mahoney, keeps time so lightly that a loud instrument feels close and warm in a small room.",
+            "They played two sets of mostly blues in different clothes: shuffles, a slow minor blues and a fast one in F that closed the night. The organ's rotating speaker sat beside the hearth, and for two hours the room had two sources of heat."
+          ]
+        },
+        {
+          "heading": "Whitefish on the plank",
+          "paragraphs": [
+            "The kitchen built the menu around Lake Michigan whitefish, bought that morning from a fisherman who works the bay. We split the fillets, salted them for an hour and cooked them skin down on soaked cedar planks propped at the edge of the coals, so the fish took smoke from the wood and heat from the fire without touching the flame.",
+            "Each fillet came to the table on its plank with brown butter, dill and a potato cake crisped in cast iron beside the coals.",
+            "We sold sixty plates of whitefish that night, more than the dining room seats, because a dozen tables ordered a second round during the late set. Arneson has asked for the same menu when the trio returns in March."
+          ]
+        }
+      ],
+      "word_count": 270,
+      "teaser": "Five people carried an organ through the back door, and the kitchen sold sixty plates of whitefish off cedar planks."
+    },
+    "after-hours-session": {
+      "slug": "after-hours-session",
+      "title": "The After Hours Session",
+      "date": "2026-10-30",
+      "replaces": "Miles After Hours (our-story/miles-after-hours)",
+      "tags": [
+        "ballads",
+        "cocktails"
+      ],
+      "music_tag": "ballads",
+      "kitchen_tag": "cocktails",
+      "meta_description": "The house band kept playing after the kitchen closed: muted trumpet, brushes, ballads and a late list of stirred drinks until one in the morning.",
+      "sections": [
+        {
+          "heading": "After the last seating",
+          "paragraphs": [
+            "On the last Friday in October the kitchen closed at eleven, and the house band kept playing for whoever stayed.",
+            "The band has played late on Fridays since the club opened, but this was the first time we gave the habit a name and put it on the calendar. The after hours session runs from the last plate to the last tune, with the lights down to the candles and a short list from the bar. Dinner guests pay no cover, and the seats nearest the stand go first.",
+            "June Halvorsen led it with a cup mute in her trumpet, playing ballads slow enough that you could hear the ice shift in the glasses. Doug Kowalczyk played brushes the whole night. Dmitri Redmer kept the piano voicings low and open, and Della Okafor played the upright bass so softly that the front tables leaned closer."
+          ]
+        },
+        {
+          "heading": "The late list",
+          "paragraphs": [
+            "After eleven the bar runs a separate list of four drinks, all stirred and all built to sip through a long ballad. The one people asked about was the Last Seating: rye stirred with a liqueur of tart cherries from the peninsula and a dash of smoked bitters, served over one large piece of ice. The bar also keeps a pot of coffee going for the band and anyone driving home.",
+            "By one in the morning eleven people were left. The band closed with a slow lullaby that June's grandmother used to sing in Norwegian, and the house lights rose.",
+            "The session runs every Friday through the winter, starting when the kitchen closes."
+          ]
+        }
+      ],
+      "word_count": 258,
+      "teaser": "The kitchen closed at eleven and the band kept playing ballads with a cup mute until one in the morning."
+    },
+    "first-snow-corinne-abbott": {
+      "slug": "first-snow-corinne-abbott",
+      "title": "First Snow with Corinne Abbott",
+      "date": "2026-11-14",
+      "replaces": null,
+      "tags": [
+        "vocal-jazz",
+        "seasonal-menu"
+      ],
+      "music_tag": "vocal-jazz",
+      "kitchen_tag": "seasonal-menu",
+      "meta_description": "Corinne Abbott and guitarist Elias Brandt sang winter standards through the season's first lake-effect snow, on the first night of the winter board.",
+      "sections": [
+        {
+          "heading": "Snow off the lake",
+          "paragraphs": [
+            "The first real lake-effect snow of the season started at six on November 14, an hour before Corinne Abbott took the stand, and by the end of the first set Bellows Street was white.",
+            "We expected cancellations and got four. The rest of the room arrived with snow on their shoulders and stayed late, because nobody wanted to drive home in it yet.",
+            "Corinne sings with a guitarist, Elias Brandt, and nobody else. The duo suits her: she sings low and plain, with the lyric up front, and Brandt fills the space around her with chords that move like weather. She saw the snow through the front windows during the second song and changed the set on the spot, pulling every winter standard they knew to the top of the list.",
+            "Josie Haverkamp lit the patio fire pits anyway, and a few regulars took their cocoa outside to watch the snow fall on the bay."
+          ]
+        },
+        {
+          "heading": "The winter board",
+          "paragraphs": [
+            "The winter board started the same night. The kitchen had been braising short ribs in red wine from the peninsula since morning, and each one went from the oven onto the coals for a last char, then onto a celery root purée with pickled red onion for brightness.",
+            "There was a squash soup with brown butter and sage, rye bread from the hearth, and a dark chocolate cake with tart cherries the kitchen had put up in syrup in July.",
+            "By the second set the snow had stopped, and Corinne finished on a quiet song about the first cold morning of the year. Half the room walked home."
+          ]
+        }
+      ],
+      "word_count": 263,
+      "teaser": "Lake-effect snow started an hour before the first song, so Corinne Abbott moved every winter standard to the top of the set."
+    },
+    "rowan-hart-solo-piano": {
+      "slug": "rowan-hart-solo-piano",
+      "title": "Rowan Hart, Solo Piano",
+      "date": "2026-11-27",
+      "replaces": null,
+      "tags": [
+        "ballads",
+        "wood-fire"
+      ],
+      "music_tag": "ballads",
+      "kitchen_tag": "wood-fire",
+      "meta_description": "Rowan Hart played two sets of solo piano for a room of families the Friday after Thanksgiving, while ducks turned on a spit over the coals.",
+      "sections": [
+        {
+          "heading": "The Friday after Thanksgiving",
+          "paragraphs": [
+            "The Friday after Thanksgiving fills the room with families home for the long weekend, and nobody at those tables wants anything loud.",
+            "So we booked Rowan Hart for a night of solo piano. Hart lives on the peninsula, teaches at Interlochen Arts Academy during the school year, and plays ballads with a patience that suits a room full of people who ate too much on Thursday. He played two long sets of standards, old show tunes and a few hymns, and took requests from a table of three generations who have been coming to the club since it opened.",
+            "The request that landed hardest came from the youngest at that table, a ten-year-old who asked for the song her grandparents danced to at their wedding. Hart did not know it. Her grandmother hummed the first eight bars beside the piano, and he played it back to her, chords and all."
+          ]
+        },
+        {
+          "heading": "Duck from the hearth",
+          "paragraphs": [
+            "The kitchen took a night off from turkey. We roasted whole ducks on a spit over the coals, basted them with their own fat and a glaze of honey and cider, and carved them at the pass.",
+            "They went out with farro, roasted turnips and a sauce of dried cherries and red wine. The bar poured a late harvest Riesling from Old Mission with dessert, an apple tart baked in a cast iron pan set on the embers.",
+            "Hart plays again on the Friday after Thanksgiving next year, and the family at the long table has already asked for the same seats."
+          ]
+        }
+      ],
+      "word_count": 252,
+      "teaser": "Rowan Hart played solo piano for families home for the long weekend, and a grandmother hummed her wedding song beside the bench."
+    }
+  },
+  "our_story": {
+    "title": "Our Story",
+    "headline": "From a Backyard Fire to Bellows Street",
+    "paragraphs": [
+      "Ember & Rye started as a Sunday supper in Mike and Stacy Haverkamp's backyard on Old Mission Peninsula. Mike cooked over a fire pit he dug himself, a friend's trio set up beside the garage, and the neighbors carried their own chairs across the lawn and stayed long after the coals went gray and the cherry orchards went dark.",
+      "Mike had cooked on the line downtown for twelve years and wanted a kitchen with no knobs. Stacy spent her teenage summers playing trumpet at Interlochen Arts Camp, and she still had the number of half the working players between Grand Rapids and the Straits. Eight guests became forty, and people started asking for the next date before the dishes were dry.",
+      "In 2019 the Haverkamps found the old grain building on Bellows Street, with windows on Grand Traverse Bay and a back room big enough for forty. They put a single wood fire at the center of the kitchen, gave the band a proper stand, and priced dinner so a regular could come twice a month. The dining room seats about fifty.",
+      "There is one Ember & Rye, and the family owns it. Mike still works the fire most nights. Stacy books every band, seats the room and closes the bar after the late set. Their daughter, Josie, runs the patio in summer and the fire pits in winter, and their son, Ben, is the first one called when Gus Arneson's organ needs carrying through the back door.",
+      "Stacy books by one test: she has to want to hear the band on a snowy weeknight with the lake effect coming sideways off the bay. That test brought a hard bop quintet named for four stubborn barn cats up from Lansing to open the harvest board, and it put Clarence Fox on the tenor chair."
+    ]
+  },
+  "visit_extras": {
+    "bay_view": "Every table in the dining room looks out on Grand Traverse Bay. In December the light leaves the water by five, so the first seating watches the bay go from silver to dark.",
+    "patio_summer": "From June through September the patio opens on the bay side, with a fire at one end and the band carried outside through the open doors. It fills first during Cherry Festival week, when Front Street is shoulder to shoulder.",
+    "patio_winter": "Through December the patio holds four fire pits, cedar garland and a string of lights along the rail, and a cocoa cart open to anyone with a seat that night. Cocoa comes plain or with a pour of cherry brandy, and the kitchen sends out s'mores made with its own marshmallows."
+  },
+  "house_band": [
+    {
+      "name": "Dmitri Redmer",
+      "instrument": "Piano",
+      "line": "Dmitri spent three summers in the jazz program at Interlochen Arts Camp and now leads the band from the piano, writing most of its arrangements at the bar before service."
+    },
+    {
+      "name": "Della Okafor",
+      "instrument": "Upright bass",
+      "line": "Della plays an old upright she found at a church sale in Petoskey and has held the band's time since the club opened."
+    },
+    {
+      "name": "Doug Kowalczyk",
+      "instrument": "Drums",
+      "line": "Doug keeps a drum kit small enough to fit in a hatchback and plays brushes for most of the night."
+    },
+    {
+      "name": "Clarence Fox",
+      "instrument": "Tenor saxophone",
+      "line": "Clarence grew up three blocks from the bay, majored in jazz at Interlochen Arts Academy, and plays tenor with a big, round sound that suits a slow tune."
+    },
+    {
+      "name": "June Halvorsen",
+      "instrument": "Trumpet",
+      "line": "June plays with a cup mute most nights and takes it out for the last tune of the second set."
+    },
+    {
+      "name": "Nell Brightwater",
+      "instrument": "Vocals",
+      "line": "Nell sings with the band on Saturdays and learned half her standards from her grandmother's records."
+    }
+  ],
+  "shirts": {
+    "flame-mark-tee": {
+      "name": "Flame Mark Tee",
+      "kind": "core mark",
+      "description": "Our flame mark sits small on the left chest, printed charcoal on the white shirt and bone on the black. The cotton is heavyweight and cut straight, and it is the shirt the floor staff wear on a Friday, so expect somebody at the farmers market to ask you for a table.",
+      "slug": "flame-mark-tee",
+      "sizes": "S to XXL",
+      "colors": [
+        "white",
+        "black"
+      ],
+      "prices_usd": {
+        "short_sleeve": 30,
+        "long_sleeve": 36
+      }
+    },
+    "blue-bottle-night-tee": {
+      "name": "Blue Bottle Night Tee",
+      "kind": "past-night print (blue-bottle-night)",
+      "description": "Forty cobalt bottles lit the back bar the night Iris Delacourt sang ninety minutes straight in September, and five of them made it onto this shirt, each with a candle above it. The front keeps the flame small on the left chest, and the print runs cobalt and bone on black, cobalt and charcoal on white.",
+      "slug": "blue-bottle-night-tee",
+      "sizes": "S to XXL",
+      "colors": [
+        "white",
+        "black"
+      ],
+      "prices_usd": {
+        "short_sleeve": 30,
+        "long_sleeve": 36
+      }
+    },
+    "after-hours-tee": {
+      "name": "After Hours Tee",
+      "kind": "past-night print (after-hours-session)",
+      "description": "The back carries the words After Hours between two rules, with the date of the first after hours session, October 30, 2026, set small below them. It is the shirt for the eleven people who were still there at one in the morning, and for everyone who stays after the kitchen closes. It prints bone on black and charcoal on white.",
+      "slug": "after-hours-tee",
+      "sizes": "S to XXL",
+      "colors": [
+        "white",
+        "black"
+      ],
+      "prices_usd": {
+        "short_sleeve": 30,
+        "long_sleeve": 36
+      }
+    }
+  },
+  "footer": "Ember & Rye is a fictional supper club, built as a Tailor demo. Checkout runs in test mode; no card is ever charged.",
+  "home": {
+    "title": "Dinner by the Fire, Jazz After Dark",
+    "meta_description": "Ember & Rye is a supper club on Grand Traverse Bay in Traverse City: dinner from one wood fire and live jazz, Wednesday through Sunday.",
+    "intro": {
+      "headline": "The Haverkamps' Room on the Bay",
+      "paragraphs": [
+        "Mike Haverkamp cooks everything on one wood fire in the middle of the kitchen. Stacy Haverkamp books the band and pours the last rye. Between them sits a dining room of about fifty seats facing Grand Traverse Bay, with a bandstand close enough to hear the drummer switch to brushes."
+      ],
+      "cta_label": "See the December nights",
+      "cta_href": "/shop"
+    },
+    "night": {
+      "headline": "How a Friday Goes",
+      "steps": [
+        [
+          "5:00, the bay turns pink",
+          "Doors open as the light starts to leave the water. Take a stool at the bar and order a rye before the tables fill."
+        ],
+        [
+          "7:30, the first set",
+          "The band starts as the first plates leave the fire. Order the short rib from the coals and the hearth loaf for the table."
+        ],
+        [
+          "9:30, the second set",
+          "The second set runs louder and looser. Around the holidays Dmitri waves up the Interlochen kids home on break, and the room cheers them like family."
+        ],
+        [
+          "After eleven, the after hours session",
+          "The kitchen closes and the house band keeps going: ballads, a cup mute, four stirred drinks and a pot of coffee for whoever is driving home."
+        ]
+      ]
+    },
+    "facts_headline": "Before You Go",
+    "reviews_label": "These are sample reviews, written for the demo.",
+    "closing": {
+      "headline": "Come for Dinner, Stay for the Last Set",
+      "body": "The kitchen takes its last order at ten, or eleven on Fridays, and the band plays until the room empties.",
+      "cta_label": "Plan your night",
+      "cta_href": "/visit"
+    }
+  },
+  "know_before": [
+    {
+      "label": "When",
+      "value": "Wednesday to Sunday. Doors at 5:00; sets at 7:30 and 9:30"
+    },
+    {
+      "label": "Seats",
+      "value": "$35 a seat on the December nights; New Year's Eve $125 with dinner"
+    },
+    {
+      "label": "Dinner",
+      "value": "Ordered at the table: shared plates $9 to $14, plates from the fire $26 to $42"
+    },
+    {
+      "label": "The bar",
+      "value": "Twelve stools, walk-ins every night, no cover, full menu"
+    },
+    {
+      "label": "Wear",
+      "value": "What you'd wear to a friend's good dinner party; boots welcome all winter"
+    },
+    {
+      "label": "Find us",
+      "value": "84 Bellows Street, Traverse City, on Grand Traverse Bay"
+    }
+  ],
+  "quotes": {
+    "home-steak-and-horn": {
+      "page": "home",
+      "status": "existing words, new image",
+      "quote": "You come for the steak and stay three hours for the horn. The fire and the band are having the same conversation.",
+      "attribution": "Northern Lakes Table",
+      "source": "Neighborhood Review",
+      "image": "hero-piano-hand-low-light.jpg"
+    },
+    "home-stool-by-the-drums": {
+      "page": "home",
+      "status": "new",
+      "quote": "Order the planked whitefish, take the stool nearest the drums and let the snow do whatever it wants outside.",
+      "attribution": "Cherry Country Supper Guide",
+      "source": "Winter Rooms",
+      "image": "room-lounge-red-chandelier.jpg"
+    },
+    "menu-order-the-trout": {
+      "page": "menu",
+      "status": "existing words, new image",
+      "quote": "Order the trout, sit near the bandstand, and don't make plans for after.",
+      "attribution": "One of our regulars",
+      "source": null,
+      "image": "kitchen-brick-oven-fire.jpg"
+    },
+    "story-passing-through": {
+      "page": "our-story",
+      "status": "existing words, existing image",
+      "quote": "Whoever is passing through town and wants to play until late: that's who's on the stand tonight.",
+      "attribution": "Ember & Rye",
+      "source": null,
+      "image": "kitchen-glowing-embers.jpg"
+    },
+    "story-no-knobs": {
+      "page": "our-story",
+      "status": "new",
+      "quote": "If it can't be cooked over the fire, it doesn't go on the board.",
+      "attribution": "Mike Haverkamp",
+      "source": null,
+      "image": "hearth-fireplace-flames.jpg"
+    },
+    "visit-window-at-five": {
+      "page": "visit",
+      "status": "new",
+      "quote": "Ask for a window table at five and order the rye before the band starts.",
+      "attribution": "Cherry Country Supper Guide",
+      "source": "Winter Rooms",
+      "image": "bay-west-arm-winter-shore.jpg"
+    },
+    "band-snowstorm": {
+      "page": "our-story/the-house-band",
+      "status": "new",
+      "quote": "I hired Dmitri after one set, and he picked everyone else on that stand.",
+      "attribution": "Stacy Haverkamp",
+      "source": null,
+      "image": "past-guitar-fingers-frets.jpg"
+    },
+    "private-events-back-room": {
+      "page": "visit/private-events",
+      "status": "new",
+      "quote": "The back room is the rare private dinner where the band is the reason people stay late.",
+      "attribution": "Northern Lakes Table",
+      "source": "Best Rooms Up North",
+      "image": "past-guitar-silhouette-spotlight.jpg"
+    },
+    "supper-club-last-set": {
+      "page": "blog/what-we-mean-by-a-supper-club",
+      "status": "existing words, new image",
+      "quote": "Come for dinner, stay for the last set.",
+      "attribution": "Ember & Rye",
+      "source": null,
+      "image": "drink-rye-old-fashioned-strained.jpg"
+    },
+    "film-post-silence": {
+      "page": "blog/how-two-players-fill-a-room",
+      "status": "new",
+      "quote": "With no bass player, the silence takes the bass chair. You can hear the room lean in to fill it.",
+      "attribution": "Dmitri Redmer",
+      "source": null,
+      "image": "night-grand-piano-hands.jpg"
+    }
+  },
+  "visit": {
+    "meta_description": "Hours, prices, dress, bar seating, parking and booking for Ember & Rye, a jazz supper club on Grand Traverse Bay in Traverse City.",
+    "headline": "Plan Your Night",
+    "lede": "This page answers what first-timers ask us most: what a night costs, when to come, where to sit and how to book.",
+    "booking": {
+      "headline": "How Booking Works",
+      "paragraphs": [
+        "On the five December nights, dining room seats are booked online: $35 a seat, with dinner ordered at the table, and $125 on New Year's Eve with four courses included. Your seats hold the table for both sets.",
+        "Every other night there is no cover anywhere in the room. Call (231) 555-0182 to hold a table, or walk in and take a stool at the bar."
+      ],
+      "cta_label": "Book a December night",
+      "cta_href": "/shop"
+    },
+    "dinner_cost": {
+      "headline": "What Dinner Costs",
+      "body": "Dinner is ordered from the board at your table and billed apart from your seats. Shared plates run $9 to $14 and plates from the fire $26 to $42. Two shared plates and two from the fire come to about $75 to $105 before drinks. Cocktails run $12 to $15, and the house rye pours at $11."
+    },
+    "week": {
+      "title": "Who's on the Stand",
+      "intro": "This is the usual week. The five December nights are ticketed, and the shop lists each one.",
+      "records": [
+        {
+          "day": "Wednesday",
+          "who": "The house trio",
+          "note": "piano, bass, brushes"
+        },
+        {
+          "day": "Thursday",
+          "who": "The Band Sessions",
+          "note": "players passing through town"
+        },
+        {
+          "day": "Friday",
+          "who": "Guest act, then After Hours",
+          "note": "ballads after eleven"
+        },
+        {
+          "day": "Saturday",
+          "who": "The house band with Nell Brightwater",
+          "note": "standards"
+        },
+        {
+          "day": "Sunday",
+          "who": "Solo piano supper",
+          "note": "ballads, early night"
+        }
+      ]
+    },
+    "reserve_card": {
+      "kicker": "Other nights",
+      "line": "Call (231) 555-0182 for a table. The bar takes walk-ins.",
+      "button": "See the December nights",
+      "href": "/shop"
+    },
+    "faq_title": "Good to Know",
+    "faq": [
+      {
+        "q": "Can we sit at the bar?",
+        "a": "Yes. The twelve stools take walk-ins every night with no cover, December nights included, and they have the best view of the drummer."
+      },
+      {
+        "q": "What should we wear?",
+        "a": "Jeans and a sweater fit right in, and so does the dress you've been saving. From November on, wear boots and bring a warm coat for the patio fire pits."
+      },
+      {
+        "q": "When should we arrive?",
+        "a": "Come at five or six for an unhurried dinner before the first set at 7:30."
+      },
+      {
+        "q": "What if the band starts late?",
+        "a": "Then dinner gets a head start. The kitchen paces plates to the stand, and a late set still runs its full length."
+      },
+      {
+        "q": "Where do we park?",
+        "a": "Street parking on Bellows Street and the blocks around it is free after six. The transit stop is a five-minute walk, and the host stand will call you a cab after the late set."
+      },
+      {
+        "q": "Can we bring the kids?",
+        "a": "Dinner is for all ages, and families fill the room around the holidays. The bar and the after hours session are for guests 21 and older."
+      },
+      {
+        "q": "Do you cook for vegetarians and allergies?",
+        "a": "Yes. The squash roasted whole is a vegetarian plate from the fire, and the kitchen works around allergies when you tell us at booking."
+      },
+      {
+        "q": "What if we can't make it?",
+        "a": "Call us by noon on the day of your night, and we move your seats to another night with room."
+      },
+      {
+        "q": "Is the room accessible?",
+        "a": "The front door and the bar are step-free. Tell us about access needs when you book, and we set your table to suit."
+      },
+      {
+        "q": "Can we book the back room?",
+        "a": "Yes, for up to forty guests, with dinner off the same fire and a band of your own. Private Events has the details."
+      }
+    ]
+  },
+  "private_events": {
+    "meta_description": "Book the back room at Ember & Rye for up to forty guests: dinner from the wood fire, your own band and your own door onto Bellows Street.",
+    "headline": "Book the Back Room",
+    "lede": "Bring up to forty of your people for dinner off the same fire as the dining room and a band that plays to your crowd.",
+    "cards": [
+      {
+        "title": "The Supper",
+        "body": "Mike cooks family-style plates from the hearth. Most groups choose four courses and finish with the tart cherry cake."
+      },
+      {
+        "title": "The Set",
+        "body": "Choose the house trio for dinner, or the full band for two sets and room to dance. Send Stacy the songs your people love, and Dmitri works them into the set."
+      },
+      {
+        "title": "The Room",
+        "body": "The room is yours from five until late, with its own door and its own bar. In December your guests can step out to the patio fire pits for cocoa between sets."
+      }
+    ],
+    "cost": {
+      "headline": "What It Costs",
+      "body": "Planning starts with a $500 deposit, booked in the shop and credited to your bill. Dinner is priced per guest once the menu is set, and most back room dinners land between $65 and $95 a guest before drinks. The band is quoted by the set."
+    },
+    "steps_headline": "How It Works",
+    "steps": [
+      "Email the date and your head count.",
+      "Stacy replies with open dates, a sample menu and a band to match.",
+      "Book the planning deposit in the shop to hold the date.",
+      "Plan the menu with Mike three weeks ahead of the night.",
+      "Arrive at five. We have the fire going."
+    ],
+    "good_for": "Rehearsal dinners, holiday parties, retirement toasts, the birthday that ends in a zero and the team dinner nobody wants to end early.",
+    "ask": "Tell us the date and the head count:",
+    "deposit_cta": "Hold a date with the $500 deposit",
+    "deposit_href": "/shop/event-planning"
+  },
+  "menu": {
+    "meta_description": "The winter board at Ember & Rye: plates from one wood fire, priced so a regular can come twice a month.",
+    "intro": "Everything is cooked over oak and cherry embers, the board changes weekly, and the plates from the fire share well between two.",
+    "sections": [
+      {
+        "heading": "Shared Plates",
+        "items": [
+          {
+            "name": "The hearth loaf",
+            "detail": "cultured butter, smoked salt. Baked to order; ask early.",
+            "price_usd": 9
+          },
+          {
+            "name": "Ember-roasted carrots",
+            "detail": "rye-bread crumble, cultured butter",
+            "price_usd": 12
+          },
+          {
+            "name": "Squash soup",
+            "detail": "brown butter, sage",
+            "price_usd": 11
+          },
+          {
+            "name": "Bitter greens",
+            "detail": "warm grapes from the fire, aged cheddar",
+            "price_usd": 14
+          }
+        ]
+      },
+      {
+        "heading": "From the Fire",
+        "items": [
+          {
+            "name": "Whitefish on the plank",
+            "detail": "Lake Michigan whitefish, brown butter, dill, potato cake",
+            "price_usd": 30
+          },
+          {
+            "name": "Whole grilled trout",
+            "detail": "lemon, charred scallion",
+            "price_usd": 28
+          },
+          {
+            "name": "Short rib from the coals",
+            "detail": "celery root, pickled red onion",
+            "price_usd": 38
+          },
+          {
+            "name": "Oak-fired sirloin",
+            "detail": "coal-roasted onion, bone-marrow butter",
+            "price_usd": 42
+          },
+          {
+            "name": "Squash roasted whole",
+            "detail": "farro, brown butter, toasted seeds",
+            "price_usd": 26
+          }
+        ]
+      },
+      {
+        "heading": "At the Bar",
+        "items": [
+          {
+            "name": "Rye, neat",
+            "detail": "the house pour, and the reason for half the name",
+            "price_usd": 11
+          },
+          {
+            "name": "The Last Seating",
+            "detail": "rye, tart cherry liqueur, smoked bitters; after eleven on Fridays",
+            "price_usd": 15
+          },
+          {
+            "name": "Low-proof cocktails",
+            "detail": "built for a long night",
+            "price_usd": 12
+          },
+          {
+            "name": "Natural wine",
+            "detail": "six by the glass, thirty by the bottle",
+            "price_usd": null
+          },
+          {
+            "name": "Cocoa from the patio cart",
+            "detail": "plain, or with a pour of cherry brandy",
+            "price_usd": 6
+          }
+        ]
+      },
+      {
+        "heading": "To Finish",
+        "items": [
+          {
+            "name": "Dark chocolate cake",
+            "detail": "tart cherries put up in July",
+            "price_usd": 11
+          },
+          {
+            "name": "Burnt-honey custard",
+            "detail": "",
+            "price_usd": 10
+          },
+          {
+            "name": "Warm olive-oil cake",
+            "detail": "smoked salt, crème fraîche",
+            "price_usd": 10
+          }
+        ]
+      }
+    ],
+    "wine_note": "Wine by the glass runs $12 to $16."
+  },
+  "signup": {
+    "title": "The Ember & Rye List",
+    "description": "This list is for people who like to know who's on the stand, what's coming off the fire and which nights are worth booking.",
+    "submit_label": "Put me on the list",
+    "consent": "On this demo the sign-up is only recorded on the site, no email is sent, and the address is deleted when the demo resets.",
+    "confirm_title": "You're on the list",
+    "confirm_body": "Your address is recorded on this demo site, and no email is sent. To see what the club has coming, start with the December nights.",
+    "confirm_cta": "See the December nights",
+    "already": "That address is already on the list.",
+    "invalid": "Check the address and try again.",
+    "image": "drink-rye-old-fashioned-strained.jpg"
+  },
+  "next_night": {
+    "kicker": "Next night",
+    "fallback_title": "The December nights",
+    "fallback_line": "Seats are $35; New Year's Eve is $125 with dinner.",
+    "price_line": "Seats $35, dinner ordered at the table",
+    "button": "Book seats"
+  },
+  "blog": {
+    "headline": "Notes from the Bandstand",
+    "intro": "We write up who played, what came off the fire and the film the band studies between sets. Start with the night of the first snow.",
+    "meta_description": "Notes from the bandstand at Ember & Rye: past nights, the winter board and what the house band studies between sets."
+  },
+  "house_band_page": {
+    "lede": "The house band holds the stand whenever no guest act is booked, plays the Band Sessions on Thursdays and stays for the after hours session every Friday through the winter.",
+    "count_line": "The band has six players.",
+    "film_link_lead": "What the band studies before a duo night:",
+    "film_link_label": "How Two Players Fill a Room",
+    "film_link_href": "/blog/how-two-players-fill-a-room"
+  },
+  "film_post": {
+    "slug": "how-two-players-fill-a-room",
+    "title": "How Two Players Fill a Room",
+    "date": "2026-11-20",
+    "tags": {
+      "music": "ballads",
+      "kitchen": "the-room"
+    },
+    "meta_description": "Some of the best nights this year had two players on the stand. Here is the film Stacy sends every duo before they play, and what the house band took from it.",
+    "teaser": "The film Stacy sends every duo before they play, and three things the house band took from it.",
+    "sections": [
+      {
+        "heading": "Two players, no net",
+        "paragraphs": [
+          "Some of our best nights this year had two players on the stand, or one. Corinne Abbott sang the first snow in with a single guitarist. Rowan Hart played the Friday after Thanksgiving alone. Late on most Fridays, the after hours session thins to Dmitri Redmer at the piano and June Halvorsen with a cup mute.",
+          "Before each of those nights, Stacy sends the players the same film: a piano and vibraphone duo, shot in an office with the audience standing a few feet away, with no bass, no drums and nowhere to hide. Dmitri watched it twice before his first duo night and came back with a page of notes on who leaves room for whom."
+        ]
+      },
+      {
+        "heading": "What the band took from it",
+        "paragraphs": [
+          "Leave the low end open. With no bass player, the piano's left hand plays lighter, and the room leans in to hear the part nobody is playing.",
+          "Hand off the lead the way the kitchen hands off a plate. Each player ends a phrase where the other can pick it up, and nobody plays over the pass.",
+          "Play to the size of the room. That office holds about as many people as our back room on a Thursday, and the film shows how quiet a crowd that size can get.",
+          "Hear the house band try all three at the after hours session, every Friday through the winter, once the kitchen closes."
+        ]
+      }
+    ],
+    "film": {
+      "title": "Chick Corea & Gary Burton: Tiny Desk Concert",
+      "caption": "Chick Corea and Gary Burton live at NPR Music's Tiny Desk Concert, 2016. Video from NPR Music on YouTube. Not an Ember & Rye night.",
+      "lead_in": "The film Stacy sends every duo:"
+    },
+    "word_count": 228
+  },
+  "shop": {
+    "headline": "Take a Seat",
+    "intro": "The December nights come first, then the shirts and a pair of coupes from behind the bar. Planning a party? The back room deposit is here too."
+  },
+  "about": {
+    "lede": "Ember & Rye cooks over one wood fire and books live jazz five nights a week, in the old grain building on Bellows Street, Traverse City, with every table facing the bay or the band.",
+    "access": "The front door and the bar are step-free, and the room is dim by design. Tell us about access needs when you book, and we set your table to suit.",
+    "press_lead": "Named one of the Best Rooms Up North by",
+    "press_citation_title": "Northern Lakes Table: Best Rooms Up North"
+  }
+}
