@@ -11,13 +11,15 @@ Tailor's client test fixtures and the showcase seed the team uses to fill a site
 band, night, review, order and email-list sign-up is invented, and checkout runs only against the Authorize.net
 sandbox. No picture shows Ember & Rye, because there is no Ember & Rye: each one is an illustration generated for the
 demo, a shirt drawing made for it, or a stock photograph from Wikimedia Commons standing in for a room that doesn't
-exist. **Start with the live site.** This repo is the depth behind it: the copy, the pictures, the credits and the
-decisions.
+exist. **Start with the walkthrough below.** This repo is the depth behind it: the copy, the pictures, the credits and
+the decisions.
 
-| ● Use | ☰ Read |
-|---|---|
-| **[ember-rye.apps.johnhiemstra.com](https://ember-rye.apps.johnhiemstra.com)** | [**What's invented, and what's real**](#2-whats-invented-and-whats-real) |
-| Buy a seat with the sandbox test card | The fiction, the pictures and the one real video |
+| ▶ Watch | ● Use | ☰ Read |
+|---|---|---|
+| **[The walkthrough, 1:18](https://www.youtube.com/watch?v=u3kpFPpndlM)** | **[ember-rye.apps.johnhiemstra.com](https://ember-rye.apps.johnhiemstra.com)** | [**What's invented, and what's real**](#2-whats-invented-and-whats-real) |
+| One visit, from the story to a seat | Buy a seat with the sandbox test card | The fiction, the pictures and the one real video |
+
+[![The Our Story page of Ember & Rye, from the walkthrough](content/video/walkthrough-still.jpg)](https://www.youtube.com/watch?v=u3kpFPpndlM)
 
 ---
 
@@ -86,7 +88,7 @@ flowchart LR
 - **The stock photographs.** Real photographs, in the public domain, released CC0 or under a Creative Commons license, and credited in
   [the credits file](content/images/credits.csv). None was taken at Ember & Rye or shows anyone connected with the
   fiction, and none shows a face: people appear only as hands, backs, silhouettes or a blur.
-- **One video.** The home page embeds Chick Corea and Gary Burton's Tiny Desk Concert from NPR Music on YouTube
+- **One video.** The blog post "How two players fill a room" embeds Chick Corea and Gary Burton's Tiny Desk Concert from NPR Music on YouTube
   (2016). Its caption reads: "Chick Corea and Gary Burton live at NPR Music's Tiny Desk Concert, 2016. Video from NPR
   Music on YouTube. Not an Ember & Rye night." It is the one real performance on the site.
 
@@ -162,7 +164,7 @@ answers became the team's rules.
 | 4 | Sessions on film, again | One real, recognizable performance from a channel with the rights, captioned as the real artist and event |
 | 5 | Buyer email | None. The order is confirmed on screen, and order notices go only to JHC, so the demo can't be used to send mail |
 | 6 | Which video? | Chick Corea and Gary Burton's Tiny Desk Concert, from NPR Music |
-| 7 | Walkthrough sound | Silent, with captions |
+| 7 | Walkthrough sound | Silent, with captions (later: hard bop music under captions, John's call on the first cut) |
 | 8 | The generated images | The sunset dining room is the home hero; the harvest quintet is the first face exception |
 | 9 | The brand | Dusk blue and Michigan sunset orange, charcoal text on warm paper, IM Fell with IBM Plex Sans |
 | 10 | The public repo, again | Copy and data only; the seed script stays in Tailor |
@@ -199,7 +201,7 @@ Each row was found by a review or a rehearsal, fixed, and checked again.
 | The contact address sat on a domain that could belong to a real business | Angela | hello@ember-rye.apps.johnhiemstra.com, on a domain JHC controls |
 | Event copy named weekdays, dates and a year. The nights roll forward a year after New Year's Eve, so the words would drift wrong | Angela | The date lives only in the event's date field; the words name the season, never the calendar |
 | The reserve card's "Check availability" button answered "A few tables left" without reading any data | Copy review | Removed as dishonest. The card states the reservation policy and links to Visit |
-| The Visit page said its videos came "straight from our channel", claiming a YouTube channel for a club that doesn't exist | Angela | The feed is gone from Visit; the home page's captioned Tiny Desk film carries the point |
+| The Visit page said its videos came "straight from our channel", claiming a YouTube channel for a club that doesn't exist | Angela | The feed is gone from Visit; the duo post's captioned Tiny Desk film carries the point |
 | Checkout recorded a buyer's consent to words the buyer was never shown | George's earlier Tailor ticket; fixed on Lisa's call | The consent words now show on the email step. They are versioned, each order records the version the buyer saw, and an order is refused if the words never reached the screen |
 | The email step promised a receipt the demo never sends | Henry, in rehearsal | The line under the email field follows the site's receipt setting: "We use this to find your order." |
 | After any visit to the blog, the House Band page stayed on its loading skeletons | Henry, in rehearsal | Fixed in Tailor for every site: a code page's script now runs after in-app navigation |
@@ -242,15 +244,17 @@ capabilities, without the code:
 
 ## 7. The walkthrough, and Henry
 
-The film is in production. Its link goes here once the final take is approved.
+**[Watch the walkthrough on YouTube](https://www.youtube.com/watch?v=u3kpFPpndlM)**, 1:18, with captions and music.
 
 Henry is the team's video editor. Nobody screen-records the walkthrough. Henry wrote a script that drives a browser
-through the happy path: the home page, the Winter Solstice Session, a sandbox ticket, the blog filtered to hard bop,
-a black long-sleeve shirt in size L, the House Band, the footer and the photo credits. Each beat holds for a set
-time and asserts what should be on screen, so a broken page fails the take instead of reaching the film.
+through a guest's visit in the order a guest decides: the home page and Our Story, the menu, Visit, the December
+nights, a seat bought with the sandbox card, then the blog's past nights (with a click into First Snow), The People
+and the shop. Each beat asserts what should be on screen, so a broken page fails the take instead of reaching the film.
 
-The walkthrough runs silent with captions, about three minutes. Henry's first rehearsal, on a preview, caught more
-than any other review; section 5 credits each find.
+The first cut ran three minutes, silent, and spent too long in the blog and the shop. John sent it back: the story,
+the menu and the schedule come before a purchase, at twice the pace, with music. Robert, Zara and Lena rebuilt the
+beat sheet with Henry, and the final cut runs 1:18, each beat cut to whole bars of the track. Henry's first
+rehearsal, on a preview, caught more than any other review; section 5 credits each find.
 
 ---
 
@@ -273,6 +277,8 @@ Each is resized and re-encoded for the web; nothing else is changed.
 **Illustrations:** sixteen, generated for this demo with Google Gemini, labeled as illustrations on the site.
 **Shirt drawings:** made for this demo.
 **Video:** "Tiny Desk Concert" by Chick Corea and Gary Burton, NPR Music, 2016, embedded from YouTube.
+**Walkthrough music:** "Off to Osaka" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution
+4.0 License, http://creativecommons.org/licenses/by/4.0/
 **Payments:** the Authorize.net sandbox.
 
 ---
