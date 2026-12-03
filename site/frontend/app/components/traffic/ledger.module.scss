@@ -1,0 +1,248 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// BACKLOG-0265 S4: the crawl matrix, the 404 ledger, the request explorer. Shared section parts
+// (eyebrow, toggle, error, notice) come from S3's traffic.module.scss; this file holds only
+// what S4 adds, and it shares the 4 KB route-CSS budget with S3 and S5 (C-16), so it is terse.
+// Data ink is fixed tokens only (D-45). The crawl map is text only (0363): no marks.
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  // The matrix header pins just under the view's pinned bar. The bar's height is MEASURED
+  // (CrawlMatrix sets this from it, 0364): it wraps on a phone, and grows by a line when the map
+  // is narrowed, so a px constant left a strip the rows showed through. Until it is measured: the
+  // tabs row + the tab gap + a 33px toggle and its 8px below.
+  --tlr-crawl-head-top: calc(
+    var(--tlr-site-tabs-bar-h, 44px) + var(--tlr-wb-tab-gap, #{$tlr-wb-tab-gap}) + 41px
+  );
+  > button {
+    align-self: flex-start;
+  }
+}
+.note,
+.gap {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  strong {
+    font-weight: $tlr-wb-weight-medium;
+  }
+}
+.note {
+  color: $tlr-color-text-subtle;
+}
+
+// ---- Matrix: a real <table> (D-54), 280px page column then 8 × 64px cells ----------------
+.matrix {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  max-width: calc(var(--tlr-wb-bleed, 0px) + 280px + 8 * 72px + 1px);
+  caption {
+    @include tlr-visually-hidden;
+  }
+  // THE TABLE PRIMITIVE'S LOOK (John, 2026-10-02: "use table primitive styles for the crawler
+  // table"), restated for a matrix the primitive can't host (its columns ARE the comparison, so it
+  // never stacks): caption-label headers, no tracking, on the panel ground, a hairline + soft
+  // shadow under them; 57.2px rows (0298) with a hairline between; the lead cell carries the gutter.
+  thead th {
+    @include tlr-caption-label(0);
+    white-space: nowrap;
+    position: sticky;
+    top: var(--tlr-crawl-head-top, 0px);
+    z-index: 1; // above the body, whose sticky lead column would otherwise paint over it
+    background: $tlr-color-editor-panel;
+    vertical-align: bottom;
+    padding: $tlr-space-2 0 0.2rem;
+    box-shadow:
+      0 1px 0 0 var(--tlr-color-border, #ddd),
+      0 5px 6px -3px rgba(0, 0, 0, 0.16);
+  }
+  tbody th,
+  tbody td {
+    height: calc(3.25rem * 1.1);
+    padding-block: calc(#{$tlr-space-1} + 3.25rem * 0.05);
+    padding-inline: 0;
+    vertical-align: middle;
+    border: 0;
+    // INSET, not the primitive's outer shadow: inside the cell's own box nothing can cover it.
+    box-shadow: inset 0 -1px 0 0 var(--tlr-color-border, rgba(0, 0, 0, 0.1));
+    font-weight: inherit; // a row header is not bold here: the title sets its own weight
+  }
+  tbody tr:last-child :is(th, td) {
+    box-shadow: none;
+  }
+  th:first-child {
+    width: calc(var(--tlr-wb-bleed, 0px) + 280px);
+    padding-inline-start: var(--tlr-wb-bleed, 0px);
+    text-align: start;
+  }
+  td {
+    text-align: center;
+    font-family: $tlr-wb-font;
+    font-size: $tlr-font-size-sm;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-seam] {
+    border-inline-start: 1px solid $tlr-color-seam;
+  }
+}
+// The lead cell: the page title as every Workbench table sets it (`.tlr-page-title`, 0298/0313),
+// one line, then its path as a "mono" value at the tables' one mono size.
+.page {
+  display: block;
+  font-size: calc(1.2263rem * 0.9 * 0.85);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.matrix .path {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9rem; // the tables' one "mono" size (0298); the global `code` rule would make it 1rem
+  font-weight: $tlr-wb-weight;
+  color: $tlr-color-text-subtle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+// The Gap analysis side panel (John, 2026-10-02): the gaps, the notes, the key — one column.
+.gaps {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.kind {
+  display: block;
+  color: $tlr-color-text-subtle;
+}
+// A column that does not apply under the current filter (the AI columns when the view is
+// narrowed to search) recedes, BY WEIGHT AND GREY, never by opacity: everything in it is text now
+// (0363), and 4.5:1 is owed to text in every state. At 40% opacity the label grey measured 2.19:1
+// on the panel (axe, the IA stream, 2026-09-29; the cells again, 0363). Caption and cells step down
+// to the light cut in the label grey instead — quieter, still AA (ADR-0106; colour discipline).
+.matrix .dim {
+  font-weight: $tlr-font-weight-util-light;
+  color: $tlr-color-text-subtle;
+}
+
+// The key's short forms, then a column that doesn't apply ("–"; after, so it stays subtle).
+.short {
+  min-width: 2.5em;
+  color: $tlr-color-text;
+  font-variant-numeric: tabular-nums;
+}
+.na {
+  color: $tlr-color-text-subtle;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-1 $tlr-space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: $tlr-space-1;
+  }
+}
+
+// ---- 404 ledger: two columns, 2fr / 1fr, top-aligned (D-33) --------------------------------
+.ledger {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: $tlr-space-8;
+  align-items: start;
+  > * {
+    min-width: 0; // a wide table must not push the probes column off the page
+  }
+}
+.one {
+  grid-template-columns: 1fr;
+}
+.probes {
+  margin: $tlr-space-2 0 0;
+  padding-inline-start: $tlr-space-5;
+  font-family: $tlr-wb-font;
+  font-variant-numeric: tabular-nums;
+}
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: $tlr-space-1 $tlr-space-3;
+  margin: 0;
+  font-family: $tlr-wb-font;
+  dt {
+    @include tlr-caption-label;
+  }
+  dd {
+    margin: 0;
+  }
+}
+.more {
+  @include tlr-hit-target(44px); // §8.4: touch targets are 44px on a phone
+}
+.hint {
+  display: block;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+
+// ---- Phone: each page's cells get their own row; headers set sideways (D-31) ---------------
+@include tlr-mobile {
+  .ledger {
+    grid-template-columns: 1fr;
+  }
+  // The Table primitive floors its lead column at the 270px search-box measure; a phone's
+  // Path | Hits | More has 330px in all, so the floor would push "More" off the edge.
+  .broken table :is(th, td):first-child {
+    min-width: 0;
+  }
+  .matrix {
+    th:first-child {
+      width: auto;
+    }
+    thead tr,
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(8, 36px);
+      column-gap: 2px;
+    }
+    tbody th {
+      grid-column: 1 / -1;
+      border: 0;
+    }
+    thead th:first-child {
+      display: none;
+    }
+    // A grid row is each header cell's containing block, so a sticky <th> can't leave it: on a
+    // phone the HEADER GROUP pins instead, on the same ground (0364; PQ-28, phones too).
+    // Its floor (the hairline + depth shadow) goes on the group too: the cells are rotated 180°,
+    // so a cell's own shadow paints at its TOP and a half-scrolled row butted into the header (Jony).
+    thead {
+      position: sticky;
+      top: var(--tlr-crawl-head-top, 0px);
+      z-index: 1;
+      background: $tlr-color-editor-panel;
+      box-shadow:
+        0 1px 0 0 var(--tlr-color-border, #ddd),
+        0 5px 6px -3px rgba(0, 0, 0, 0.16);
+    }
+    thead th {
+      position: static;
+      box-shadow: none;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      height: 76px;
+      text-align: start;
+    }
+  }
+}

@@ -1,0 +1,82 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  // Label sits tight to its input — a hairline 3px so the caption reads as
+  // attached to the field, not floating above it (John, 2026-06-09).
+  gap: 3px;
+  // Anchor for the absolutely-positioned FieldError below the input (PQ-12): the message
+  // floats out of flow so toggling it never reflows the form.
+  position: relative;
+}
+
+// Visually-hidden but screen-reader-available — for `hideLabel` (a table column header
+// names the field for sighted users; the <label> stays for AT).
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// The entered value is the emphasis voice (Voice 2): the brand's sans, demibold, black —
+// a value is the user's content. (Placeholder is the utility voice; set in app.scss.)
+.input {
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  // Fixed 40px height (touch target); single-line text auto-centres vertically.
+  height: $tlr-control-height;
+  padding: 0 $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+  // Default cap for a simple text input (John, 2026-06-09): a single field should
+  // not sprawl the full width of a wide form column. Where the container stretches
+  // it (e.g. `.tlr-admin-form input { width: 100% }`) it fills up to this cap; a
+  // caller that genuinely needs a wider field overrides locally.
+  max-width: 300px;
+
+  // Focus on the field's OWN border — one edge, never a second ring (policy).
+  @include tlr-field-focus;
+}
+
+// ── Editor config inputs match the toggle control (John, 2026-07-10) ──────────
+// In the editor (.tlr-admin), a config/metadata text input matches the Segmented toggle
+// beside it — the toggle's font-size (0.875rem) and its overall bordered height — so a
+// "name / title  ·  layout / lightbox" row reads as ONE control band, not two different
+// heights. The height MIRRORS the segment's box math: line (0.875rem × 1.1) + block
+// padding ($tlr-space-2 top+bottom) + the 1px track border top+bottom — so the input and
+// the toggle stay pixel-locked. An explicit height (not padding-derived) keeps the
+// invalid-state 2px border from reflowing the field (same reason the base height is fixed).
+:global(.tlr-admin) .input {
+  font-size: 0.875rem;
+  height: calc((0.875rem * 1.1) + (#{$tlr-space-2} * 2) + 2px);
+}
+// EXCEPT Page Content blocks: authored content reads at its own value size, not the
+// compact config band. Restore the default inside the stack (the deeper selector wins).
+:global(.tlr-admin) :global(.tlr-blockstack) .input {
+  font-size: $tlr-font-size-value;
+  height: $tlr-control-height;
+}
+
+// (Placeholder weight/colour is set once globally in app.scss — every input shares
+// the lighter 400 muted prompt, so it isn't repeated per-primitive.)
+
+// Invalid state — a danger border so the error is visible without relying on the
+// message text alone (color is not the only signal: the border also thickens).
+.input[aria-invalid="true"] {
+  border-color: $tlr-color-status-error;
+  border-width: 2px;
+  // Height is fixed + border-box, so the 2px border doesn't grow the field; only
+  // compensate the 1px horizontal so the text doesn't nudge.
+  padding-inline: calc(#{$tlr-space-3} - 1px);
+}

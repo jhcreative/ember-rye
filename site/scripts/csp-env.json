@@ -1,0 +1,42 @@
+{
+  "selected": "sandbox",
+  "modules": {
+    "ecom": {
+      "sandbox": {
+        "frame-src": [
+          "https://test.authorize.net",
+          "https://jstest.authorize.net",
+          "https://apitest.authorize.net"
+        ],
+        "form-action": [
+          "https://test.authorize.net"
+        ],
+        "script-src": [
+          "https://jstest.authorize.net"
+        ],
+        "connect-src": [
+          "https://jstest.authorize.net",
+          "https://apitest.authorize.net"
+        ]
+      },
+      "production": {
+        "frame-src": [
+          "https://accept.authorize.net",
+          "https://js.authorize.net",
+          "https://api.authorize.net"
+        ],
+        "form-action": [
+          "https://accept.authorize.net"
+        ],
+        "script-src": [
+          "https://js.authorize.net"
+        ],
+        "connect-src": [
+          "https://js.authorize.net",
+          "https://api.authorize.net",
+          "https://api2.authorize.net"
+        ]
+      }
+    }
+  }
+}

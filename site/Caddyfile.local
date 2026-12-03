@@ -1,0 +1,59 @@
+# Ember and Rye (er-v1110b) — local-dev Caddyfile
+#
+# Single :8080 block, HTTP only, no TLS, no Let's Encrypt.
+# Same reverse-proxy logic as production; security headers are
+# scaled-down to what is meaningful over plain HTTP locally.
+#
+# This file is what `docker compose -f docker-compose.local.yml up`
+# mounts into the caddy container.
+
+{
+	# Disable automatic HTTPS — local dev runs over plain HTTP on a
+	# non-standard port. Caddy would otherwise try to ACME-bootstrap.
+	auto_https off
+	admin off
+}
+
+:80 {
+
+	# Hide identity even locally — keeps prod/local parity tight.
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Permissions-Policy is protocol-independent, so it belongs here too —
+		# parity with prod (0.9.9 review, Cesar C-2). Only HSTS is correctly
+		# prod-only, because it is meaningful solely over HTTPS.
+		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+	}
+
+	# Response compression — same rationale as prod (Cesar C-1): stock Caddy
+	# zstd+gzip catches the uncompressed /api/* JSON; the frontend's already-
+	# compressed HTML is passed through untouched (existing Content-Encoding).
+	encode zstd gzip
+
+	# Same reverse-proxy logic as prod.
+	# BACKLOG-0222 and 0543: the same trailing-slash rule as the production Caddyfile.template (read the
+	# reasoning there), so a local instance and Tier 3 see the URL shape production serves.
+	@trailing_slash {
+		method GET HEAD
+		path_regexp trailing ^(/[^/\x5c\x00-\x1f\x7f-\x9f�](?:[^\x00-\x1f\x7f-\x9f�]*[^/\x00-\x1f\x7f-\x9f�])?)/+$
+		not path /api/* /.well-known/*
+	}
+	redir @trailing_slash {re.trailing.1}{?query} permanent
+
+	@api path /api/*
+	reverse_proxy @api backend:8000 {
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+	}
+
+	reverse_proxy frontend:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

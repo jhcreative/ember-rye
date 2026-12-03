@@ -1,0 +1,53 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// ReviewsTable (ECOM-REV-02) — the few rules the Table and SidePanel primitives do not own.
+
+.tab {
+  display: grid;
+  gap: $tlr-space-4;
+}
+
+// One line: the row keeps the Table's fixed height whatever the review's length. The
+// excerpt (a LENGTH cut, `reviewExcerpt`) clips to the column with an ellipsis and the
+// inline `more` (BACKLOG-0187) keeps its place at the end of the line — the link is never
+// pushed out of the cell by a long excerpt. Reading is the panel's job (John, 2026-09-18:
+// "all rows same height, click to read").
+.excerptCell {
+  display: flex;
+  align-items: baseline;
+  gap: $tlr-space-2;
+  min-width: 0;
+}
+.excerpt {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.more {
+  flex: none;
+}
+.srOnly {
+  @include tlr-visually-hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-3;
+  flex-wrap: wrap;
+}
+
+.when {
+  color: $tlr-color-text-muted;
+  font-size: 0.875rem;
+}
+
+// The text in full, paragraphs honoured — a visitor's line breaks are theirs.
+.full {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}

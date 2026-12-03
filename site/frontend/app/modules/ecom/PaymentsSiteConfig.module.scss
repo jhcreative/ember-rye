@@ -1,0 +1,106 @@
+// The Payments panel on the Commerce tab (ECOM-FRESH-M6b). Four lines of fact, so almost
+// everything comes from the primitives; only the definition-list rhythm is local.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// A two-column term/value list rather than a table: this is a handful of facts, and a table
+// would bring header chrome and border weight that four rows do not earn (PQ-2).
+//
+// CONTENT-FLOW CELLS (PQ-15): the term column is sized to its content and the value column
+// takes what it needs — neither is stretched to fill, so the eye travels only as far as the
+// text actually goes.
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  // px, because this is container geometry rather than within-content spacing (PQ-16).
+  column-gap: 16px;
+  row-gap: 6px;
+  margin: 0;
+
+  // THE CANON CAPTION LABEL, via the shared mixin — the single source of truth for the
+  // grey-uppercase caption (Roboto Condensed utility / 500 / label size / #646464). I
+  // hand-rolled these properties first and the right column drifted off the left's labels
+  // in face and tracking, which is the exact drift the mixin exists to prevent (John,
+  // 2026-08-04). Every other label in the editor @includes it; so does this one now.
+  dt {
+    @include tlr-caption-label;
+    line-height: 1;
+    align-self: center;
+  }
+
+  // The VALUE is the blackest ink on the panel — the same colour a heading carries, because
+  // the value is the fact the operator came for (PQ-11, contrast projects). It takes the UI
+  // face, matching the values in the Email column opposite rather than the page's body face.
+  dd {
+    margin: 0;
+    font-family: $tlr-wb-font;
+    font-size: 0.875rem;
+    color: var(--tlr-color-heading);
+    align-self: center;
+  }
+}
+
+// NOT a colour, and deliberately so. Nothing here has failed, so the error red would be a
+// lie; and a warm warning hue would be a new brand colour decision that is Jony's, not this
+// story's. Emphasis is carried by CONTRAST instead: higher contrast projects forward while
+// the surrounding facts recede (PQ-11), which is the codified way to mark the lines an
+// operator should read twice — sandbox mode, an unconfigured processor, open exceptions.
+.warn {
+  color: var(--tlr-color-heading);
+  font-weight: $tlr-wb-weight-medium;
+}
+
+.more {
+  margin: 0;
+  // Flows from the start with the rest of the panel; a link pushed to the edge would be an
+  // override, not a default (PQ-13).
+  margin-block-start: 4px;
+}
+
+// NUMERALS IN THE DISPLAY FACE, heavy — the house treatment for a figure that is the point of
+// its line (John, 2026-08-04; the same 800 the stat numerals and the brand mark use). Scoped to
+// the number itself, never the words around it: "13" is display, "months" stays in the UI face.
+.num {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  // Slightly up-sized so the heavier display face still reads at the weight of its neighbours.
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+// The evidence link now sits INLINE at the end of the retention line (John, 2026-08-04) rather
+// than on a row of its own — one fact, one line, with the way to the document at the end of it.
+// The way to the document, at the end of the retention line — the SAME treatment as the
+// evidence page's Back link, so the pair reads as one round trip (John, 2026-08-04): link blue,
+// the workbench control size, and the Pointer rather than a typed arrow character.
+.inlineMore {
+  // THE UTIL-LINK VOICE FROM THE MIXIN (PQ-22), not hand-rolled. This set its own size, weight
+  // and colour and NO font-family, so View rendered in whatever face the panel inherited
+  // instead of Roboto Condensed — the exact drift PQ-22 exists to stop, and it was already in
+  // the tree (John spotted it, 2026-08-04). Size/weight/colour now live in one place.
+  @include tlr-util-link;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  white-space: nowrap;
+
+  // The mark scales WITH the text rather than sitting at a fixed px size — em, so changing the
+  // link's size can never leave the arrow out of proportion beside it.
+  svg {
+    inline-size: 0.7em;
+    block-size: 0.7em;
+  }
+}
+
+// The divider between the two configurations sharing this panel (ecom06). The house seam
+// primitive, monochrome in the editor — one rule, not a second column.
+.seam {
+  border: 0;
+  border-block-start: 1px solid var(--tlr-color-border, #e4e0da);
+  // px — container geometry, not type (PQ-16).
+  margin-block: 24px 0;
+  width: 100%;
+}
+

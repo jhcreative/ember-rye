@@ -1,0 +1,878 @@
+// The buying surface (ECOM-FRESH-M3a) — the buy controls, the docked cart button, the drawer.
+//
+// A GLOBAL stylesheet for the same forced reason as sellable.scss: the controls are an HTML
+// STRING from `sellable-body.ts` and the drawer is built with DOM APIs by `cart-enhance.ts`,
+// so there are no React components to hash class names against. Namespaced `tlr-cart-*` /
+// `tlr-sellable__*`.
+//
+// Tokens only — the storefront inherits the instance theme. Container geometry in px (PQ-16);
+// type and within-content spacing in rem.
+
+// ── The buy controls ───────────────────────────────────────────────────────────────────────
+
+// Flow-start by default (the layout rule): the controls sit where the reading eye already is,
+// under the rail, not pushed to an edge.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *; // BACKLOG-0056: the breakpoint mixins
+
+.tlr-sellable__buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  // The group is emitted `hidden` and revealed by the enhancer (a cart needs JavaScript, and a
+  // dead button is worse than no button). One 44px row is the floor; the real reserve is the
+  // group's own box, laid out invisible from the first paint (sellable.scss, BACKLOG-0517),
+  // because a 44px guess was one row short wherever the row wraps.
+  min-height: 44px;
+}
+
+.tlr-sellable__cta {
+  // 44px is the pointer target floor, not a visual preference (PQ-10 — WCAG is the floor and
+  // the control must also serve a thumb as expected).
+  min-height: 44px;
+  padding: 0 20px;
+  // The BRAND PRIMARY, not the text colour (John, 2026-09-17): Buy now is a solid primary
+  // with light text; Add to cart is the primary as border and text on a transparent ground.
+  // A site whose primary is its ink sees no change; a site with a real primary sees its own.
+  border: 1px solid var(--tlr-color-brand-primary, var(--tlr-color-text, #0f0d0b));
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-color-brand-primary, var(--tlr-color-text, #0f0d0b));
+  color: var(--tlr-color-text-on-brand, var(--tlr-color-surface, #fffdfa));
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+// Depth through contrast (PQ-11): the secondary verb rests RECESSED — lower contrast, no fill
+// — and the primary projects. Add to cart is the ordinary act; Buy now is the deliberate one.
+.tlr-sellable__cta--add {
+  background: transparent;
+  color: var(--tlr-color-brand-primary, var(--tlr-color-text, #0f0d0b));
+}
+
+.tlr-sellable__cta:hover {
+  // Hover comes FORWARD (PQ-11). Both verbs answer the pointer — a control that only responds
+  // to a click reads as inert until it is too late.
+  background: var(--tlr-color-accent, var(--tlr-color-brand-primary, var(--tlr-color-text, #0f0d0b)));
+  color: var(--tlr-color-text-on-brand, var(--tlr-color-surface, #fffdfa));
+}
+
+.tlr-sellable__cta:disabled {
+  border-color: var(--tlr-color-border, #e4e0da);
+  background: transparent;
+  color: var(--tlr-color-text-muted, #6b6560);
+  cursor: not-allowed;
+}
+
+// An unavailable sellable is never hidden — it says why, in the server's own words.
+.tlr-sellable__buy--out {
+  min-height: 0;
+}
+
+// ── The docked cart button ─────────────────────────────────────────────────────────────────
+// Bottom-right: the top of the viewport belongs to content, not chrome (PQ-9). It exists ONLY
+// when the cart has something in it — a permanent "0" is ink that never earns its place (PQ-2).
+
+// The cart control — the last item of the HEADER nav (John, 2026-09-22; it was the footer's
+// last item before that, and a floating pill before that). No chrome of its own: it takes
+// whatever ink the row it is in uses — the header's on a light band, the footer's inverted
+// tone in the fallback — and sits in the same rhythm as the links beside it, because it is
+// the same kind of thing.
+//
+// In the header it is a direct child of `.tlr-primary-nav` (a `<span class="tlr-cart-item">`),
+// so it is the last thing in the row at every width — including below 640px, where the menu
+// list is hidden and only the toggle shows. It must be reachable on a phone: that is where a
+// cart is filled.
+.tlr-primary-nav > .tlr-cart-item {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 16px; // the nav's own rhythm; the row has no gap of its own here
+}
+.tlr-cart-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px; // pointer target floor (PQ-10)
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit; // the footer band's inverted tone, exactly as its sibling links take it
+  cursor: pointer;
+}
+
+.tlr-cart-button svg {
+  // px — container geometry (PQ-16). Sized to sit with the row's type rather than to
+  // announce itself.
+  width: 18px;
+  height: 18px;
+}
+
+// THE COUNT IS IN THE BODY FACE, TABULAR (C2: John, 2026-12-02, approving Jony's sign-off walk).
+// It was the display face (John, 2026-08-03), and a display face's numerals can misread at this
+// size: IM Fell's "1" reads as a capital I. The body face's tabular figures read as numbers on
+// every site and keep the count's width steady as it changes.
+.tlr-cart-button__count {
+  // An inline-block takes no underline from its link: the hover underline is the word's, never
+  // a bar under the number (Jony's second walk, 2026-12-02).
+  display: inline-block;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.0625rem;
+  line-height: 1;
+}
+
+.tlr-cart-button:hover,
+.tlr-cart-button:focus-visible {
+  text-decoration: underline; // the same hover its neighbours use — one row, one behaviour
+}
+
+.tlr-cart-button:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+}
+
+// The fallback for a page with NO footer nav: still reachable, still out of the content's
+// way. An unreachable cart would be worse than a floating one.
+.tlr-cart-button--floating {
+  position: fixed;
+  inset-block-end: 20px;
+  inset-inline-end: 20px;
+  z-index: 60;
+  min-width: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--tlr-color-text, #0f0d0b);
+  border-radius: 24px;
+  background: var(--tlr-color-text, #0f0d0b);
+  color: var(--tlr-color-surface, #fffdfa);
+}
+
+// ── The drawer ─────────────────────────────────────────────────────────────────────────────
+// Docked to the right on a wide viewport, and to the BOTTOM on a phone, where a full-height
+// side sheet would put the subtotal off-screen behind the keyboard-safe area.
+
+.tlr-cart-drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  // 400px since 2026-08-03 (John): the line is a product display now, not a list row.
+  width: min(400px, 100vw);
+  // NO padding here — "default to 0, pad per feature". The header band has to run edge to
+  // edge to sit on the site header's line, which a padded container cannot allow; the inset
+  // lives on `__body` instead (John, 2026-08-03).
+  padding: 0;
+  gap: 0;
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--tlr-color-border, #e4e0da);
+  // The panel FLOATS over the page, so it casts a shadow to its left — the same shadow
+  // language as the site header's (`0 2px 6px` at 12% ink), turned through 90° to match the
+  // edge it actually has. Without it the panel butts against the content on a hard line and
+  // reads as a column of the page rather than something laid over it.
+  box-shadow:
+    -4px 0 16px color-mix(in srgb, #{$tlr-color-neutral-ink} 14%, transparent),
+    // THE SCRIM (BACKLOG-0561, C1): a spread shadow dims the page behind the open drawer, so the
+    // drawer reads as a step the buyer is in, not a column beside the page. A shadow rather than
+    // an element: nothing to mount, nothing to forget to remove, and it goes when [hidden] does.
+    0 0 0 100vmax color-mix(in srgb, #{$tlr-color-neutral-ink} 35%, transparent);
+  background: var(--tlr-color-surface, #fffdfa);
+  color: var(--tlr-color-text, #0f0d0b);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+}
+
+.tlr-cart-drawer[hidden] {
+  display: none;
+}
+
+.tlr-cart-drawer__head {
+  display: flex;
+  // CENTRED, not baseline: the row is now a fixed-height band with an icon in it, and an
+  // icon has no baseline to sit on.
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  // THE SITE HEADER'S OWN BAND — same height token, same inline padding, same rule beneath
+  // (app.scss `.tlr-site-header:not([data-editor])`). The panel opens against that line, so
+  // any other number reads immediately as a different surface (John, 2026-08-03).
+  height: var(--tlr-header-h, 50px);
+  flex: none;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--tlr-color-border, #e4e0da);
+}
+
+// Everything below the band. The panel's own inset lives here.
+.tlr-cart-drawer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+}
+
+.tlr-cart-drawer__title {
+  margin: 0;
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  // The site name's size and weight (app.scss `.tlr-site-name`) — the panel title is the
+  // same order of thing on the same line, so it is set the same way.
+  font-weight: 500;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+// The × close. An ICON, not the word "Close" — a text link on the title's line competed with
+// it and read as content (John, 2026-08-03). Sized to the 44px pointer floor (PQ-10) while
+// the glyph itself stays small, so the target is generous without the mark being loud.
+.tlr-cart-drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // A negative INSET, not a negative margin: the button's target may overhang the band's
+  // padding without the panel growing (PQ-16 — px, container geometry).
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -12px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--tlr-color-text-muted, #6b6560);
+  cursor: pointer;
+}
+
+.tlr-cart-drawer__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+// Resting recedes, hover projects (PQ-11).
+.tlr-cart-drawer__close:hover {
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+.tlr-cart-drawer__close:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: -2px;
+}
+
+
+.tlr-cart-drawer__empty {
+  margin: 0;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+.tlr-cart-drawer__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// TWO COLUMNS, THREE ROWS (John, 2026-09-20): the cover on the left spanning every row; the
+// name, the selection, then one control row (QTY · remove · price) on the right. Before this
+// the QTY caption + field and the bin took a row of their own UNDER the cover and the whole
+// line ran ~220px; the controls now sit inside the cover's height and the line is 120px.
+//
+// 120px, ONE number for the column AND the picture. It was 96 (a 4:5 crop's width) against
+// a 120px square thumb after the 2026-09-08 "whole photo in a square" change — the thumb
+// overflowed its column and the title started 12px inside the picture. px, container
+// geometry (PQ-16).
+.tlr-cart-line {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 12px;
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--tlr-color-border, #e4e0da);
+}
+
+// The cover: a square box, the whole photo inside it, centred — a portrait fits its height,
+// a landscape its width. `contain` is exactly that; no crop, no focal point, so a product is
+// recognisable at every size (John, 2026-09-08).
+.tlr-cart-line__thumb {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-color-border, #e4e0da);
+}
+
+// The name-cover, for a product with no picture anywhere — the same fallback as the product
+// page (`.tlr-sellable__cover-type`) and the album grid, at cover size. Every line keeps the
+// square, so the text column starts on one vertical whether or not a picture exists.
+.tlr-cart-line__thumb--type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-size: 0.95rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--tlr-color-heading, #0f0d0b);
+}
+
+// The product name, beside its picture — the display face at 30px, the heaviest weight the
+// face has, in the darkest text colour (John, 2026-08-03).
+//
+// 500, NOT 700. EB Garamond is vendored at 400/500 only since the 800 cut was retired
+// (2026-08-01), so `font-weight: 700` resolves DOWN to 500 and merely LOOKS like a
+// deliberate bold. 500 is the heaviest that exists; stating it is what stops someone
+// "strengthening" it later and changing nothing.
+//
+// rem for type, px for containers (PQ-16): 1.875rem IS John's 30px at the 16px root, and it
+// still tracks a reader who has raised their browser's text size.
+.tlr-cart-line__title {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  color: var(--tlr-color-heading, #0f0d0b);
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-weight: 500;
+  font-size: 1.875rem;
+  line-height: 1.05;
+  text-decoration: none;
+}
+
+.tlr-cart-line__title:hover {
+  text-decoration: underline;
+}
+
+// The selection as sold ("Size: Small, Colour: Red") — present only when the sellable has
+// option sets at all.
+.tlr-cart-line__variant {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 4px 0 0;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-size: 0.85rem;
+}
+
+// The control row, pinned to the FOOT of the cover so the name at the top and the controls
+// at the bottom spread across the picture's height instead of huddling at its middle.
+// Quantity first, the remove beside it, the price last on the money column's right edge.
+.tlr-cart-line__controls {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The caption sits ON THE LINE with its field — the pair reads as one control.
+.tlr-cart-line__qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// THE ONE CAPTION on this surface (John, 2026-08-03): Subtotal, Shipping, Total all read the
+// same — uppercase, small, tracked, the site's BODY face, muted. (The line's "QTY" caption
+// shared this rule until BACKLOG-0192 removed it, 2026-09-21.)
+//
+// The site's body face rather than the editor's `tlr-caption-label` mixin, which hard-sets
+// Roboto Condensed — the editor's voice, which a themed storefront need not load.
+.tlr-cart-drawer__foot-label {
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tlr-color-text-muted, #6b6560);
+  line-height: 1.6;
+}
+
+.tlr-cart-line__stepper {
+  width: 64px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-color-surface, #fffdfa);
+  color: inherit;
+  font: inherit;
+}
+
+// THE MONEY COLUMN (John, 2026-08-03). Every amount on this surface — each line's price and
+// the subtotal beneath them — is right-aligned to the same edge, so they stack into a column
+// the eye can add up. A price tucked under its title on the left cannot be compared with the
+// total at the bottom right; aligned, the arithmetic is visible.
+//
+// Same face, weight, size and colour as `.tlr-cart-drawer__subtotal` — declared together
+// below so a line price and the subtotal cannot drift apart.
+.tlr-cart-line__price {
+  // Last in the control row, pushed to the money column's right edge.
+  margin-inline-start: auto;
+  line-height: 1.1;
+}
+
+// The remove control is an ICON button, matching the panel's close: 44px target (PQ-10) with
+// a small glyph, resting muted and coming forward on hover (PQ-11). It sits beside the
+// quantity it undoes, not at the far edge — the far edge is the money column's.
+.tlr-cart-line__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--tlr-color-text-muted, #6b6560);
+  cursor: pointer;
+}
+
+.tlr-cart-line__remove svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tlr-cart-line__remove:hover {
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+.tlr-cart-line__remove:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: -2px;
+}
+
+// A line whose sellable has gone is shown struck through and removable — never silently
+// dropped, because a disappearing line is a lie about what the buyer chose (PQ-5).
+.tlr-cart-line--gone .tlr-cart-line__title,
+.tlr-cart-line--gone .tlr-cart-line__price {
+  color: var(--tlr-color-text-muted, #6b6560);
+  text-decoration: line-through;
+}
+
+.tlr-cart-drawer__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block-start: 4px;
+}
+
+// ONE MONEY TREATMENT, shared by a line's price and every foot amount. Declared once so the
+// subtotal and the prices above it cannot end up different sizes or colours — which they were
+// until 2026-08-03 (1.5rem/heading against 1.25rem/inherited).
+.tlr-cart-line__price,
+.tlr-cart-drawer__subtotal {
+  margin: 0;
+  color: var(--tlr-color-heading, #0f0d0b);
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-weight: 500;
+  font-size: 1.5rem;
+}
+
+@include tlr-compose-phone {
+  .tlr-cart-drawer {
+    inset-block-start: auto;
+    inset-inline: 0;
+    max-height: 80vh;
+    width: 100vw;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--tlr-color-border, #e4e0da);
+  }
+}
+
+// ── Checkout, inside the drawer (ECOM-FRESH-M3b) ───────────────────────────────────────────
+
+// The one forward action per step — the CTA, matched to the Signup block's submit (app.scss
+// `.tlr-signup-submit`), which is the app's canonical public primary action.
+//
+// SIZED TO ITS LABEL, and flowing from the START (John, 2026-08-03). It was full-width, which
+// made every step end in a banner the width of the panel — a form control the size of a page
+// section, reading as a page-level commit rather than one step's action. A control is as wide
+// as its text needs (PQ-15) and rows flow from the left unless something says otherwise
+// (PQ-13). The old rationale — "full width because it is the only thing to do here" — is the
+// argument this replaces.
+//
+// THE FILL IS `--tlr-btn-solid-bg`, which is the brand primary WHEN IT CLEARS AA against its
+// label and the accessible blue when it does not (lib/contrast.ts). That is exactly "the
+// primary colour assuming it is dark enough", computed rather than judged per site, so no
+// instance can end up with an unreadable CTA.
+.tlr-cart-cta {
+  align-self: flex-start;
+  min-height: 44px; // pointer target floor (PQ-10)
+  padding: 8px 18px;
+  border: none;
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-btn-solid-bg, #{$tlr-color-link});
+  color: var(--tlr-btn-solid-text, #{$tlr-color-text-on-link});
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: $tlr-font-weight-emphasis;
+  font-size: $tlr-font-size-value;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: filter $tlr-motion-fast $tlr-motion-ease;
+}
+
+.tlr-cart-cta:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.tlr-cart-cta:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+}
+
+// Disabled until the step is genuinely satisfiable. It must READ disabled — a control that
+// looks live and then refuses you has taught you nothing (FORMS-02, PQ-18). It recedes
+// (PQ-11) and stops answering hover, the same treatment the Signup submit uses.
+.tlr-cart-cta:disabled {
+  background: var(--tlr-color-disabled, #{$tlr-color-disabled});
+  color: var(--tlr-color-surface, #fffdfa);
+  cursor: default;
+}
+
+.tlr-cart-cta:disabled:hover {
+  filter: none;
+}
+
+.tlr-checkout__greeting {
+  margin: 0;
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-size: 1.15rem;
+}
+
+.tlr-checkout__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tlr-checkout__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// The caption label, in the PUBLIC voice. The editor's `tlr-caption-label` mixin is the
+// canon for the editor and forces Roboto Condensed — which a themed storefront does not
+// necessarily load, and should not be made to. So this takes the mixin's SHAPE (small,
+// uppercase, tracked, the muted grey — clearly a caption, never a heading) in the site's own
+// body face. Same idea, this site's voice (John, 2026-08-03).
+.tlr-checkout__label {
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tlr-color-text-muted, #6b6560);
+  line-height: 1;
+}
+
+// The field, matched to the Signup block — the app's other PUBLIC form, and therefore the
+// convention this one has to join rather than invent a second of (app.scss
+// `.tlr-signup-input`). One control radius everywhere (PQ-17): `$tlr-radius-control`, never a
+// local 2px. The 44px floor is kept on top of it for the pointer target (PQ-10).
+.tlr-checkout__input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control;
+  background: var(--tlr-color-surface, #fffdfa);
+  // THE VALUE TREATMENT, taken from the TextInput primitive (John, 2026-08-03): demibold,
+  // the value size, the darkest text colour — because what is typed here is the user's own
+  // content and the primitive sets it apart from the chrome around it on exactly that
+  // reasoning. In the SITE's body face rather than the primitive's hardcoded IBM Plex, for
+  // the same reason the labels are: that is the editor's voice.
+  //
+  // An input does NOT inherit font-family, so it is set — the same note the Signup input
+  // carries, for the same reason.
+  color: var(--tlr-color-heading, #0f0d0b);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: 1.03125rem;
+}
+
+// The buyer's note (BACKLOG-0324): the field's own convention, three rows, full width at every
+// size down to the 320px floor. It resizes vertically only, so the drawer never scrolls sideways.
+.tlr-checkout__textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(3 * 1.4em + 18px);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+// The note's counter (`{n} left`, the last 100 characters only) sits OUT OF FLOW under the field's
+// right edge (PQ-12): appearing at 400 characters it moves nothing. It fits inside the drawer
+// body's 16px gap, so it never sits on the coupon field below.
+.tlr-checkout__note-box {
+  position: relative;
+}
+.tlr-checkout__counter {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.78rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tlr-checkout__input:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 1px;
+}
+
+.tlr-checkout__note {
+  margin: 0;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+// BACKLOG-0337 — the checkout consent words under the email field. Their height is held while
+// the config is on its way (three lines of the note voice), so the words land without moving
+// the Continue button (PQ-12); a longer consent grows the box once, before anything is typed.
+.tlr-checkout__consent {
+  min-height: calc(0.85rem * 1.45 * 3);
+  text-wrap: pretty;
+}
+
+// Test mode (sandbox only): a plain ruled note, not an error and not an alert. Neutral ink on a
+// faint wash so it reads as information.
+.tlr-checkout__testmode {
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--tlr-color-brand-primary, #1e2a38);
+  background: rgb(0 0 0 / 4%);
+  color: var(--tlr-color-text, #2b2b2b);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+// A failure states what happened and what to do, in place — never a toast that vanishes
+// before it is read, and never a bare code (DOD-5).
+.tlr-checkout__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid #b3261e;
+  background: rgb(179 38 30 / 6%);
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+.tlr-checkout__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tlr-checkout__back {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// The payment step's "Back to your cart" hangs directly off the body rather than sitting in
+// an actions row, so the column's default stretch made it a FULL-WIDTH block with centred
+// text — which read as a second banner under a button that is now sized to its label. It
+// flows from the start like everything else (PQ-13).
+//
+// SCOPED to a direct child on purpose: `.tlr-checkout__actions` is a ROW flex, where
+// `align-self` controls the CROSS axis and would drag the Back control to the top of the row
+// instead of centring it against the button beside it.
+.tlr-cart-drawer__body > .tlr-checkout__back {
+  align-self: flex-start;
+}
+
+.tlr-checkout__done {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// ── The option selectors (ECOM-FRESH-M2g) ──────────────────────────────────────────────
+// A choice, not a form (Jony): the label sits quietly above a native control, and there is
+// no asterisk, no red, and no validation message — the buy control simply waits.
+
+.tlr-sellable__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  width: 100%;
+}
+
+.tlr-sellable__option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tlr-sellable__option-label {
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.8rem;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+.tlr-sellable__option-select {
+  min-height: 44px; // pointer target floor (PQ-10)
+  padding: 0 10px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-color-surface, #fffdfa);
+  color: inherit;
+  font: inherit;
+}
+
+// The chosen combination's own cue ("Out of stock"), announced rather than merely shown —
+// a buyer who cannot see the strike-through still needs to know why the button went quiet.
+.tlr-sellable__option-note {
+  width: 100%;
+  margin: 0;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.9rem;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// The processor's own card form, in an iframe on THEIR origin (M4). Sized by the
+// communicator's resize messages, clamped in cart-enhance so a garbled height cannot turn
+// the drawer into a scroll trap.
+.tlr-checkout__frame {
+  width: 100%;
+  min-height: 320px;
+  border: 0;
+}
+
+// The in-page mount (ECOM-FRESH-M5). The processor renders its own fields in its own
+// overlay; what WE own is the launcher and the space it sits in — so this stays deliberately
+// plain. Every processor gets the same box, because AC-M5.09 is that the buyer cannot tell
+// which one a shop installed from anything outside the widget itself.
+.tlr-checkout__pay {
+  margin-block-start: 16px;
+  display: flex;
+  flex-direction: column;
+  // Flow-start, sized to content (PQ-13): the card fields stack in reading order and the
+  // gap does the separating, rather than each field being stretched to fill.
+  gap: 12px;
+  // The column stretches its children by default, which is what made every card field the
+  // full width of the panel. Fields are sized below; nothing here is stretched.
+  align-items: flex-start;
+
+  // The card inputs deliberately carry `.tlr-checkout__input` — the SAME class as the email
+  // and address fields above them (ADR-0060 revised 2026-08-02). Not a copy of its rules: the
+  // one class, so they can never drift apart. To the buyer this is the same form continuing
+  // rather than a third-party widget grafted on, and that continuity IS the feature — it is
+  // exactly what the hosted iframe and the lightbox could never give.
+}
+
+// Pay IS the drawer's primary action, one step later — so it now CARRIES `.tlr-cart-cta`
+// rather than restating it (see `cart-enhance.ts`). This rule used to be a second copy of
+// that skin, and a copy that merely claims in a comment to match will not fail when it stops
+// matching; it just quietly becomes a different button. Nothing skin-related belongs here.
+//
+// The class is kept as a hook so the payment step can be addressed on its own if it ever
+// needs to differ deliberately.
+
+// ONE WIDTH FOR THE WHOLE CHECKOUT (BACKLOG-0368, John, 2026-10-05: "panel widths are all the same
+// for ecom flow"). Payment used to widen to 640px (John, 2026-08-01) so a processor's HOSTED form
+// could put its billing address side by side. Since ADR-0060's revision the card fields are ours and
+// fit the cart's 400px; the extra width only stretched the help line across it. Stripe's and
+// Square's forms stack responsively at this width too.
+
+// ── The card form's two rows (John, 2026-08-03; re-cut 2026-09-08) ─────────────────────
+//
+// Every box is "just big enough + padding for the expected data" (John, 2026-09-08): the
+// builder writes `--tlr-chars` on each input (a grouped 19-digit number = 23 characters,
+// MM = 2, YYYY = 4, the code = 4) and the rule below turns that into a width in the input's
+// OWN font — `ch` is the width of a "0" there, which is what a digit field is sized to.
+// Row 1 is the card number. Row 2 puts expiry month + year together on the LEFT with a
+// wider gap between them, and the security code alone on the RIGHT — a deliberate
+// edge-spread (PQ-13's explicit override), because they are two groups with two jobs.
+// The row is exactly as wide as the card number, so the code's right edge lands on the
+// card number's right edge.
+$card-pad: 10px; // = .tlr-checkout__input's horizontal padding
+$card-border: 1px;
+// Any input carrying `--tlr-chars` is drawn for that many characters plus its padding and
+// border — border-box, so the 44px min-height stays 44px (the first cut went content-box
+// and every box grew to 60px tall: "not so tall", John, 2026-09-08).
+.tlr-checkout__input[style*="--tlr-chars"] {
+  box-sizing: border-box;
+  width: calc(var(--tlr-chars) * 1ch + 2 * #{$card-pad} + 2 * #{$card-border});
+  max-width: 100%;
+}
+.tlr-checkout__field--card {
+  max-width: 100%;
+}
+// The card number and the row below it share one column, sized by the card number's own
+// box (content-sized column, stretched children) — no second width to keep in step.
+.tlr-checkout__cardform {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 100%;
+}
+.tlr-checkout__payrow {
+  display: flex;
+  justify-content: space-between; // the ruling: expiry left, code right
+  align-items: flex-end; // the inputs sit on one line while the labels stay ragged above
+  gap: 24px;
+  max-width: 100%;
+}
+.tlr-checkout__expiry {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px; // wider than the form's 12px rhythm: month and year read as a pair, not a run
+}
+.tlr-checkout__field--compact {
+  width: auto;
+}
+// Centred, as a set. These are short, formatted values — a 16-digit number, MM, YY, 3
+// digits — read as blocks rather than as sentences, and centring keeps the three-across row
+// visually even (John, 2026-08-03).
+.tlr-checkout__pay .tlr-checkout__input {
+  text-align: center;
+}
+
+// BACKLOG-0325/0370 — "Gift?", the cart step's third option after the note and the coupon: the box
+// and its words on one line, the words in the same caption voice as NOTE TO THE SHOP and COUPON
+// CODE (`.tlr-checkout__label`, Jony 2026-10-05). The whole label is the pointer target and clears
+// 24px (PQ-25). The tick takes the drawer's solid-button colour, not the browser's blue.
+.tlr-checkout__gift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+.tlr-checkout__gift input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--tlr-btn-solid-bg, currentColor);
+}
+// The card and its always-on counter (out of flow under the field, PQ-12).
+.tlr-checkout__gift-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tlr-checkout__card {
+  min-height: calc(4 * 1.4em + 18px);
+}
+
+// The email step's order line (BACKLOG-0561, C1): what is being bought, above the address.
+.tlr-checkout__summary {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tlr-color-heading, inherit);
+}

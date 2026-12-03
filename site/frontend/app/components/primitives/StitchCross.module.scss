@@ -1,0 +1,21 @@
+@use "../../styles/tokens" as *;
+
+// The add mark (ADR-0030) — a TYPOGRAPHIC `+` in the brand display face at its heaviest
+// cut (the display face), the same pen as the mark-T and the stat numerals (ADR-0025).
+// A 1em box that colours + sizes from the host text, like Pointer. The glyph renders at
+// the host font-size; consumers set the size (locked when wired into the add button).
+.stitchCross {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  font-family: var(--tlr-font-display); // the display face
+  font-weight: $tlr-font-weight-heading; // the display face's heading cut (ADR-0062 ladder)
+  line-height: 1;
+  // The math `+` sits on the math axis, a hair below optical centre in most cuts; a
+  // tunable nudge (default 0) lifts it to dead-centre in the box when we lock it in
+  // context. `em`-relative so it tracks the glyph size.
+  transform: translateY(var(--tlr-stitch-nudge, 0));
+  user-select: none;
+}

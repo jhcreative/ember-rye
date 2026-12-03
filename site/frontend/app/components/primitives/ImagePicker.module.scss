@@ -1,0 +1,318 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// ImagePicker — the visual selection surface inside the SidePanel drawer. Depth is
+// carried by CONTRAST, not shadow (PQ-11/PQ-17): a resting thumbnail sits on the
+// recessed editor grey with a hairline border; the selected one comes FORWARD to white
+// with a dark heading-weight border. The border is 2px in BOTH states (only the colour
+// changes) so selecting never reflows the grid (PQ-12).
+
+// Header tablist — mirrors the main editor tab bar's physical-tab skin (Tab.module.scss):
+// utility voice, resting tab dimmed, active tab a white "card" that overlaps the header
+// baseline to connect down into the panel body (PQ-11). Sits on SidePanel's headerTabbed
+// baseline; docked to the right of the title.
+.tabs {
+  display: flex;
+  gap: $tlr-space-1;
+}
+
+.tab {
+  position: relative; // anchors the active tab's erase band (see .tabActive::after)
+  margin-bottom: -1px; // overlap the header baseline so the active card connects to the body
+  padding: 0.4rem $tlr-space-4;
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util;
+  font-size: 0.875rem;
+  line-height: 1.6; // match the main editor tab's height (37.2px) so the two bars align
+  letter-spacing: 0.02em;
+  color: $tlr-color-heading;
+  background: none;
+  border: 1px solid transparent;
+  border-top-left-radius: $tlr-radius-sm;
+  border-top-right-radius: $tlr-radius-sm;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0.8; // resting recedes; hover + active come to full strength
+  transition:
+    background $tlr-motion-base $tlr-motion-ease,
+    color $tlr-motion-base $tlr-motion-ease,
+    border-color $tlr-motion-base $tlr-motion-ease,
+    opacity $tlr-motion-base $tlr-motion-ease,
+    font-weight $tlr-motion-base $tlr-motion-ease;
+
+  &:hover:not(.tabActive) {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $tlr-color-focus-ring;
+    outline-offset: -2px;
+  }
+}
+
+.tabActive {
+  background: $tlr-color-bg; // white card, matches the panel body — projects forward (PQ-11)
+  color: $tlr-color-heading;
+  font-weight: $tlr-font-weight-util-strong;
+  border-color: $tlr-color-border;
+  opacity: 1;
+
+  // Erase the baseline beneath the active tab with a band anchored to the TAB's own
+  // bottom edge, not with a 1px border that has to land on the same device pixel row as
+  // a border painted by an ancestor (BACKLOG-0034).
+  //
+  // Defends against: fractional device-pixel scaling. The baseline lives on .headerTabbed
+  // and the tab's overlap resolves against .tabs, so the two edges are laid out and rounded
+  // INDEPENDENTLY. At integer scales (100% @ DPR 2 → 2.0 device px per CSS px) both round to
+  // the same row and a 1px border is enough. At 90% @ DPR 2 → 1.8, they round one device row
+  // apart and the grey baseline survives under the tab. Measured: 0.398 CSS px of separation.
+  // A 3px band spanning ±1px around wherever the edge lands covers the baseline whichever
+  // row each one picks — one box, rounded once, instead of two boxes rounded separately.
+  border-bottom-color: transparent;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px; // starts 1px above the tab's bottom edge…
+    height: 3px; // …and runs 2px past the baseline
+    background: $tlr-color-bg;
+  }
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-5;
+}
+
+// Content-flow grid (PQ-13/PQ-15): cells packed from the start, wrapping to fill the drawer
+// width. Card look itself (thumb/name/hover/selected) moved to the shared MediaCard
+// primitive (John/Nathan, 2026-09-01) — see MediaCard.module.scss for what replaced the old
+// fixed-96px/cover-cropped/.cell/.thumb/.cellName rules that used to live here.
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: $tlr-space-3;
+}
+
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}
+
+// The panel's two committing actions — "Upload" (in the .upload column) and "Use image"
+// (now in SidePanel's pinned toolbar) — read as ONE pair, so they carry ONE width. The
+// column stretches its children by default, which made Upload span the whole panel: a
+// button sized to the box rather than to its work (PQ-15 — content is never stretched to
+// fill). `align-self` takes it out of the stretch; the shared min-width makes the pair
+// exactly equal rather than merely both-unstretched (John, 2026-07-27).
+.actionBtn {
+  align-self: flex-start;
+  min-width: 96px;
+}
+
+// The confirm button in the pinned toolbar. Carries `.actionBtn`'s 96px — the pair rule
+// above is about the two committing actions matching, and moving one into a bar did not
+// change that — but deliberately NOT its `align-self: flex-start`, which would opt the
+// button out of the bar's own centring and pin it to the top of the row.
+.confirmBtn {
+  min-width: 96px;
+}
+
+// The search field's slot in the pinned toolbar: takes the free width so the actions are
+// pushed to the far edge. `min-width: 0` is what actually lets it shrink — a flex item's
+// automatic minimum size is its content, and an input's default `size` is wide enough to
+// push the buttons off a narrow panel without it. The element selector outranks
+// TextInput's own max-width cap, the same override `.single input` makes below.
+.toolbarSearch {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.toolbarSearch input {
+  max-width: none;
+  width: 100%;
+}
+
+// The two committing actions travel as ONE unit. `margin-left: auto` holds them at the
+// right edge whether or not the search field is present (under the 12-image threshold, on
+// the Upload tab, in the collapsed single-image layout), so they never jump sides as a
+// library grows — and, measured at 420px, it keeps them TOGETHER when the bar wraps:
+// Cancel used to break to its own line and land under the search field, where it read as
+// an unrelated control rather than the other half of a pair.
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-3;
+  margin-left: auto;
+}
+
+.multiInput {
+  // "No file chosen" — utility RC at its lightest (John, 2026-07-09).
+  font-family: var(--tlr-font-chrome);
+  font-weight: 300;
+  font-size: 0.875rem;
+  color: $tlr-color-text-muted;
+}
+// The native "Choose Files" button → blue utility control (John, 2026-07-09).
+.multiInput::file-selector-button {
+  margin-inline-end: $tlr-space-3;
+  padding: $tlr-space-1 $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control;
+  background: none;
+  cursor: pointer;
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util-strong;
+  font-size: 0.8125rem;
+  color: $tlr-color-link;
+}
+
+// Per-file partial-accept results (PQ-5 — honest: good rows land, bad rows say why).
+.outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+
+.outcomeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+}
+
+.outcomeOk,
+.outcomeSkip {
+  display: flex;
+  align-items: baseline;
+  gap: $tlr-space-2;
+  font-family: $tlr-font-util; // utility voice (RC) for the whole result row
+  font-size: 0.8125rem;
+}
+
+.outcomeMark {
+  font-weight: 600;
+}
+
+.outcomeOk .outcomeMark {
+  color: $tlr-color-status-positive;
+}
+
+.outcomeSkip .outcomeMark {
+  color: $tlr-color-status-error;
+}
+
+// The photo name — bolder utility weight in dark grey (John, 2026-07-09).
+.outcomeFile {
+  font-weight: $tlr-font-weight-util-strong;
+  color: $tlr-color-neutral-ink;
+}
+
+// The per-file error — utility 400, red (John, 2026-07-09).
+.outcomeReason {
+  font-weight: 400;
+  color: $tlr-color-status-error;
+}
+
+// The summary count ("N added, M skipped") — utility 400 in the darkest text value.
+.outcomeSummary {
+  margin: 0;
+  font-family: $tlr-font-util;
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: $tlr-color-heading;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  // Wider gap so the absolutely-positioned FieldError (PQ-12, floats below its input) clears
+  // the next field's label — no crowding under the required-alt message (John, 2026-07-10).
+  gap: $tlr-space-8;
+}
+
+// ── Single-image content block: the collapsed layout (metadata "full", John 2026-07-10) ──
+// The chosen image (whole, ≤120px tall) beside its Alt field, Display title + Caption below.
+// Scoped to "full"; the float ("alt") and no-metadata picks keep the grid + .meta stack.
+.single {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-8; // wide gaps so the floating field errors clear the next label
+}
+.singleTop {
+  display: flex;
+  gap: $tlr-space-5;
+  align-items: flex-start; // the image and the Alt field top-align
+}
+// The chosen image as a button — click reopens the grid. Animates 30% larger as it lands.
+.singleCover {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: top left;
+  animation: tlr-picker-grow $tlr-motion-base $tlr-motion-ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+// WHOLE image, no crop (like the gallery library thumb) — height capped at 120px, width
+// follows the aspect. object-fit is irrelevant here: auto dims scale the image to fit.
+.singleCoverImg {
+  display: block;
+  max-height: 120px;
+  max-width: 200px;
+  width: auto;
+  height: auto;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-surface; // grey fill while the thumb loads (honest, not blank)
+}
+.singleCoverName {
+  max-width: 200px;
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util-strong;
+  font-size: 0.6875rem;
+  color: $tlr-color-heading;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.singleAlt {
+  flex: 1;
+  min-width: 0;
+}
+// Alt / Display title / Caption go to 450px wide (John, 2026-07-10). The element selector
+// outranks TextInput's own .input max-width cap.
+.single input,
+.single textarea {
+  max-width: 450px;
+  width: 100%;
+}
+
+@keyframes tlr-picker-grow {
+  from {
+    transform: scale(0.77); // ~1/1.3 — grows into the 30%-larger resting size
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// Actions flow from the start (PQ-13): primary then Cancel, adjacent, not edge-flung.

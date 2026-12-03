@@ -1,0 +1,273 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *; // BACKLOG-0056: the breakpoint mixins
+
+// Right-docked modal drawer. Reset the UA dialog (centred, bordered, max-size) to a
+// full-height panel pinned to the right edge. Width caps on phones to full-bleed.
+.panel {
+  margin: 0 0 0 auto; // pin to the right edge, full height
+  height: 100dvh;
+  max-height: 100dvh;
+  // The custom property, not a bare 440px (John, 2026-08-15) — a caller with a specific
+  // width need (Providers: "10% wider" than this base value) sets `--tlr-panel-width`
+  // inline rather than this primitive growing a third named step for one caller. Every
+  // other caller is unaffected: the property is unset, so the fallback is this same 440px.
+  width: min(var(--tlr-panel-width, 440px), 100vw);
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  background: $tlr-color-bg;
+  color: $tlr-color-text;
+  box-shadow: $tlr-elevation-overlay;
+
+  // Slide-in: transform-only, with display/overlay transitioned discretely so the
+  // panel stays painted through its exit animation (modern dialog animation).
+  transform: translateX(100%);
+  transition:
+    transform $tlr-motion-base $tlr-motion-ease,
+    overlay $tlr-motion-base allow-discrete,
+    display $tlr-motion-base allow-discrete;
+}
+.panel[open] {
+  transform: translateX(0);
+}
+
+// A touch wider for breathing room (the ImagePicker grid, `wide`'s original and still sole
+// hardcoded caller — see ImagePicker.tsx). Was a flat `min(520px, 100vw)` — fine on phone
+// and laptop widths, but left the same 3-column grid on a huge desktop monitor with acres
+// of unused space beside it (John, 2026-09-01: "more images visible at once" on wide
+// screens). `max(520px, 55vw)` keeps today's exact behavior up to ~950px viewport width
+// (55vw doesn't overtake 520px until then) and grows past it on anything wider; the outer
+// `min(…, 900px, 100vw)` caps the growth (a drawer wider than ~900px stops reading as a
+// drawer) and still full-bleeds on phones exactly as before.
+.panel.wide {
+  width: min(max(520px, 55vw), 900px, 100vw);
+}
+
+// Extra wide — a multi-column workspace (the Providers edit form: three 450px blocks,
+// blocks 1 & 2 side by side ≥1028px). Still full-bleed on phones.
+.panel.xwide {
+  width: min(1000px, 100vw);
+}
+@starting-style {
+  .panel[open] {
+    transform: translateX(100%);
+  }
+}
+
+// Scrim — fades with the panel.
+.panel::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition:
+    opacity $tlr-motion-base $tlr-motion-ease,
+    overlay $tlr-motion-base allow-discrete,
+    display $tlr-motion-base allow-discrete;
+}
+.panel[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .panel[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel::backdrop {
+    transition: none;
+  }
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+// Header balances against .tlr-site-header's band (app.scss: height 50px) —
+// 45px, tuned in DevTools against the live site header (John, 2026-07-01):
+// close enough to read as a peer without being a slavish pixel-copy once the
+// title's own line-height is accounted for.
+// A MINIMUM, not a height (BACKLOG-0374): a title that wraps on a phone grows the header
+// instead of being clipped at its top (the RSB hub kept every title to one line at 375 to dodge
+// it). One line still sits in exactly 45px: the tallest item is the 44px close button, so the
+// minimum governs. No block padding on the header, for that reason (4px made every one-line
+// header 52px); a wrapped title's air is its group's own (below).
+// `flex-shrink: 0` because a min-height alone lets the column's flex shrink it under a long body.
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: $tlr-space-3;
+  min-height: 45px;
+  padding: 0 $tlr-space-5;
+  box-sizing: border-box;
+}
+
+// With a header tablist (headerExtra): the header carries the edge-to-edge baseline
+// border and its content BOTTOM-aligns, so the tabs sit ON the baseline and the active
+// tab connects down into the body — the same physical-tab plane as the main editor bar.
+.headerTabbed {
+  // Keep the base 45px header height and bottom-align the row: with the tab sized to the
+  // SAME height as the main editor tab bar (37.2px — see ImagePicker .tab line-height),
+  // the tab lands at top:8 / bottom:45, lining up top-to-bottom with Page/Content exactly
+  // (John, 2026-07-08). The baseline border sits at the header's 45px bottom = the main
+  // bar's baseline.
+  align-items: flex-end;
+  border-bottom: 1px solid $tlr-color-border;
+}
+.headerTabbed .title {
+  padding-bottom: 0.4rem; // sit the title label on the same baseline as the tab labels
+}
+
+// Mobile (<600px): a 45px line can't hold title + tabs + close, so drop the tab row
+// BELOW the title/close line (John, 2026-07-08). The header wraps — title + close share
+// the top row (space-between), the tablist takes a full-width row beneath and carries the
+// baseline there. The tab row order:2 sends it under the two order:0 items (title, close).
+@include tlr-compose-phone {
+  .headerTabbed {
+    flex-wrap: wrap;
+    height: auto;
+    align-items: center;
+    border-bottom: none;
+  }
+  .headerTabbed .title {
+    padding-bottom: 0;
+  }
+  .headerTabbed .headerExtra {
+    order: 2;
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    align-items: flex-end;
+    border-bottom: 1px solid $tlr-color-border;
+  }
+}
+
+// The header tablist slot: flows immediately to the RIGHT of the title (flow-start,
+// PQ-13), stretching so the close button stays pinned far right; bottom-aligned so the
+// tabs rest on the header baseline.
+.headerExtra {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  margin-inline-start: $tlr-space-5;
+}
+
+// Groups an optional leading icon (MOD-11, 2026-08-19 — the site logo ahead of a
+// provider's name) with the title so both sit as ONE flex item against `.header`'s
+// `space-between` — the icon must move WITH the title, not act as a second header slot.
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  min-width: 0;
+}
+// A title that wraps (BACKLOG-0374) sets left, as one block beside the close button, never
+// centred line by line by a page's heading rule, and keeps 8px of air above and below: the
+// display face's tight leading leaves none of its own. One line (~23px + 16) stays under the
+// close button's 44, so a one-line header is still 45. Not on a tabbed header, whose title sits
+// on the tabs' baseline (below).
+.header:not(.headerTabbed) .titleGroup {
+  padding-block: $tlr-space-2;
+}
+// (0,2,0): a public page centres `main :is(h2, h3)` at (0,1,3), and a panel opened from a page
+// is inside its <main>; the panel's title is not the page's heading.
+.titleGroup .title {
+  text-align: start;
+}
+.titleIcon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.title {
+  margin: 0;
+  // Same family + weight + size as .tlr-site-name (app.scss) — an exact
+  // match, not an approximation: font-family: $tlr-font-display, font-weight
+  // 500 ($tlr-font-weight-heading resolves to 500 too), font-size 1.4rem.
+  font-family: var(--tlr-font-display);
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.4rem;
+  // Capitalize (title case), not uppercase — tuned in DevTools (John,
+  // 2026-07-01): "New User" reads as a header without shouting the way full
+  // caps did. Light tracking is the one deliberate departure from the site
+  // wordmark (John's original "capitalize panel headers" call).
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  color: $tlr-color-heading;
+}
+
+// Scrollable form area — fills the rest, scrolls if the form is tall. Tight top
+// padding so the first field sits at the tabs line (PQ-9), generous bottom.
+.body {
+  flex: 1;
+  overflow-y: auto;
+  // Contain the scroll (John, 2026-08-15, found live in a Providers detail panel) —
+  // without this, scrolling past this element's own top or bottom CHAINS to the page
+  // behind the dialog (standard browser overscroll behavior), moving it under the panel
+  // and briefly exposing its background above the header. `showModal()` traps focus and
+  // Escape but was never the thing preventing scroll chaining; this is.
+  overscroll-behavior: contain;
+  padding: $tlr-space-2 $tlr-space-5 $tlr-space-8;
+  // The bottom inset, published for a sticky action row inside (`.tlr-admin-actions`, ADR-0105
+  // rule 6): a sticky child pins INSIDE the scroller's padding, so the row offsets itself by
+  // exactly this to sit on the panel's bottom edge. Declared beside the padding it names, so the
+  // two change together.
+  --tlr-scroll-pad-end: #{$tlr-space-8};
+  // A list inside the panel runs its rules to the panel's edges and keeps its text at this
+  // padding (ADR-0106 §2 — the bleed is how far this container insets its content).
+  --tlr-wb-bleed: #{$tlr-space-5};
+}
+
+// With a header tablist the header is shorter (tabs offset to 8px), so the body needs a
+// larger top inset to align its whitespace under the tab baseline (John's devtools value,
+// 2026-07-08). Scoped to the tabbed panel so the other drawers keep their tight top.
+.tabbed .body {
+  padding-top: 27px;
+}
+
+// ── The pinned toolbar (John, 2026-09-11) ────────────────────────────────────
+// "Pin the search bar to the top of the window so photos scroll underneath", and put the
+// committing buttons in it so they are visible in every state rather than at the bottom
+// of a grid you have to scroll to reach.
+//
+// It is a flex SIBLING of `.body`, not a `position: sticky` child of it, and that is the
+// whole trick rather than a stylistic preference. `.body` is the scroll container AND
+// carries the panel's top padding (27px in the tabbed variant), so a sticky child pins
+// *below* that padding and content rides visibly through the gap above it; every repair
+// for that is arithmetic against a padding this same file owns, which is the coupling
+// that goes stale the next time the padding is tuned. Outside the scroll box there is
+// nothing to compute: the bar cannot move, and the body scrolls under it by construction.
+.toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  // Centred, and measured rather than reasoned: `flex-end` was the first try, on the theory
+  // that a field and a button should share a bottom edge. On screen it read as a mistake —
+  // a text-variant button has no box to align, so its label hung below the filled button's
+  // baseline. Centring settles all three control heights on one line.
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $tlr-space-3;
+  padding: $tlr-space-3 $tlr-space-5;
+  background: $tlr-color-bg;
+  border-bottom: 1px solid $tlr-color-border;
+}
+
+// With a toolbar the top inset belongs to the BAR. The body's own top padding — tight
+// normally, 27px under a tablist to meet the tab baseline — would otherwise open a second
+// gap directly under the hairline.
+.withToolbar .body,
+.tabbed.withToolbar .body {
+  padding-top: $tlr-space-4;
+}

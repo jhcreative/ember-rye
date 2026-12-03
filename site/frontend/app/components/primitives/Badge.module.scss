@@ -1,0 +1,57 @@
+@use "../../styles/tokens" as *;
+
+// ONE input (status) sets --badge-color. Outline by default: status-coloured text
+// + a matching border on white, weight 500. `.filled` flips to white-on-colour at
+// a heavier weight; amber is the contrast exception (black text, normal weight).
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--tlr-font-chrome); // Voice 1 — utility (Roboto Condensed)
+  font-weight: 500;
+  font-size: 0.7rem; // the compact pillar/child-tag size, unified across all badges (John, 2026-06-23)
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  padding: 0 $tlr-space-2;
+  border-radius: $tlr-radius-sm;
+  color: var(--badge-color);
+  border: 1px solid var(--badge-color); // automatic — matches the status colour
+  background: $tlr-color-bg; // white
+}
+
+.green {
+  --badge-color: #{$tlr-color-status-positive};
+}
+.amber {
+  --badge-color: #{$tlr-color-status-stale};
+  // Amber (#e7b416) as TEXT on white is only ~1.9:1 — fails WCAG AA (Jen's P2
+  // finding; and the token's own contract says amber is "for fills/icons/borders
+  // paired with text in another colour, never small text on white"). So the outline
+  // amber badge keeps the amber BORDER (the status signal) but draws its text in
+  // heading black (~10.9:1) — the same posture .amber.filled already uses. The
+  // locked status hue is untouched; only the text ink changes. (Noted for Jony.)
+  color: $tlr-color-heading;
+}
+.red {
+  --badge-color: #{$tlr-color-status-error};
+}
+.neutral {
+  --badge-color: #{$tlr-color-text-muted};
+}
+.disabled {
+  --badge-color: #{$tlr-color-disabled};
+}
+
+// Filled: solid status colour, white text, heavier (white-on-dark legibility).
+.filled {
+  color: $tlr-color-bg;
+  background: var(--badge-color);
+  font-weight: 700;
+}
+
+// Amber exception: white-on-amber is too low-contrast — black text at the normal
+// weight instead. Border + background stay amber (the automatic colour).
+.amber.filled {
+  color: $tlr-color-heading;
+  font-weight: 500;
+}

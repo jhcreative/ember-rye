@@ -1,0 +1,127 @@
+@use "taste-generated" as taste;
+
+// Typography tokens — the FIXED half. The face-bound half (families + the weight
+// ladder) is generated into `_typography-generated.scss`; this file is hand-written and
+// is never regenerated.
+//
+// ══ THE CANONICAL ROLE TABLE (ADR-0062 §1) ═══════════════════════════════════
+// This table is the authority. A comment, token or declaration that disagrees with it is
+// a defect, not a variation.
+//
+//   $tlr-font-display  DISPLAY face   PER-SITE   h1–h3, page/hero/block titles, stat
+//                                                numerals, blockquotes, citation numbers,
+//                                                the stitch-cross glyph, title-column names
+//   $tlr-font-body     BODY face      PER-SITE   page copy, h4–h6
+//   $tlr-font-ui       = body (alias) PER-SITE   Voice 2 — control VALUES: input/textarea
+//                                                text, the prominent value, primary
+//                                                (solid) button text, search fields
+//   $tlr-font-util     Roboto Cond.   ** FIXED ** Voice 1 — everything that LABELS or
+//                                                ASSISTS: labels, help/placeholder text,
+//                                                secondary/text/icon buttons, segmented
+//                                                chrome, tabs, badges, table chrome, empty
+//                                                states, editor messages, the Tailor wordmark
+//
+// THE ONE-SENTENCE RULE: if it is the user's content or their primary action, it wears a
+// CLIENT face; if it labels, assists or frames, it wears ROBOTO.
+//
+// NAMING: a comment may name the role, or Roboto Condensed. It may NOT name a client face
+// ("the display face") and it may NOT assert a category ("the serif") — after ADR-0062 the
+// display face may be a sans and the body face may be a serif. Say "the display face".
+// ═════════════════════════════════════════════════════════════════════════════
+@forward "typography-generated";
+@use "typography-generated" as *;
+
+// The FIXED utility face. Not a client choice, on any site, ever (ADR-0062): Roboto
+// Condensed is doing real work at 300 and at small sizes that an arbitrary Google family
+// will not reliably do.
+$tlr-font-condensed: "Roboto Condensed", system-ui, sans-serif;
+
+// The MONOSPACE face — IBM Plex Mono 400, FIXED on every site like the utility face, and set by
+// one thing only: the code-sample block (BACKLOG-0417). Plex because the Workbench already speaks
+// Plex Sans (ADR-0106), so a sample shown in the editor and on the page is one family's mono.
+// Declared in `_fonts.scss` (emit-fonts.mjs) but fetched only where a sample renders (AC-5).
+// The fallback is the platform's own mono, so a sample reads in fixed pitch before the swap.
+$tlr-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+// ── Roles ─────────────────────────────────────────────────────────────────────
+// Voice 1 — UTILITY. Always the fixed face. Recedes; the active/selected member steps up
+// to -util-strong (PQ-11).
+$tlr-font-util: $tlr-font-condensed;
+//
+// Voice 2 — EMPHASIS / VALUE. An UNCONDITIONAL alias of the body face.
+// ADR-0025 v1.2 originally made this an adaptive cascade with a "a control can NEVER
+// render serif" floor. **That floor was retired by John, 2026-08-04 (ADR-0062 §6):** a
+// control carrying the user's own content speaks in the same voice as the content, serif
+// or not. The labels and chrome around it stay Roboto, so a dense form keeps a legible
+// skeleton. If this proves wrong in a client's hands, the lever is this one line.
+$tlr-font-ui: $tlr-font-body;
+
+// ── Weights: the FIXED utility ladder ─────────────────────────────────────────
+// Tied to the utility face, so unlike the face-bound ladder these never remap.
+$tlr-font-weight-util-light: 300; // the quietest member — assists, never competes (PQ-20)
+$tlr-font-weight-util: 500; // Voice 1 resting
+$tlr-font-weight-util-strong: 700; // Voice 1 active/selected; projects (PQ-11)
+$tlr-font-weight-readonly: 500; // read-only values (metadata, dates) — utility face
+$tlr-font-weight-ui: $tlr-font-weight-util; // legacy alias, still read by editor chrome
+
+// A synonym of the Voice 2 emphasis step, kept because primitives read it by this name.
+$tlr-font-weight-demibold: $tlr-font-weight-emphasis;
+
+// THE PER-SITE TYPE MULTIPLIER (ADR-0064 / BACKLOG-0003). 1 is Tailor's own scale.
+// It moves every rem endpoint of the ramp together and leaves the `vw` growth terms alone,
+// so the fluid CURVE each clamp describes is preserved and only its size changes. The h2/h3
+// × 0.7 reduction below, and every other hand-tuned endpoint, ride along intact — a client
+// face at the wrong scale still reads as Tailor, but nobody's tuning is thrown away to fix
+// that (PP-8).
+$tlr-type-scale: taste.$type-scale;
+
+$tlr-font-size-sm: 0.8125rem;
+$tlr-font-size-base: 1rem;
+$tlr-font-size-lg: 1.125rem;
+
+// Type scale — modular, perfect-fourth (1.333), anchored at body 1rem. Headings
+// are fluid (clamp) between the phone and desktop ends so each surface composes
+// natively (design language v1 / ADR-0014). The ratio + 66ch measure are the
+// lock; the clamp endpoints are tunable.
+$tlr-font-size-h6: 1rem * $tlr-type-scale;
+$tlr-font-size-h5: clamp(1.125rem * $tlr-type-scale, 1rem * $tlr-type-scale + 0.6vw, 1.333rem * $tlr-type-scale);
+$tlr-font-size-h4: clamp(1.333rem * $tlr-type-scale, 1.1rem * $tlr-type-scale + 1vw, 1.777rem * $tlr-type-scale);
+// h2 + h3 reduced 30% (× 0.7) for the page content scale (John, 2026-06-26): every
+// clamp endpoint scaled, so the fluid curve holds. The public content and the Blocks
+// editor sections both read these tokens, so they shrink together and stay in parity.
+$tlr-font-size-h3: clamp(1.12rem * $tlr-type-scale, 0.84rem * $tlr-type-scale + 1.26vw, 1.658rem * $tlr-type-scale);
+$tlr-font-size-h2: clamp(1.4rem * $tlr-type-scale, 0.98rem * $tlr-type-scale + 1.82vw, 2.21rem * $tlr-type-scale);
+$tlr-font-size-h1: clamp(2.4rem * $tlr-type-scale, 1.6rem * $tlr-type-scale + 3.4vw, 4.209rem * $tlr-type-scale);
+
+// Line-heights — generous for the reading body; tight for display. (Not a claim about
+// either face's category: after ADR-0062 the body face may be a serif or a sans.)
+$tlr-line-height-body: 1.6;
+// 1.15 → 1.03 (John, 2026-08-14, ~10% tighter) — the base value at every width. Mobile gets
+// a second, larger step down on top of this (app.scss, tlr-mobile) rather than a single
+// value doing both jobs: a headline that wraps to 2-3 lines is far more common on a narrow
+// single-column phone than on desktop, so the SAME line-height reads noticeably looser
+// there purely from wrapping more often — the mobile step compensates for that, not for a
+// difference in the type itself.
+$tlr-line-height-heading: 1.03;
+// A dense reference table's leading (BACKLOG-0376, the compact content table): the small type
+// step at the body's 1.6 reads double-spaced in a 16-row grid, and at the heading's 1.03 a
+// two-line cell collides. 1.45 is the value the RSB hub's interim proved at 1280 and 375.
+$tlr-line-height-compact: 1.45;
+
+// Label / Value pair (the form + data primitives). The label is a Roboto
+// Condensed 300 uppercase muted-grey caption. It sizes at ~12.5px — NOT the
+// 11px "smallest viable": at the Light (300) weight, 11px strokes render too
+// thin to read comfortably even though #555 clears AAA contrast (the WCAG
+// number passes; APCA-style thin-stroke legibility does not). Sizing up gives
+// the thin strokes pixels to render while preserving the light cut (Jony's call,
+// 2026-06-08; PQ-6). The hierarchy below the value is now carried by WEIGHT +
+// CASE + COLOR, not size alone — value/readonly stay put, so the size ratios
+// compress (value ≈1.32× label, readonly ≈1.06×) and that is intentional.
+$tlr-font-size-label: 0.78rem; // ~12.5px — legibility floor for the 300 weight
+$tlr-font-size-value: 1.03125rem; // the prominent value — Voice 2, so the BODY face, black
+
+// Read-only value convention (metadata, dates) — Roboto Condensed 500, body grey
+// (#333, darker than the label's #555). Now the PROMINENT member of the label/value pair:
+// a pt or two larger than the label (which matches the quiet 'Saved' caption), so the value
+// is the text that reads first and the label recedes to its caption (John, 2026-06-25).
+$tlr-font-size-value-readonly: 1.1rem; // ~17.6px — the prominent member of the label/value pair

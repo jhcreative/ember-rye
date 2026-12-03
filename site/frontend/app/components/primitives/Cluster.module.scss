@@ -1,0 +1,7 @@
+@use "../../styles/mixins" as *;
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  @include tlr-gaps;
+}

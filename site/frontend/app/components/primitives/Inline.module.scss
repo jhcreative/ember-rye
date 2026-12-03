@@ -1,0 +1,7 @@
+@use "../../styles/mixins" as *;
+
+.inline {
+  display: flex;
+  align-items: center;
+  @include tlr-gaps;
+}

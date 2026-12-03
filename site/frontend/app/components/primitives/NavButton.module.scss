@@ -1,0 +1,78 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The shared directional-nav button. The Pointer (currentColor, 1.25em) sizes + colours
+// from the button; each variant sets the context (recede/project, focus ring). Hit
+// targets stay ≥28px (PQ-10 — small look, full touch); disabled recedes via colour, not
+// sub-AA opacity on the glyph.
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 $tlr-space-1;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 3px;
+  line-height: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// muted — recessed ink, the Section spine + reorder rails. Projects on hover (PQ-11).
+.muted {
+  color: $tlr-color-text-muted;
+
+  &:hover:not(:disabled) {
+    color: $tlr-color-heading;
+    background: $tlr-color-bg;
+  }
+  &:disabled {
+    color: $tlr-color-border;
+  }
+  @include tlr-field-focus;
+}
+
+// onImage — white on a dark control bar: the float controls + the lightbox prev/next.
+.onImage {
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  &:disabled {
+    color: rgba(255, 255, 255, 0.45);
+  }
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+  }
+}
+
+// pill — bordered circle, the horizontal-scroll gallery nav. Projects on hover (PQ-11).
+.pill {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+  border: 1px solid $tlr-color-border;
+  border-radius: 50%;
+  background: $tlr-color-surface;
+  color: $tlr-color-heading;
+
+  &:hover:not(:disabled) {
+    background: $tlr-color-bg;
+  }
+  &:disabled {
+    color: $tlr-color-border;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,140 @@
+@use "../../styles/tokens" as *;
+
+// Segmented-control skin. A row of joined buttons inside one bordered track; the
+// checked segment is filled and raised against the rest. UI chrome → condensed
+// face (Roboto Condensed), like the admin nav. The track owns the outer border;
+// each segment shares the inner divider so the group reads as ONE control.
+.group {
+  display: inline-flex;
+  // Segments wrap onto a second row when the group is wider than its column (BACKLOG-0303: on a
+  // 390px phone the page editor's Design control, Simple · Hero Image · Hero Text · Text Banner,
+  // is 405px in a 334px column and ran off the edge). Without wrap the group's min-content was all
+  // its segments in one line, so no ancestor could shrink it; with wrap it is its widest segment,
+  // and `max-width: 100%` below can do its job. A group that fits (every desktop) is unchanged.
+  flex-wrap: wrap;
+  gap: 2px;
+  // Hug the buttons even inside a column flex parent (e.g. the Content tab's Stack,
+  // which stretches children): the track must wrap only its segments, never run
+  // full-width. `align-self` is inert when the parent isn't flex; `width: fit-content`
+  // belts it for non-flex/grid parents too.
+  align-self: start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0; // no inner track padding — the selected pill sits flush to the border (John, 2026-07-03)
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  // RECESSED track (PQ-11): the grey ground sits back; the SELECTED segment is a raised
+  // white pill that comes forward. No accent fill (color-discipline) — selection is
+  // carried by elevation + ink + weight, never the link blue.
+  background: $tlr-color-surface;
+}
+
+// Whole-control disabled: the group reads as a fixed, read-only value — the SET value stays
+// fully legible and only the alternatives grey out. Not "everything is off"; "this one is
+// settled, the others aren't available" (John, 2026-07-28).
+//
+// The dimming deliberately does NOT live here as a group `opacity`. Opacity on a parent
+// composites the whole subtree, and NO child can climb back out of it — the checked
+// segment's own `opacity: 1` is powerless against an ancestor's 0.7, so the set value was
+// washed out along with the options it was supposed to stand apart from. The greying is
+// therefore applied per-SEGMENT below, where the checked one can opt out.
+.group.disabled {
+  cursor: not-allowed;
+}
+
+.segment {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  border-radius: calc(#{$tlr-radius-sm} - 1px); // rounds the raised pill inside the track
+  padding: $tlr-space-2 $tlr-space-4;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  font-family: var(--tlr-font-chrome); // Voice 1 — utility (Roboto Condensed)
+  font-weight: $tlr-font-weight-util; // RC medium (vendored)
+  font-size: 0.875rem; // 14px — matches the editor tabs (John, 2026-07-03)
+  letter-spacing: 0.02em;
+  // Unselected = a real, AVAILABLE option: legible body ink (NOT muted — muted read as
+  // "disabled"). Hover/focus brings it forward toward the selected white (PQ-11).
+  color: $tlr-color-text;
+  white-space: nowrap;
+  // Animate the state on the brand base token so selection GLIDES in, no snap (John,
+  // 2026-07-03). background + box-shadow + colour carry the motion; the weight rides along.
+  transition:
+    background $tlr-motion-base $tlr-motion-ease,
+    color $tlr-motion-base $tlr-motion-ease,
+    box-shadow $tlr-motion-base $tlr-motion-ease,
+    font-weight $tlr-motion-base $tlr-motion-ease;
+}
+
+.segment:hover:not([aria-checked="true"]):not(:disabled) {
+  color: $tlr-color-heading;
+  background: $tlr-color-bg; // previews the projection toward the selected white
+}
+
+// Focus on the segment's OWN edge — a single inset ring, no offset double border
+// (the field-focus policy). Uses the runtime focus-ring var (brand at runtime).
+.segment:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+  outline-offset: -2px;
+}
+// Keyboard focus on an unselected segment projects it to full ink too (parity with
+// hover) — never on the checked one, whose white-on-blue must stay.
+.segment:focus-visible:not([aria-checked="true"]):not(:disabled) {
+  color: $tlr-color-heading;
+}
+
+// Checked = the SET value: a raised WHITE pill on the recessed track (PQ-11 — it comes
+// forward), carried by elevation + full heading ink + bold weight. NOT a colour fill — no
+// link blue (that read as a clickable CTA when it's actually the current state). Still not
+// colour-alone: the shadow + weight + aria-checked all speak the selection.
+.segment[aria-checked="true"] {
+  background: $tlr-color-bg;
+  color: $tlr-color-heading;
+  font-weight: $tlr-font-weight-util-strong; // RC bold — the set value
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  opacity: 1;
+  // The CURRENT value: re-clicking it must be a NO-OP, but the click has to LAND on the
+  // button. We do NOT use `pointer-events: none` here — that made a click on the selected
+  // segment fall THROUGH to the .group (role="radiogroup") behind it, which then
+  // "intercepted" the click; click-to-select silently failed for pointer users on the
+  // active option (PQ-10), and drove the whole mode-toggle e2e cascade. Instead: keep
+  // pointer-events on, and let the handler ignore an unchanged value (selectAt only fires
+  // onChange when opt.value !== value). A plain cursor signals "already set", and the
+  // hover/focus rules already exclude [aria-checked="true"], so there's no hover on it.
+  cursor: default;
+}
+
+// Disabled = an inert "coming soon" / unavailable segment. Visibly muted, no pointer, never
+// the fill. The sub-note ("coming next") rides under the label.
+//
+// EXCLUDES the checked segment. A whole-control-disabled group marks EVERY button natively
+// `disabled` (Segmented.tsx: `disabled={opt.disabled || disabled}`) — including the one
+// carrying the current value. Without the `:not()`, this rule and `.segment[aria-checked]`
+// are BOTH (0,2,0), so source order alone decided it: being later, this one repainted the
+// set value in `$tlr-color-disabled` grey at 0.6. The read-only control then read as "all
+// four are off" rather than "Module, and you can't change it" — the LAYOUT control on a
+// module pillar (ADR-0029). Checked wins by exclusion, not by an `!important` arms race.
+.segment:disabled:not([aria-checked="true"]) {
+  cursor: not-allowed;
+  color: $tlr-color-disabled;
+  opacity: 0.6;
+}
+
+.segmentLabel {
+  line-height: 1.1;
+}
+
+// Sub-note under a segment label (e.g. "coming next"). One step smaller, muted —
+// reads as a hint, not a second label.
+.segmentNote {
+  font-size: $tlr-font-size-sm;
+  font-weight: $tlr-font-weight-util; // RC medium (vendored)
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}

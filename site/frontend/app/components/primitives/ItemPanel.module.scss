@@ -1,0 +1,82 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// ItemPanel (BACKLOG-0434) — the pinned head of a gallery item's side panel (the item as it
+// publishes, then its actions) and the full-width field column under it. Container geometry in px
+// (PQ-16); everything flows from the start (PQ-13).
+.bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-2;
+  width: 100%;
+  min-width: 0;
+}
+// The preview keeps its published shape and is capped in HEIGHT, so a 9:16 film or a tall image
+// never pushes the fields off a laptop screen: 160px, or less on a short window.
+.preview {
+  display: flex;
+  max-width: 100%;
+  height: min(160px, 22vh);
+
+  > * {
+    height: 100%;
+    max-width: 100%;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: $tlr-space-4;
+  min-width: 0;
+}
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+.order {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+// The text actions: the canon util link (PQ-22), with the 44px hit height the icon buttons beside
+// them already have (PQ-25), so a row of mixed controls is one line of one height.
+.link {
+  @include tlr-util-link;
+
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &[aria-disabled="true"] {
+    color: $tlr-color-text-subtle;
+    cursor: default;
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+  }
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+
+  // A field here is a row of the panel (PQ-15): TextInput's 300px cap is for a lone field.
+  input:not([type="checkbox"], [type="radio"]),
+  textarea {
+    width: 100%;
+    max-width: none;
+  }
+}
+.live {
+  @include tlr-visually-hidden;
+}

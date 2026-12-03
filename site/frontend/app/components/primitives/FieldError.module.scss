@@ -1,0 +1,25 @@
+@use "../../styles/tokens" as *;
+
+// Caption-scale, condensed face like <Label>, but in the error hue and a weight
+// heavier than the label so it reads as a state, not chrome. Sits tight under
+// the control.
+//
+// ABSOLUTELY POSITIONED (John, 2026-06-25 — codified as PQ-12 / form-state policy): the
+// message is taken OUT OF FLOW, anchored just below its control, so showing or clearing it
+// never reflows the form — no field below it jumps, no submit button shifts under the
+// cursor. The control's own border already carries the state in-flow (aria-invalid → 2px
+// danger border), so the layout stays rock-steady while validity changes. Every field
+// wrapper that hosts a FieldError sets `position: relative` as the anchor; the consuming
+// form leaves room below each field (the inter-field gap) for the message.
+.error {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  margin-top: 2px;
+  font-family: $tlr-font-util; // Voice 1 — utility (error/help text, Roboto Condensed)
+  font-size: $tlr-font-size-label; // caption scale, matches the label (~12.5px)
+  font-weight: $tlr-font-weight-readonly; // 500 — heavier than the 300 label
+  letter-spacing: 0.02em;
+  color: $tlr-color-status-error; // #b00020 — AA on white
+  line-height: 1.3;
+}

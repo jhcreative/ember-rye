@@ -1,0 +1,26 @@
+@use "../styles/tokens" as *;
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  margin: 0;
+  font-family: $tlr-wb-font-util;
+  font-size: $tlr-font-size-sm;
+}
+
+.icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+// Colour is paired with the icon + text — never the only signal (color discipline).
+.stale {
+  color: $tlr-color-status-stale;
+}
+.error {
+  color: $tlr-color-status-error;
+}
+.empty {
+  color: $tlr-color-status-empty;
+}

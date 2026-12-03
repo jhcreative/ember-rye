@@ -1,0 +1,54 @@
+@use "../styles/tokens" as *;
+
+// WorkbenchSection (ADR-0105 canon rules 4 and 6). The head (title, then actions, start-aligned
+// on one row) pins whole; the note and the body follow.
+.tlr-wb-section {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+
+// The pinned head: under the section row (z 6), above a table's own sticky header (z 2). Its band
+// paints the panel's FULL width (a spread shadow in the ground colour, clipped to the band's own
+// height) so nothing scrolling under it shows beside the title or the buttons. No block padding:
+// the head must open exactly one tab gap under the bar (ADR-0105 rule 2; the tab-gap spec).
+.tlr-wb-section-head {
+  position: sticky;
+  top: var(--tlr-site-tabs-bar-h, 0px);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: $tlr-space-6;
+  row-gap: $tlr-space-2;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  box-shadow: 0 0 0 100vmax var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  clip-path: inset(0 -100vmax);
+}
+
+// The title is a Workbench panel headline (0297: 0.64 × h2, weight 600, its old line box kept as
+// padding), so a module's title reads exactly like a core one.
+.tlr-wb-section-title {
+  margin: 0;
+  font-size: calc(#{$tlr-font-size-h2} * 0.64);
+  font-weight: 600;
+  line-height: $tlr-line-height-heading;
+  padding-block: calc(
+    #{$tlr-font-size-h2} * 0.08 * #{$tlr-line-height-heading}
+  );
+}
+
+.tlr-wb-section-actions {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+}
+
+.tlr-wb-section-note {
+  margin: 0;
+}
+
+.tlr-wb-section-body {
+  min-width: 0;
+}

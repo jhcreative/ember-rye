@@ -1,0 +1,179 @@
+// The payment-script evidence document (ECOM-FRESH-M6b).
+//
+// A DOCUMENT, not a dashboard — the only element with table chrome is the one that is genuinely
+// tabular. Since 2026-08-04 it reads in TWO columns (declared | observed) on the shared config
+// template, which stacks it back to one below 1024px.
+@use "../../styles/tokens" as *;
+
+// HELP TEXT IS THE UTILITY VOICE, SMALLER (John, 2026-08-04) — the same treatment every hint in
+// the editor carries (PQ-20), so explanatory copy on this page reads as help rather than as more
+// document. The headings keep the display face they already had; only the prose changes.
+@mixin evidence-help {
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  font-weight: $tlr-wb-weight;
+  color: var(--tlr-color-text-muted);
+}
+
+.lede {
+  margin: 0;
+  max-width: 68ch;
+  @include evidence-help;
+}
+
+.actions {
+  display: flex;
+  // Flows from the start: two related actions, not opposed groups to fling to the edges (PQ-13).
+  gap: 16px;
+  align-items: center;
+  margin-block-start: 16px;
+  margin-block-end: 0;
+}
+
+.empty {
+  margin: 0;
+  @include evidence-help;
+}
+
+// Term/definition pairs rather than a table: an origin and its reason are two related facts,
+// not a grid, and a header row for two columns is chrome that earns nothing (PQ-2).
+.inventory {
+  // John's exact values, 2026-08-04, measured in devtools and handed over as-is.
+  margin: 0;
+  margin-top: 10px;
+
+  > div {
+    margin-block-end: 10px;
+  }
+
+  // THE ORIGIN, in the code face — and sized DOWN to sit between its neighbours (John,
+  // 2026-08-04). It inherited the 16px body size while the heading above it is 26.5px and the
+  // justification beneath it is 13px, so it read as a second headline. Monospace also carries a
+  // larger optical size than sans at the same nominal px, so 16px mono was louder than 16px of
+  // anything else on the page: 14px here reads at roughly 15px of sans — still clearly the term,
+  // no longer competing with the heading. Measured against both neighbours, not guessed.
+  // Every term in the list: John's exact size and weight (2026-08-04). This replaces the
+  // 0.875rem I had set an hour earlier — the origin sits smaller and bolder than that, which
+  // holds it as a term without letting the code face shout over the heading above it.
+  dt {
+    font-family: $tlr-wb-font;
+    font-size: 0.75rem;
+    font-weight: $tlr-wb-weight-strong;
+  }
+
+  dd {
+    margin: 0;
+    @include evidence-help;
+  }
+}
+
+// WIDE CONTENT SCROLLS INSIDE ITS OWN BOX. The page body must never scroll horizontally, so
+// the overflow lives here rather than on anything that contains prose.
+.card {
+  // A recessed resting surface — the card sits back, its controls come forward on use (PQ-11).
+  border: 1px solid var(--tlr-color-border);
+  padding: 16px;
+}
+
+.origin {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-size: 1rem;
+}
+
+.meta {
+  margin: 4px 0 0;
+  color: var(--tlr-color-text-muted);
+}
+
+.notes {
+  margin: 12px 0;
+  padding-inline-start: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    // A positive inset off a zero-padding parent, never a negative margin (the full-bleed
+    // trick is brittle) — "default to 0, pad per feature".
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--tlr-color-border);
+    margin-block-end: 8px;
+  }
+}
+
+.noteMeta {
+  color: var(--tlr-color-text-muted);
+  font-size: 0.875rem;
+}
+
+.noteBody {
+  margin-block-start: 2px;
+}
+
+// Contrast, not hue — see the note in PaymentsSiteConfig.module.scss. An unauthorised row
+// must stand out from the authorised ones without claiming something has broken.
+.warn {
+  color: var(--tlr-color-heading);
+  font-weight: $tlr-wb-weight-medium;
+}
+
+// A flex row so the button inside is sized to its content and flows from the START, rather
+// than being stretched to the Stack's full width (PQ-13, PQ-15). One action on one exception
+// should not look like a page-level commit.
+.submit {
+  display: flex;
+}
+
+// ── The way out, first and across the whole width (John, 2026-08-04) ─────────────
+// It was a text link trailing the download button, three elements in. A sub-view's exit is the
+// first thing a reader looks for, so it takes its own row above the title.
+.backRow {
+  margin: 0;
+  // John's exact values, 2026-08-04 — measured in devtools against the rendered row and handed
+  // over as-is. The negative bottom margin pulls the title beneath it back up by the amount the
+  // `top` offset pushed the link down, so the link moves without the block below it following.
+  position: relative;
+  top: 15px;
+  margin-bottom: -10px;
+}
+
+// The ordinary content-link blue, not a button: this is navigation, not an action. The Pointer
+// sits on the text baseline and turns LEFT — "back" in the wayfinding standard (ADR-0019).
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tlr-color-link, #0066cc);
+  font-weight: $tlr-wb-weight-medium;
+  // The workbench control size (John, 2026-08-04) — the same 0.875rem every field, Select and
+  // link in the editor now carries. At body size it read as page copy rather than as chrome.
+  font-size: 0.875rem;
+
+  // The mark scales with the text, matching the "View" link on the Commerce tab exactly.
+  svg {
+    inline-size: 0.7em;
+    block-size: 0.7em;
+  }
+}
+
+// The download button sits at the foot of the left column now; it no longer shares a row with
+// a link, so the row only has to space itself from the section above.
+.actions {
+  margin: 0;
+}
+
+// ── One heading rank for the document's sections (John, 2026-08-04) ──────────────
+// The page mixed an h1 (the title block) with h2 section heads, so three headings that do the
+// same job — naming a section of the report — arrived at three different weights of attention.
+// They are levelled to the h3 size and capitalised. The ELEMENTS are unchanged: the h1 is still
+// an h1 and the h2s are still h2s, so the document outline a screen reader walks is untouched
+// (PQ-6) — only the size they are drawn at moves.
+// The doubled class is deliberate. `.tlr-admin h1` (the editor's dense-tool heading rule) is
+// specificity 0-1-1 and a single class is 0-1-0, so the h1 kept its 42.8px while the h2s levelled
+// to 26.5px — the levelling silently applied to three of the four. `.heading.heading` is 0-2-0
+// and wins without an `!important` or a dependency on which stylesheet loads last.
+.heading.heading {
+  font-size: $tlr-font-size-h3;
+  text-transform: capitalize;
+}

@@ -1,0 +1,31 @@
+@use "../../styles/tokens" as *;
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.star {
+  padding: 0 1px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.star:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+// Amazon-review gold for filled; a light grey for the empty OUTLINE star. Both are large
+// glyphs (a rating mark, not fine text), so the warm gold reads as a rating.
+.filled {
+  color: #ffa41c;
+}
+.empty {
+  color: #c9cdd1;
+}

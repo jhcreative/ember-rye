@@ -1,0 +1,117 @@
+@use "../../styles/tokens" as *; // $tlr-wb-font — the Workbench family (ADR-0106)
+@use "../../styles/mixins" as *;
+
+// Posts console styling (MOD-ADMIN-01). Tailor runtime tokens so it reads as editor
+// chrome — the ProviderAdmin/ProductAdmin posture. Container geometry px (PQ-16); type
+// and inner spacing rem.
+
+.state {
+  min-height: 80px;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+.hint {
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// The date is METADATA about the row, not the row's content, so it wears the utility voice
+// (Roboto Condensed) a step smaller than the title beside it (John, 2026-07-28). Same family
+// and size the blog index tile gives its date — one date voice across the module.
+.date {
+  color: var(--tlr-color-text, #0f0d0b);
+  font-family: $tlr-wb-font;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+// Tags cell: grows to fit its badges on one line up to a cap, then wraps; each badge
+// stays whole (no mid-name break) — the ProviderAdmin services-cell idiom.
+.tagsCell {
+  width: max-content;
+  max-width: 360px;
+  white-space: nowrap;
+}
+
+// BACKLOG-0212 — this console's own rows. `display: contents` so the wrapper scopes the rules
+// below without joining the Table's fill-the-plane flex chain (Table.module.scss `.wrap`).
+.posts {
+  display: contents;
+  // The loading skeleton's thumbnail is this console's 90px square (BACKLOG-0451 AC-2).
+  --tlr-skeleton-thumb: 90px;
+
+  // Every row at least 110px: the 90px thumbnail plus 10px above and below (John, 2026-09-23).
+  // Height on a table cell is its floor, so a wrapped three-line title still grows the row.
+  :global(.tlr-admin-table) tbody td {
+    height: 110px;
+    vertical-align: middle;
+  }
+
+  // The thumbnail leads, so the 270px lead-column floor (sized for a title beside the search
+  // box) does not apply here: the column is the 90px image plus the panel gutter.
+  :global(.tlr-admin-table) th:first-child,
+  :global(.tlr-admin-table) td:first-child {
+    min-width: 0;
+    width: 90px;
+  }
+  // …and that is its FLOOR on the header too (BACKLOG-0451 AC-2): a blog with no posts has no
+  // thumbnail to hold the column once the skeleton goes, and it collapsed to its padding, moving
+  // every column 90px left (the Tier 3 run, 2026-11-01). Border-box: the gutter, the image, the
+  // cell's right padding.
+  :global(.tlr-admin-table) th:first-child {
+    min-width: calc(var(--tlr-wb-bleed, 0px) + 90px + 0.875rem);
+  }
+}
+
+// BACKLOG-0268 — on a phone (below 640px of the list's own width) the Table stacks each row to one
+// column. The two floors above are desktop geometry and must let go there, or the thumbnail
+// cell stays 90px wide and every stacked field keeps a 110px floor (found by the 390px guard
+// once the Blog had a post, 2026-09-30). The container is the Table primitive's `tlr-table`.
+@container tlr-table (max-width: #{$tlr-breakpoint-mobile - 1px}) {
+  .posts :global(.tlr-admin-table) tbody td {
+    height: auto;
+  }
+  .posts :global(.tlr-admin-table) td:first-child {
+    width: 100%;
+  }
+  .posts :global(.tlr-admin-table) th:first-child {
+    min-width: 0;
+  }
+}
+
+// 90×90, square, cropped by the server (`ar=1x1`) — object-fit only guards an odd source.
+.thumb,
+.thumbEmpty {
+  display: block;
+  width: 90px;
+  height: 90px;
+}
+
+.thumb {
+  object-fit: cover;
+}
+
+// The thumbnail cell is the row's activate button (Table column 0); this is its name.
+// `tlr-visually-hidden` is a MIXIN, not a class — a bare className matched nothing and the
+// title printed across the whole cell.
+.srName {
+  @include tlr-visually-hidden;
+}
+
+// No cover: an honest empty frame, not a stand-in picture (PQ-5).
+.thumbEmpty {
+  box-shadow: inset 0 0 0 1px var(--tlr-color-border, #ddd);
+}
+
+// The title: at most 400px, a step smaller than the house list title (1.2263rem), and it
+// WRAPS — the cell's one-line rule (Table.module.scss) is lifted for this span only.
+.title {
+  display: block;
+  // Its natural width up to 400px, THEN wrap — without max-content the auto table layout
+  // squeezed the column to the longest word (a 77px column, measured 2026-09-23).
+  width: max-content;
+  max-width: 400px;
+  font-size: 1rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,12 @@
+// SCSS mixins — app-wide helpers importable into any component/primitive style.
+//
+//   @use "../styles/mixins" as *;
+//   .thing { @include tlr-focus-ring; @include tlr-mobile { ... } }
+@forward "breakpoints";
+@forward "a11y";
+@forward "gaps";
+@forward "labels";
+@forward "seam";
+@forward "hero";
+@forward "workbench";
+@forward "table-stack";

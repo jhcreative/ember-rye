@@ -1,0 +1,84 @@
+@use "../../styles/tokens" as *;
+
+// The drag affordance itself — the grip + optional readout pill. Positioning is a
+// HOST concern (via the `className` prop): the Blocks consumer makes it an absolute
+// full-height rail on the stack's right edge; the Code consumer drops it inline as a
+// flex divider between columns (it stretches to the row's full height by default). So
+// this primitive styles only the grip/pill/cursor/focus — never `position`/edges.
+.handle {
+  position: relative; // anchor for the readout pill
+  // 24px to hit, the PQ-25 / WCAG 2.5.8 floor (BACKLOG-0552: the axe net's 2.2 tags found the
+  // 14px rail); the grip stays a hairline in its centre. Explicit so it holds in a non-flex
+  // (absolute-rail) host too.
+  width: 24px;
+  flex: 0 0 24px;
+  align-self: stretch; // full height as an inline flex divider
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  // No resting dim — the grip's LIGHT colour IS the restraint (Jony, John 2026-06-26):
+  // an elegant full-height hairline, not a heavy dark bar. It firms on hover/focus/drag.
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 1px;
+    border-radius: 3px;
+  }
+
+  &[data-disabled] {
+    opacity: 0.25;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  // Firm the grip when engaged — a touch darker + a hair wider, never a heavy black.
+  &:hover .grip,
+  &:focus-visible .grip,
+  &[data-active] .grip {
+    background: $tlr-color-text-muted;
+    width: 3px;
+  }
+}
+
+.grip {
+  display: block;
+  width: 2px;
+  height: 100%; // a full-height hairline rule (Jony, John 2026-06-26) — runs the rail
+  border-radius: 1px;
+  background: $tlr-color-border; // light grey at rest — graceful, low-drama
+  transition: background $tlr-motion-fast ease, width $tlr-motion-fast ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// The readout pill that rides the handle — the dark-projecting material the bubble +
+// float controls use (PQ-11, the active tool comes forward). White-on-overlay ≈ 15:1.
+// Always shown at rest (so the author sees the live value), full strength while
+// grabbed/focused via data-shown.
+.readout {
+  position: absolute;
+  inset-inline-end: calc(100% + #{$tlr-space-1});
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 2px $tlr-space-2;
+  background: $tlr-color-overlay-dark;
+  color: $tlr-color-text-on-overlay;
+  font-size: 0.6875rem;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  opacity: 0.82;
+  transition: opacity $tlr-motion-fast ease;
+
+  &[data-shown] {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

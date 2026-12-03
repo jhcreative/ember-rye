@@ -1,0 +1,49 @@
+@use "../tokens" as *;
+
+// The ONE grey-uppercase CAPTION LABEL, canon (John, 2026-07-10). Roboto Condensed
+// util face, medium 500, the single label size, uppercase, and the label grey
+// #646464 ($tlr-color-text-subtle) — NEVER a heading colour or the accent (colour
+// discipline: the accent never lands on text). Tracking is the ONLY knob: 0.08em
+// for a standalone caption, 0 for a dense header row (table column + section
+// headers, John's no-tracking call). Every RC caption label @includes this so the
+// presentation lives in ONE place — no more hand-rolled copies drifting on
+// size/weight/colour. (NOT the display-face section-label standard — utility SECTIONS use
+// the display-face label; and NOT a Panel/section HEADER, which is a heading.)
+//
+//   .label     { @include tlr-caption-label; }      // 0.08em standalone caption
+//   thead th   { @include tlr-caption-label(0); }   // no-track dense header row
+@mixin tlr-caption-label($tracking: 0.08em) {
+  font-family: $tlr-font-util; // Voice 1 — Roboto Condensed (vendored)
+  font-weight: $tlr-font-weight-util; // medium 500
+  font-size: $tlr-font-size-label; // the single label size (~12.5px)
+  letter-spacing: $tracking;
+  text-transform: uppercase;
+  color: $tlr-color-text-subtle; // #646464 — the label grey, AA on white + editor surface
+}
+
+// The ONE utility LINK, canon (John, 2026-07-10). Every blue text action in the editor
+// chrome — Back, +Gallery / +Images, Replace, Add source, the inline +Subheading / +Paragraph
+// row — is Roboto Condensed REGULAR (400), 15px, the link blue. NO exceptions: a util link
+// @includes this so size / weight / colour live in ONE place (codified: POLICIES-dev PQ-22).
+// (NOT a caption label, NOT a heading, NOT a solid button — a text action in the link voice.)
+//
+//   .tlr-add-back { @include tlr-util-link; &:hover { text-decoration: underline; } }
+@mixin tlr-util-link {
+  font-family: $tlr-font-util; // Voice 1 — Roboto Condensed (vendored)
+  font-weight: 400; // regular — quieter than the old util-strong (John, 2026-07-10)
+  font-size: 0.9375rem; // 15px
+  color: var(--tlr-color-link, #{$tlr-color-link});
+
+  // NO UNDERLINE AT REST, UNDERLINE ON HOVER (John, 2026-08-04) — the workbench-wide rule,
+  // carried by the voice itself so a util link gets it wherever it is used, including the
+  // ones that are <button> rather than <a> and so are not reached by the global anchor rule.
+  // The colour already says "action"; a permanent rule under every one of them is ink that
+  // does not earn its place in a dense tool (PQ-2), and it makes a row of controls read as a
+  // ruled list rather than as text.
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

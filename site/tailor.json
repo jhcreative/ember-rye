@@ -1,0 +1,26 @@
+{
+  "slug": "er-v1110b",
+  "domain": "ember-rye.apps.johnhiemstra.com",
+  "name": "Ember and Rye",
+  "frontend": "react",
+  "primary": "#1F2E4D",
+  "mode": "light",
+  "modules": [
+    "email",
+    "ecom",
+    "blog",
+    "providers"
+  ],
+  "fonts": {
+    "display": "IM Fell Great Primer",
+    "body": "IBM Plex Sans",
+    "dirs": [
+      "/Users/johnhiemstra/jhc/curation/ember-rye/fonts"
+    ]
+  },
+  "taste": {
+    "preset": "house"
+  },
+  "tailorSha": "1efbd92f1ceb",
+  "tailorVersion": "1.1.10"
+}

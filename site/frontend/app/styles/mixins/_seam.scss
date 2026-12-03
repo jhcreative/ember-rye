@@ -1,0 +1,18 @@
+// Saddle-stitch seam primitive — Tailor's brand stitch (the cognac marks under the
+// mark's "T"). ONE recipe, both axes: a row of short '/' thread-marks from a single
+// repeating-linear-gradient — no image, scales to any length, GPU-cheap. Geometry
+// lives in the --tlr-seam-* custom properties (set in :root, app.scss).
+//
+// MOVED HERE from the top of app.scss (BACKLOG-0113, 2026-09-04). It was defined
+// inline there with the comment "Defined at the top so every consumer can @include
+// it (Sass is top-down)" — which stopped being sufficient the moment the workbench
+// rules moved to their own sheet: `workbench.scss` has consumers (the editor chrome
+// dividers) and no way to reach a mixin defined in a file it does not @use. A mixin
+// belongs in the mixins package; this is where the other four already live.
+@mixin tlr-seam-thread {
+  background-image: repeating-linear-gradient(
+    var(--tlr-seam-lean),
+    var(--tlr-seam-thread) 0 var(--tlr-seam-mark),
+    transparent var(--tlr-seam-mark) var(--tlr-seam-pitch)
+  );
+}

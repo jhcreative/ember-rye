@@ -1,0 +1,182 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AC-1 code-mode parity > feed page — author loop expanded + NewsArticle JSON-LD 1`] = `
+{
+  "bodyModuleKey": null,
+  "coverFocalX": null,
+  "coverFocalY": null,
+  "coverMediaId": null,
+  "css": "",
+  "headInBody": false,
+  "heroCode": null,
+  "heroFocalX": null,
+  "heroFocalY": null,
+  "heroLayout": "simple_text",
+  "heroMediaId": null,
+  "heroText": null,
+  "html": "<ul><li>Hello</li></ul>",
+  "iife": "(function(root){
+
+})(document.querySelector('[data-page="news"]'));",
+  "isPillar": false,
+  "jsonLd": [
+    "{"@context":"https://schema.org","@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"NewsArticle","headline":"Hello","url":"https://example.com/a","datePublished":"2026-06-01T00:00:00Z","description":"hi"}}]}",
+  ],
+  "metaDescription": null,
+  "moduleChildren": [],
+  "moduleKey": null,
+  "ogTitle": null,
+  "ogType": "website",
+  "parentSlug": null,
+  "shareImageAlt": null,
+  "slug": "news",
+  "subtitle": null,
+  "tags": [],
+  "title": "News",
+}
+`;
+
+exports[`AC-1 code-mode parity > gallery page — system gallery markup + ImageGallery JSON-LD 1`] = `
+{
+  "bodyModuleKey": null,
+  "coverFocalX": null,
+  "coverFocalY": null,
+  "coverMediaId": null,
+  "css": "",
+  "headInBody": false,
+  "heroCode": null,
+  "heroFocalX": null,
+  "heroFocalY": null,
+  "heroLayout": "simple_text",
+  "heroMediaId": null,
+  "heroText": null,
+  "html": "<p>frames</p><section class="tlr-gallery" data-gallery="event-recap" data-layout="slide" data-lightbox="on" aria-label="Summit 2025"><h2 class="tlr-gallery-title">Summit 2025</h2><div class="tlr-slider"><button type="button" class="tlr-slider-arrow tlr-slider-arrow--prev is-hidden" aria-label="Previous images"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(180deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button><ul class="tlr-gallery-grid tlr-slider-track"><li class="tlr-gallery-item"><figure class="tlr-gallery-figure"><button type="button" class="tlr-gallery-zoom-trigger" aria-haspopup="dialog" aria-label="On the panel, open larger view"><img class="tlr-gallery-image" src="/api/media/m-1?w=400&amp;ar=4x3" srcset="/api/media/m-1?w=400&amp;ar=4x3 400w, /api/media/m-1?w=900&amp;ar=4x3 900w" sizes="(max-width: 640px) 92vw, 360px" width="400" height="300" alt="a panel talk" loading="lazy" data-zoom-src="/api/media/m-1" /></button><figcaption class="tlr-gallery-caption">On the panel</figcaption></figure></li></ul><button type="button" class="tlr-slider-arrow tlr-slider-arrow--next is-hidden" aria-label="Next images"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button></div></section>",
+  "iife": "(function(root){
+
+})(document.querySelector('[data-page="gallery"]'));",
+  "isPillar": false,
+  "jsonLd": [
+    "{"@context":"https://schema.org","@type":"ImageGallery","associatedMedia":[{"@type":"ImageObject","contentUrl":"/api/media/m-1","name":"a panel talk","caption":"On the panel"}],"name":"Summit 2025"}",
+  ],
+  "metaDescription": null,
+  "moduleChildren": [],
+  "moduleKey": null,
+  "ogTitle": null,
+  "ogType": "website",
+  "parentSlug": null,
+  "shareImageAlt": null,
+  "slug": "gallery",
+  "subtitle": null,
+  "tags": [],
+  "title": "Gallery",
+}
+`;
+
+exports[`AC-1 code-mode parity > page with SCSS + JS — scoped css + IIFE-wrapped js 1`] = `
+{
+  "bodyModuleKey": null,
+  "coverFocalX": null,
+  "coverFocalY": null,
+  "coverMediaId": null,
+  "css": "[data-page="styled"] .box {
+  color: red;
+}
+[data-page="styled"] .box .inner {
+  color: blue;
+}",
+  "headInBody": false,
+  "heroCode": null,
+  "heroFocalX": null,
+  "heroFocalY": null,
+  "heroLayout": "simple_text",
+  "heroMediaId": null,
+  "heroText": null,
+  "html": "<p>About ClientTest</p>",
+  "iife": "(function(root){
+root.dataset.ready = '1';
+})(document.querySelector('[data-page="styled"]'));",
+  "isPillar": false,
+  "jsonLd": [],
+  "metaDescription": null,
+  "moduleChildren": [],
+  "moduleKey": null,
+  "ogTitle": null,
+  "ogType": "website",
+  "parentSlug": null,
+  "shareImageAlt": null,
+  "slug": "styled",
+  "subtitle": null,
+  "tags": [],
+  "title": "Styled",
+}
+`;
+
+exports[`AC-1 code-mode parity > pillar page — system child list composed into the body 1`] = `
+{
+  "bodyModuleKey": null,
+  "coverFocalX": null,
+  "coverFocalY": null,
+  "coverMediaId": null,
+  "css": "",
+  "headInBody": false,
+  "heroCode": null,
+  "heroFocalX": null,
+  "heroFocalY": null,
+  "heroLayout": "simple_text",
+  "heroMediaId": null,
+  "heroText": null,
+  "html": "<h1>Services</h1><nav data-pillar-children><h2 class="tlr-page-card-grid-title" id="tlr-section-nav-heading">Learn more</h2><div class="tlr-slider"><button type="button" class="tlr-slider-arrow tlr-slider-arrow--prev is-hidden" aria-label="Scroll to previous pages"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(180deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button><div class="tlr-slider-track tlr-page-card-grid-track"><ul class="tlr-page-card-grid"><li class="tlr-page-card"><a class="tlr-page-card-link" href="/services/web"><span class="tlr-page-card-media"><span class="tlr-page-card-cover-type" aria-hidden="true">Web Design</span></span><span class="tlr-page-card-body"><span class="tlr-page-card-text"><span class="tlr-page-card-title">Web Design<svg class="tlr-page-card-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></span><span class="tlr-page-card-summary">Learn more…</span></span></span></a></li></ul></div><button type="button" class="tlr-slider-arrow tlr-slider-arrow--next is-hidden" aria-label="Scroll to more pages"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button></div></nav>",
+  "iife": "(function(root){
+
+})(document.querySelector('[data-page="services"]'));",
+  "isPillar": true,
+  "jsonLd": [
+    "{"@context":"https://schema.org","@type":"CollectionPage","name":"Services","mainEntity":{"@type":"ItemList","itemListOrder":"https://schema.org/ItemListOrderAscending","numberOfItems":1,"itemListElement":[{"@type":"ListItem","position":1,"url":"/services/web","name":"Web Design"}]}}",
+  ],
+  "metaDescription": null,
+  "moduleChildren": [],
+  "moduleKey": null,
+  "ogTitle": null,
+  "ogType": "website",
+  "parentSlug": null,
+  "shareImageAlt": null,
+  "slug": "services",
+  "subtitle": null,
+  "tags": [],
+  "title": "Services",
+}
+`;
+
+exports[`AC-1 code-mode parity > plain leaf page — html verbatim, no css/iife/jsonLd 1`] = `
+{
+  "bodyModuleKey": null,
+  "coverFocalX": null,
+  "coverFocalY": null,
+  "coverMediaId": null,
+  "css": "",
+  "headInBody": false,
+  "heroCode": null,
+  "heroFocalX": null,
+  "heroFocalY": null,
+  "heroLayout": "simple_text",
+  "heroMediaId": null,
+  "heroText": null,
+  "html": "<p>About ClientTest</p>",
+  "iife": "(function(root){
+
+})(document.querySelector('[data-page="about"]'));",
+  "isPillar": false,
+  "jsonLd": [],
+  "metaDescription": null,
+  "moduleChildren": [],
+  "moduleKey": null,
+  "ogTitle": null,
+  "ogType": "website",
+  "parentSlug": null,
+  "shareImageAlt": null,
+  "slug": "about",
+  "subtitle": null,
+  "tags": [],
+  "title": "About",
+}
+`;

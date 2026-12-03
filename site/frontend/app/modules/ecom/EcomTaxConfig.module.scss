@@ -1,0 +1,199 @@
+// Sales-tax config — the few rules the primitives do not already provide.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// THE ENABLE SWITCH SITS WITH THE TITLE, immediately after it (John, 2026-08-04). It was
+// pushed to the far edge of the head row; flinging it there separated the control from the
+// thing it names across a wide empty gap, and flow-start is this app's default for exactly
+// that reason (PQ-13) — the push-to-edge override was not earned here.
+//
+// `.tlr-section-head` aligns on the BASELINE for its heading; a checkbox has no useful baseline,
+// so it is centred against the heading's box instead and the pair reads level.
+.enable {
+  display: flex;
+  align-items: center;
+}
+
+// A group heading INSIDE the section — Events, Physical Goods — with its own Enable beside it.
+// NO font-size override (John, 2026-08-04): an h3 is already the right size for a group inside
+// a section, and a hand-set value here is a second opinion about the type scale that will drift
+// from it. The heading keeps only its margin reset, which the flow rules below own.
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+// ONE STATE'S FIELDS ON ONE LINE. They belong together — this state, its rate, its rule — and
+// stacking them would make a five-state table scroll for no reason.
+//
+// FLOW-START and content-sized, never stretched (PQ-13/PQ-15): the row is as wide as its fields
+// need and the slack sits on the right. `align-items: end` because the fields carry stacked
+// labels of differing heights — aligning their BOXES is what puts the inputs, the checkbox and
+// the trash button on one line rather than on three slightly different ones.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-2;
+  align-items: end;
+  // px — container geometry, not type (PQ-16).
+  padding-block: 6px;
+}
+
+// The checkbox and the trash button have no label above them, so `align-items: end` would sit
+// them on the row's baseline while the fields' boxes end higher. A little bottom padding drops
+// them onto the same line as the input text rather than the label above it.
+.check {
+  display: flex;
+  align-items: center;
+  // px — matched to the input's own height so the tick lands beside the typed value.
+  padding-block-end: 10px;
+}
+
+// SIZED TO THEIR CONTENT so the whole row holds ONE LINE (John, 2026-08-04). The primitives
+// default to the generic field widths — a state select sized to "Prince Edward Island" and a
+// 300px text input — which together overflowed this column and wrapped the checkbox and the
+// trash button onto a line of their own. A rate is five characters; a state code is two. Cells
+// take the width their content needs and the slack sits on the right (PQ-15).
+//
+// px, not rem: this is container geometry (PQ-16). The inner input is stretched to fill its
+// cell because the primitive sets a max-width, not a width — so without this it would size to
+// its content inside an already-narrow box and read as a stubby field.
+// MEASURED, not guessed. The Commerce tab is two columns, so this row gets ~437px at a 1100px
+// window — and 200 + 120 + the checkbox (92) + the trash (44) + gaps overflows that, which is
+// what pushed the trash button onto a line of its own. The state cell FLEXES from a floor that
+// fits and stops at a cap, so a wide window gives the state name more room while a narrow one
+// still holds the whole row on one line.
+.stateCell {
+  flex: 1 1 150px;
+  max-inline-size: 220px;
+
+  input,
+  select {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+}
+
+// A rate is at most six characters ("100.000"). It does not grow, because a wide box invites
+// the belief that something longer belongs in it.
+.rateCell {
+  flex: 0 0 90px;
+
+  input {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+}
+
+
+// ── FLOW: rows group under their heading, blocks breathe apart ──────────────────────────
+//
+// John, 2026-08-04. A uniform gap made every element equidistant, so "the two Ohio rows" and
+// "the boundary between Events and Physical Goods" carried the same visual weight and the
+// sections did not read as sections at all. Proximity is the grouping here: rows sit close
+// under the heading they belong to, and the space BEFORE a heading is what separates blocks.
+//
+// px throughout — this is container geometry, not type (PQ-16).
+.panel > * + * {
+  margin-block-start: 8px;
+}
+
+// The gap that does the grouping. Bigger than the within-block gap by enough to read as a
+// break rather than as a slightly larger gap.
+.panel > .groupHead {
+  margin-block-start: 28px;
+}
+
+// The one-sentence hint belongs to the section heading above it, not to the Events block below.
+.panel > p:first-of-type {
+  margin-block-start: 4px;
+}
+
+// THE RATE READS AS A NUMBER, right-aligned in its box (John, 2026-08-04) — so a column of
+// rates lines up on the decimal-ish edge the eye actually compares, the same treatment money
+// takes everywhere else in the product.
+.rateCell input {
+  text-align: right;
+}
+
+// A trust-strip PROMISE (BACKLOG-0195) is words, not a number: up to 40 characters
+// (TRUST_STRIP_CAPTION_MAX), left-aligned, read back by the owner at a glance. It used the rate
+// cell above, so at 1920 a promise showed as "100% PL" / "CHEMICA" in a 90px box and the owner
+// could not read their own words without focusing each field (BACKLOG-0386, DEMO-03 F-14).
+//
+// The cell takes the row's width up to a cap that holds the longest caption the server allows,
+// and no further (PQ-15: the Orders tab is one column, 1872px at 1920, and a promise stretched
+// across all of it is eye-travel nothing earns). MEASURED, not guessed: forty capital Ws — the
+// widest 40-character caption — set 533px in the editor's value font (600 14px IBM Plex Sans),
+// plus the input's 12px padding each side and its 1px border. 576px holds that with air. It
+// shrinks on a narrow window, where the trash button keeps its place on the line.
+//
+// px — container geometry (PQ-16).
+.captionCell {
+  // Basis 0, not 576px: a wrapping row places an item by its basis, so a 576px basis would
+  // drop the trash button to a line of its own on a phone. It grows to the cap instead.
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 576px;
+
+  input {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+}
+
+// The free-over amount (BACKLOG-0197). Its label is a phrase, not a column head, so it keeps
+// one line, and the field keeps the rate column's 90px. A 90px cell wrapped the label to four
+// uppercase lines (Jony, 0011 #12).
+.freeOverCell {
+  flex: 0 0 auto;
+
+  label {
+    white-space: nowrap;
+  }
+
+  input {
+    inline-size: 90px;
+    text-align: right;
+  }
+}
+
+
+// "Add State" is a text ACTION in the editor chrome, so it takes the one util-link voice
+// (PQ-22) rather than reading as a bold dark control. From the mixin, never hand-rolled.
+.addState.addState {
+  @include tlr-util-link;
+}
+
+// ── Shared by the shipping and coupon panels (ecom08) ───────────────────────────────────
+//
+// Both panels reuse this sheet rather than each carrying a near-copy: the row, the cells,
+// the add/save spacing are the same commerce-config grammar. Two additions are theirs alone.
+
+// A coupon is two rows — the code and what it does; then its window and cap — that belong
+// together more than they belong to the neighbouring coupon. A hairline and a little air
+// group them without a box.
+.couponCard {
+  padding-block: 6px;
+  border-block-end: 1px solid var(--tlr-hairline, rgba(0, 0, 0, 0.08));
+
+  > * + * {
+    margin-block-start: 4px;
+  }
+}
+
+// The kind select is a short menu; sized like a state cell so the row holds one line.
+.kindCell {
+  flex: 1 1 150px;
+  max-inline-size: 220px;
+
+  select {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+}

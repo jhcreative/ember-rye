@@ -1,0 +1,41 @@
+// The Coupons grid (BACKLOG-0299): one coupon a row, one field a column, in the Table primitive.
+// Only what the primitive does not already give a row of inputs.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.addCoupon.addCoupon {
+  @include tlr-util-link; // the canon add link (PQ-22), as every "+Add"
+}
+
+// A cell holding an input: its error wraps under the field instead of widening the column
+// (the Table's cells are nowrap for their TEXT; a message is not a value).
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  white-space: normal;
+}
+
+// Each field is as wide as what it holds, so the columns stay narrow enough to sit side by side
+// in the panel, and the eye reads one coupon across.
+.code input {
+  width: 9rem;
+}
+.kind {
+  min-width: 11rem;
+}
+.number {
+  flex-direction: row;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+.number input {
+  width: 5rem;
+  text-align: right;
+}
+.window input {
+  width: 13rem;
+}
+.used {
+  font-variant-numeric: tabular-nums;
+}

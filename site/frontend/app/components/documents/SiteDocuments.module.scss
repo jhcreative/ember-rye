@@ -1,0 +1,51 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// BACKLOG-0155 — the Documents surface's create form (the rows are the Table primitive's since
+// ADR-0105).
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $tlr-space-3;
+}
+
+.fileTrigger {
+  display: inline-flex;
+  align-items: center;
+  padding: $tlr-space-2 $tlr-space-4;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.02em;
+  color: $tlr-color-heading;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+  @include tlr-field-focus-within;
+}
+.fileTrigger:hover {
+  background: $tlr-color-surface;
+}
+.fileTrigger[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+// Visually hidden but focusable — the native input still owns the picker and its a11y.
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.message {
+  margin: 0;
+  font-family: $tlr-wb-font-util;
+  font-size: $tlr-font-size-sm;
+}

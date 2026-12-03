@@ -1,0 +1,699 @@
+// The sellable PAGE body (ECOM-FRESH-M2c) — the offer rail above the authored blocks.
+//
+// A GLOBAL stylesheet, not a CSS module, and that is forced rather than chosen: the body is an
+// HTML STRING built by `sellable-body.ts` for the ADR-0046 `pageBody` seam, so there are no
+// React components to hash class names against. The classes are namespaced `tlr-sellable__*`
+// to keep them out of the authored content's way — the same posture blog's post-detail
+// stylesheet takes for the same reason.
+//
+// Tokens only (--tlr-color-*, --tlr-font-*): the storefront inherits the instance theme.
+// Container geometry in px (PQ-16); type and within-content spacing in rem.
+
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.tlr-sellable {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// The offer rail: the page's purpose, so it leads the body and sits directly under core's h1.
+// Deliberately quiet chrome — a rule above, not a boxed panel. The price is the loud element
+// here; a card around it would compete with the product's own imagery for attention (PQ-2).
+.tlr-sellable__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--tlr-color-border, #e4e0da);
+}
+
+// The price — the one number on the page, set to be read first. SELLABLE TYPE (John,
+// 2026-09-14): the body face at regular weight, like the name on every card — a product's
+// price is a number to read, not a headline (the shop card is the reference).
+.tlr-sellable__price {
+  margin: 0;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+// The sellable page's title is core's page title (the one h1), which every other page sets in
+// the display face. A sellable's name is body-face everywhere else it appears (cards, feeds),
+// so it is body-face here too — found through the offer block the page renders, the same
+// `:has()` idiom app.scss already uses for the page column. Weight is the BODY face's strong
+// cut (John, 2026-09-18: "make product title at top of page bold weight") — the 400 this rule
+// carried made the product name the lightest line in its own band. The emphasis token, not
+// the heading token: `$tlr-font-weight-heading` follows the DISPLAY face (RSB's IM Fell has
+// one cut, so its taste generates 400 there), while emphasis is what `<strong>` resolves to
+// in the body face this h1 is set in — the same cut the pitch's run-in names already load,
+// and never a synthesised bold, because the taste only names weights the pair vendors.
+// T1 (John, 2026-12-02, approving Jony's sign-off walk): the product title is the page's title,
+// so it wears the DISPLAY face like every other page title; the 2026-09-14/18 body-face rule is
+// retired, on the card as well (app.scss `.tlr-feed-name--product`, Jony's second walk). The
+// rule is kept as an explicit reset so a site layer that set the old body face knows where it went.
+.tlr-page-column:has(.tlr-sellable__offer) > .tlr-page-title-display {
+  font-family: var(--tlr-font-display, serif);
+  font-weight: $tlr-font-weight-heading;
+  letter-spacing: 0;
+}
+
+// The availability cue. Present ONLY when there is something to say — quiet when healthy
+// (ADR-0058 §4), so this element does not exist for a comfortable stock level or an offered
+// service. Muted: it is a qualifier on the price, not a competing claim.
+.tlr-sellable__availability {
+  margin: 0;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.9rem;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// Flat shipping, stated only when it costs something (never a "Free shipping" badge — see
+// sellable-body.ts). Same muted weight as availability: both qualify the price.
+.tlr-sellable__shipping {
+  margin: 0;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.9rem;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// ── The fold: picture beside pitch, price and buy controls (John, 2026-08-03) ───────────
+//
+// Two columns on a wide screen; one below 1024. The breakpoint is the SHARED mixin and not a
+// local media query — 1024 is the codebase's "is there room to set things side by side?"
+// line, and the breakpoints file records that hand-rolling it locally is how the card grid
+// drifted 40px from everyone else. (The `@use` for it is at the top of this file — Sass
+// requires every `@use` before any rule.)
+// THE FOLD BREAKS THE READING MEASURE (John, 2026-08-03). The content column is capped at
+// the prose measure (816px), which is right for the description below and wrong for the
+// product itself: at 1364px it left the image 313px wide — small for the thing being sold —
+// and squeezed the buy row until its two buttons stacked.
+//
+// A fold is a DISPLAY, not prose. It gets its own measure; everything below it keeps the
+// column's, so the page still reads as one page.
+//
+// THE WIDTH IS THE DESKTOP BREAKPOINT, not a number chosen by eye (John, 2026-08-03). The
+// same token decides both halves of this layout: `$tlr-breakpoint-desktop` is where the
+// codebase says there is room to set things side by side, so it is also how wide "side by
+// side" gets to be. A hand-picked 1100px would have been one more local constant to drift
+// against the mixin below — which is the exact failure the breakpoints file was written to
+// stop (the card grid, 40px out).
+//
+// Widened with a positive max-width and auto margins rather than a negative-margin
+// full-bleed: negative margins are brittle here (the column's own padding varies with the
+// viewport) and the house rule is "default to 0, pad per feature".
+.tlr-sellable__offer {
+  // At least the column (GW1, Jony's second walk): in a column wider than the desktop width the
+  // offer sat 38px inside both edges; now it takes the column's edges, and in a narrower column
+  // it still widens to the desktop width as before.
+  width: max(100%, min(#{$tlr-breakpoint-desktop}, 92vw));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 32px;
+  align-items: start;
+
+  @include tlr-below-desktop {
+    // Media first, then the detail — the same order the eye takes on the wide layout, so
+    // nothing is re-learned on a phone.
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+// The detail column: the lead copy at the top, the buy row and price pinned to the bottom.
+// `1fr auto` is what pins them — the copy takes the slack, the foot keeps its own height.
+.tlr-sellable__detail {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  // Never shorter than the picture beside it, so the price genuinely sits at the image's
+  // foot rather than floating mid-column on a product with one short paragraph.
+  min-height: 100%;
+}
+
+// ── The pitch — the author's fold copy beside the cover (v0.9.83 item 2) ─────────────────
+// Quiet on purpose (Jony, 2026-09-17): the h1 in the band above is the headline; the first
+// bold thing the eye meets in this column is the price. So the pitch is the body face at the
+// reading size, regular weight, no drop cap, and the list is the plain section list — the
+// same markup core renders in the body, nothing restyled. Whole: no budget, no "More" — the
+// author decides its length on the Sellable tab, where they can see it.
+.tlr-sellable__pitch {
+  min-width: 0;
+  p,
+  .tlr-section-list {
+    margin-block: 0 0.85em;
+  }
+  > :last-child {
+    margin-block-end: 0;
+  }
+}
+
+// Phone: one column. The order is John's (2026-09-17): h1 + descriptor → image → the pitch →
+// stars → controls. `@include tlr-below-desktop` is the same breakpoint the offer grid uses.
+@include tlr-below-desktop {
+  .tlr-sellable__detail {
+    min-height: 0;
+  }
+}
+
+// Stars + "N reviews" as the band's third line (John, 2026-09-17): centred like the h1 and the
+// subtitle above it, tucked up against the subtitle's bottom margin so it reads as part of
+// the band rather than as the body's first paragraph, and held clear of the fold below. The
+// card's primitive, the card's size — a note about the product, not a control.
+.tlr-sellable__rating-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  // The count is the link's word; the stars are its picture. Underline only the word, on
+  // hover and focus, so the line reads as a fact until the hand reaches it.
+  .tlr-feed-product-rating-count {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.15em;
+    transition: text-decoration-color 120ms;
+  }
+  &:hover .tlr-feed-product-rating-count,
+  &:focus-visible .tlr-feed-product-rating-count {
+    text-decoration-color: currentColor;
+  }
+}
+
+.tlr-sellable__rating {
+  margin: -0.75rem auto 1.75rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+// ONE ROW (John, 2026-09-17): metal · price · qty · Buy now · Add to cart, in reading order,
+// wrapping as a row does when the column is narrow. The rail beneath carries only notes
+// (availability words, an event's time). The old "controls left, money right" grammar put the
+// price a column away from the choice that decides it.
+.tlr-sellable__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.tlr-sellable__buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px; // five cells in a ~550px column: the gaps are the cheapest width to give back
+}
+
+.tlr-sellable__buy .tlr-sellable__options {
+  display: contents; // the option labels are cells of the row, not a group inside it
+}
+
+// the controls group (qty · add-on · verbs) is hidden until the cart's script runs; revealed,
+// it dissolves so its cells are cells of the row. `:not([hidden])` keeps the UA's [hidden]
+// display:none in force while it is hidden — a bare display:contents would override it.
+.tlr-sellable__controls:not([hidden]) {
+  display: contents;
+}
+// BACKLOG-0517: when the page WILL run script (`data-tlr-js` on the root, stamped by the head's
+// first inline script, before first paint), the hidden group lays out from the first paint,
+// invisible, so its cells take their real places, wrapped or not, options and add-on included,
+// and the enhancer's reveal changes only visibility: nothing moves. `visibility: hidden` also
+// keeps the not-yet-working controls out of the tab order and the accessibility tree, so no
+// dead button is reachable (PQ-5). With JavaScript off the root carries no stamp, and the UA's
+// [hidden] display:none stands: no blank band, no dead button.
+:root[data-tlr-js] .tlr-sellable__controls[hidden] {
+  display: contents;
+  visibility: hidden;
+}
+
+// the two verbs are one cell: when the row breaks they move down together, flush left
+// (John, 2026-09-17: "F-shaped pattern"); on the line they sit shoulder to shoulder.
+// (Cesar's review: this rule was lost between the toggle branch and the select branch — the
+// markup had the wrapper, the sheet did not.)
+.tlr-sellable__verbs {
+  display: flex;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+// the price is a cell of the row: same height as a control so its baseline sits with them
+.tlr-sellable__buy .tlr-sellable__price {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.25rem; // the row's loudest cell, but five cells must fit a ~550px detail column
+}
+
+// The rail loses its divider and its own column here: it IS the price block now, sitting in
+// the foot's right cell with the availability and shipping notes beneath it.
+.tlr-sellable__foot .tlr-sellable__rail {
+  padding-block-end: 0;
+  border-block-end: 0;
+  text-align: start;
+  align-items: flex-start;
+}
+
+// QTY and the variant selects on one row (John's call), wrapping only when there is no room.
+
+// ── The Select primitive's public twin (option-select.ts) ───────────────────────────────────
+// The same face as components/primitives/Select: a bordered trigger with the pointer at its
+// right edge, a listbox that hangs from it (border-top shared, shadow below), options in the
+// heading ink with the active one on the bg tint and the selected one carrying a check. Reads
+// the runtime tokens so the brand's ink, surface and radius come through; the native <select>
+// beneath is hidden but present (no JS → it is what renders).
+.tlr-sellable__option {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.tlr-select {
+  position: relative;
+  display: inline-block;
+}
+
+.tlr-select__native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.tlr-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 10.5rem;
+  min-height: 44px; // pointer floor (PQ-10), the row's control height
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control;
+  background: var(--tlr-color-bg, #faf6ee);
+  color: var(--tlr-color-heading, #0f0d0b);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tlr-select__trigger:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 1px;
+}
+
+.tlr-select__value {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// the ONE pointer (ADR-0019): it faces DOWN while the list is closed (where the list will open)
+// and UP while it is open. Transform-only; reduced motion snaps.
+.tlr-select__pointer {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  transform: rotate(90deg);
+  transition: transform 160ms ease;
+}
+
+.tlr-select__trigger[aria-expanded="true"] .tlr-select__pointer {
+  transform: rotate(270deg);
+}
+
+.tlr-select__listbox {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1000;
+  min-width: 100%;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  background: var(--tlr-color-bg, #faf6ee);
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-top: 0;
+  border-radius: 0 0 $tlr-radius-control $tlr-radius-control;
+  box-shadow: 0 10px 16px -6px rgba(0, 0, 0, 0.18);
+}
+
+.tlr-select__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--tlr-color-heading, #0f0d0b);
+  background: var(--tlr-color-surface, #fffdfa);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tlr-select__option--active,
+.tlr-select__option:hover {
+  background: var(--tlr-color-bg, #faf6ee);
+}
+
+// the selected value carries a check — the primitive's mark, drawn in CSS so no markup is owed
+.tlr-select__option[aria-selected="true"]::before {
+  content: "";
+  width: 0.45em;
+  height: 0.8em;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.tlr-select__option[aria-selected="false"]::before {
+  content: "";
+  width: 0.45em;
+  height: 0.8em;
+  margin-right: 2px;
+  border: 0;
+}
+
+.tlr-select__option--disabled {
+  color: var(--tlr-color-text-muted, #6b6560);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlr-select__pointer { transition: none; }
+}
+
+// ── The add-on checkbox — the Checkbox primitive's public twin ──────────────────────────────
+// A cell of the buy row: a real checkbox drawn as the primitive draws it (recessed box, the
+// heading ink when checked, the same tick), its caption beside it with the add-on's own price.
+.tlr-sellable__addon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px; // the row's control height, so the caption sits on the others' baseline
+  cursor: pointer;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.95rem;
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+.tlr-sellable__addon-input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  border: 1.5px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control;
+  background: var(--tlr-color-surface, #fffdfa);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.tlr-sellable__addon-input:hover:not(:checked):not(:disabled) {
+  border-color: var(--tlr-color-heading, #0f0d0b);
+}
+
+.tlr-sellable__addon-input:checked {
+  background-color: var(--tlr-color-heading, #0f0d0b);
+  border-color: var(--tlr-color-heading, #0f0d0b);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.85rem;
+}
+
+.tlr-sellable__addon-input:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+}
+
+.tlr-sellable__addon-input:disabled,
+.tlr-sellable__addon-input:disabled + .tlr-sellable__addon-text {
+  color: var(--tlr-color-text-muted, #6b6560);
+  cursor: not-allowed;
+}
+
+.tlr-sellable__addon-price {
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// The quantity control — the caption sits straight on its field, exactly as in the cart.
+.tlr-sellable__qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.tlr-sellable__option-label {
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tlr-color-text-muted, #6b6560);
+  line-height: 1.6;
+}
+
+.tlr-sellable__qty-input {
+  width: 72px;
+  min-height: 44px; // pointer target floor (PQ-10)
+  padding: 8px 10px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+  background: var(--tlr-color-surface, #fffdfa);
+  color: var(--tlr-color-heading, #0f0d0b);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: 1.03125rem;
+  text-align: center;
+}
+
+.tlr-sellable__qty-input:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 1px;
+}
+
+// ── The media column ───────────────────────────────────────────────────────────────────
+.tlr-sellable__media {
+  min-width: 0; // let the grid track shrink rather than the image forcing it wide
+}
+
+.tlr-sellable__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1; // SQUARE above the fold (John, 2026-08-03) — see the gallery note below
+  // The WHOLE photo, centred, never cropped (John, 2026-09-08): a portrait fits its height,
+  // a landscape its width. One rule for every product picture — cover, gallery tiles, the
+  // storefront card, the feed card, the cart thumb.
+  object-fit: contain;
+  border-radius: $tlr-radius-control;
+  background: var(--tlr-color-border, #e4e0da);
+}
+
+// No picture at all: the name IS the cover, the same fallback the album grid takes.
+// ECOM-VAR-01 — the CHOICE cover and the default it stands in for are toggled with the `hidden`
+// attribute (the enhancer's one swap; the server sets the first frame). `display: block` above
+// outranks the UA sheet's `[hidden] { display: none }`, so without this line a hidden choice
+// cover rendered as an empty square beside the real one — the cold gate caught it (AC-VAR.2).
+.tlr-sellable__cover[hidden],
+[data-tlr-default-cover][hidden] {
+  display: none;
+}
+
+.tlr-sellable__cover-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  aspect-ratio: 1 / 1; // square, so the fallback occupies the same slot as a photo
+  border-radius: $tlr-radius-control;
+  background: var(--tlr-color-border, #e4e0da);
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--tlr-color-heading, #0f0d0b);
+}
+
+// ── ONE IMAGE AT A TIME (John, 2026-08-03) ─────────────────────────────────────────────
+//
+// The shipped `slide` gallery deliberately shows part of the NEXT slide
+// (`grid-auto-columns: min(78%, 22rem)`) and dissolves the content into the page at whichever
+// edge continues, so a row of photos says "there is more this way". On a product page that is
+// wrong: the buyer wants THIS picture, whole.
+//
+// A scoped variant of the same markup, not a fork — so the lightbox, the alt/caption handling
+// and the ImageGallery JSON-LD all still come from core's own renderer.
+.tlr-sellable__media .tlr-gallery {
+  margin-block: 0;
+  // NOT DEFERRED (BACKLOG-0204, 2026-09-22). app.scss gives every `.tlr-gallery`
+  // `content-visibility: auto` with a 213px placeholder (0112) — right for the eleven galleries
+  // it measured, all below the fold, and wrong for this one, which IS the fold. A fresh load has
+  // no remembered size for the `auto` keyword to prefer, so the first layout sizes the picture
+  // column at 213px; in the SAME frame the relevance check finds it on screen, lays the real
+  // square out (387px on a 412px phone) and the pitch, price and buy row drop 174px. Chrome
+  // reports that as a shift before first paint, so Lighthouse counted 0.071 on every run of
+  // every product page. Traced 2026-09-22 on /shop/rockstar-woman: Layout (1,032 objects, the
+  // 213px column) → IntersectionObserver computeIntersections → UpdateLayoutTree (+20 objects,
+  // the gallery's contents) → LayoutShift on `.tlr-sellable__detail` 527→701. A deferral saves
+  // nothing on an element that is in the viewport anyway (0112's own note), so the fold's
+  // gallery renders like any other content: its first layout is its final one. Specificity
+  // (0,2,0) beats core's `.tlr-gallery` whatever order the sheets load in.
+  content-visibility: visible;
+}
+
+.tlr-sellable__media .tlr-gallery-grid {
+  grid-auto-columns: 100%; // one image per view, no peek
+}
+
+.tlr-sellable__media .tlr-gallery-image {
+  // The product's gallery tiles follow the cover: a square, the whole photo inside it. Core's
+  // tile is `4 / 3` + `cover` for every other gallery on the site; a product's picture is
+  // never cropped (John, 2026-09-08), so the fold asks core for the uncropped `?w=` sources
+  // (`ctx.renderGallery(name, { uncropped: true })`; v1.1.6 B-1, John 2026-11-24).
+  //
+  // `height: auto` is what makes the ratio REAL. Core's renderer stamps every gallery
+  // `<img>` with `width="400" height="300"` to reserve layout before the bytes arrive, and
+  // that `height` attribute is a presentational hint — `height: 300px` — which wins over
+  // `aspect-ratio` outright (the ratio only governs a box whose height is auto). Without
+  // this line the tile was a 4:3 letterbox with the 1:1 product photo centred in it and
+  // grey bands either side (John, 2026-09-18: "1:1 aspect ratio and fill avail space").
+  // Every product photo is 1:1 already, so a square box and `contain` fill edge to edge.
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  background: var(--tlr-color-border, #e4e0da);
+}
+
+// No second name over the picture. Core's gallery renderer heads a titled album with an
+// `<h2 class="tlr-gallery-title">`, and a product's album carries the product's name — the
+// same words the page's h1 said a few lines up (John, 2026-09-18: "do not repeat the product
+// name title over the photo"). The gallery `<section>` keeps its `aria-label`, so AT still
+// has the region named; the heading is what goes. Scoped here, not in core: the renderer's
+// title stays right for every album that is NOT sitting under an h1 that already names it.
+.tlr-sellable__media .tlr-gallery-title {
+  display: none;
+}
+
+// The edge fade OFF. Scoped through the gallery's own attribute deliberately: the core rules
+// are `.tlr-slider:has(.tlr-slider-arrow--prev:not(.is-hidden))::before`, and `:has()` takes
+// the specificity of its argument — a shorter selector would TIE and then depend on stylesheet
+// order, which is the class of override that silently does nothing.
+.tlr-sellable__media .tlr-gallery[data-layout="slide"] .tlr-slider::before,
+.tlr-sellable__media .tlr-gallery[data-layout="slide"] .tlr-slider::after {
+  content: none;
+}
+
+// ── The trust strip (BACKLOG-0195) ─────────────────────────────────────────────────────────
+// Five promises in a row, the brand's mark above each, nothing to click. Under the fold and
+// above the authored Sections: the second thing the eye lands on after the price, and the
+// same on every product, so it reads as trust rather than as copy (Jony). Five across at
+// the wide layout; a 2–3 column grid on a phone — never a horizontal scroller. Container
+// geometry in px (PQ-16); the caption in the caption voice, uppercase by CSS, two lines.
+.tlr-trust {
+  width: min(#{$tlr-breakpoint-desktop}, 92vw);
+  margin: 40px auto 8px;
+  padding: 24px 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 24px 16px;
+  border-top: 1px solid var(--tlr-color-border, #e5e5e5);
+  border-bottom: 1px solid var(--tlr-color-border, #e5e5e5);
+}
+
+.tlr-trust__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  margin: 0;
+}
+
+.tlr-trust__mark {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.tlr-trust__caption {
+  @include tlr-caption-label(0);
+  max-width: 14rem;
+  color: var(--tlr-color-text, #222);
+  line-height: 1.35;
+}
+
+// ── THE BOOKING PANEL (BACKLOG-0558, N1: Jony's sign-off walk, 2026-12-02) ────────────────────
+// An event's detail column leads with one panel: the night, when, the price per seat, Seats, Buy
+// now. It sits at the top of the column (no pinning to the picture's foot, so no dead paper
+// between the copy and the controls) on the brand's raised paper, a hairline edge, the column's
+// own gutter; the pitch follows it.
+.tlr-sellable__detail--booking {
+  grid-template-rows: auto 1fr;
+  align-content: start;
+}
+.tlr-sellable__booking {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--tlr-color-border, #ddd);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tlr-color-bg, #fff) 45%, #fff);
+}
+.tlr-sellable__booking-name {
+  margin: 0;
+  font-family: var(--tlr-font-display, serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--tlr-color-heading, inherit);
+}
+.tlr-sellable__booking .tlr-sellable__when {
+  margin: 0;
+  font-weight: 600;
+}
+.tlr-sellable__booking .tlr-sellable__buy {
+  align-items: flex-end;
+}
+.tlr-sellable__per {
+  margin-inline-start: 6px;
+  font-size: 0.95rem;
+  color: var(--tlr-color-text-muted, #555);
+}
+.tlr-sellable__qty-caption {
+  display: block;
+  margin-block-end: 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tlr-color-text-muted, #555);
+}

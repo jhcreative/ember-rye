@@ -1,0 +1,33 @@
+// IndexPager (BACKLOG-0448) — the public index pager, moved as it was from BlogIndex.module.scss.
+// Tailor runtime tokens, so it takes the instance theme. Container geometry px (PQ-16).
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--tlr-color-border, #e4e0da);
+  padding-top: 16px;
+}
+
+// The links carry JUST the direction ("← Newer" / "Older →", "← Previous" / "Next →"). As a
+// generic utility label they wear the design system's LABEL/UTILITY voice (2026-07-28): Roboto
+// Condensed (--tlr-font-util), UPPERCASE, the caption letter-spacing.
+.link {
+  font-family: var(--tlr-font-util, "Roboto Condensed", system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tlr-color-link, #0066cc);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.status {
+  font-size: 0.875rem;
+  color: var(--tlr-color-text-muted, #6b6560);
+}

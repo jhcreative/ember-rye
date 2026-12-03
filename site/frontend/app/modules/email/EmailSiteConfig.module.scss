@@ -1,0 +1,15 @@
+// Email module config — the few rules the primitives do not already provide.
+@use "../../styles/tokens" as *;
+
+// Save / Remove sit next to each other under the key field, flowing from the START (PQ-13) —
+// they are two actions on one control, not opposed groups to be flung to the edges.
+.keyActions {
+  display: flex;
+  gap: $tlr-space-2;
+  align-items: center;
+  // ROOM FOR THE FIELD'S ERROR (PQ-12). A field message is absolutely positioned so that showing
+  // or clearing it never moves anything — which only works if the space beneath the field is
+  // already reserved. Without this the "did not accept that key" line printed straight through
+  // the Save button. px, because this is container geometry (PQ-16).
+  margin-block-start: 22px;
+}

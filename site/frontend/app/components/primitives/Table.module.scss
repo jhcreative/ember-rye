@@ -1,0 +1,886 @@
+// Table — layers on the shared .tlr-admin-table base (app.scss provides the
+// table/th/td chrome) and adds only what the sort/filter/pager affordances need.
+
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The table fills its parent's height (John, 2026-06-30): a flex column so the toolbar
+// (and pager) take their natural height and the .scroller flexes to fill the rest — the
+// grid parent ends right above the footer, no dead gap and never under it.
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  // The list answers to its OWN width, not the window's (BACKLOG-0268): a table in a 440px
+  // SidePanel on a desktop stacks exactly like one on a phone, and a table in a wide tab never
+  // does. This is the container-query half of 0056, settled for tables. See the stacked
+  // layout at the end of this file.
+  container: tlr-table / inline-size;
+}
+
+// Only the ROWS scroll — the header never does (John, 2026-06-30). The <table> lives in
+// this bounded scroll region (the toolbar above + pager below stay outside it); thead is
+// sticky to the top of this box, so the column captions and the saddle-stitch divider
+// stay put while the body scrolls underneath.
+.scroller {
+  // `auto` BASIS, not `0` — and this is BACKLOG-0071's answer, measured rather than guessed.
+  //
+  // `flex: 1 1 0` means "start from zero and grow into the free space", which is right only
+  // when there IS free space to measure — i.e. when an ancestor has a definite height. On the
+  // Alterations tab nothing in the chain does: the tab panel is only made a fixed-height flex
+  // column for a SeamBand that opts into `bleed`, `.wrap`'s `height: 100%` therefore resolves
+  // to `auto`, and a flex item with basis 0 inside an indefinite column takes its min-content
+  // size. For a scroll container (`overflow-y: auto`) that is ZERO. Measured on an instance:
+  //
+  //     table    217px      the rows are all there
+  //     .scroller  0px      flex 1 1 0, min-height 0, max-height 590px
+  //     .wrap     42px      the toolbar, and nothing else
+  //
+  // Which is the same family as the first clip this table suffered, and the reason the second
+  // one was never explained: nobody had measured the chain, so "add a height somewhere" was
+  // the available move and it would have been a third instance of the same guess.
+  //
+  // `auto` basis is correct in BOTH worlds, which is why it is the fix rather than a patch:
+  // with a definite-height ancestor `flex-grow: 1` still fills the plane exactly as before;
+  // with an indefinite one the item sizes to its content and the `max-height` below caps it —
+  // which is precisely "full height, then scroll if longer" (John, 2026-08-12).
+  flex: 1 1 auto;
+  min-height: 0;
+  // The containing block for everything absolutely positioned inside the rows (BACKLOG-0449).
+  // Without it a row's visually hidden text (`position: absolute`, the Posts console's title
+  // in its thumbnail cell) resolved against the next positioned ancestor, the Workbench tab
+  // panel, at its row's static place: 50 rows down. Out here the scroller does not clip it,
+  // so the PANEL grew to the last row and scrolled into an empty frame (measured on 75 posts at
+  // 1440×900: panel scrollHeight 5569px over an 882px module; 50 escaping spans, one per row).
+  position: relative;
+  // Hard cap (dvh, px — PQ-16): never extend under the fixed footer even if the flex
+  // chain mis-measures. ≈ header + tabpanel chrome + toolbar + footer (John, 2026-06-30).
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+  overflow-x: auto; // only genuinely long content scrolls horizontally (eye-travel earned)
+  // The grid BOX is edge-to-edge: break out of the container's inset so the row rules, the
+  // header border and the group-divider bands reach its edges. The inset lives INSIDE the row
+  // (the first and last cells, below) — not as an outer margin (John, 2026-06-30, PQ-15;
+  // ADR-0106 §2: "table lines and header borders and divider background should extend edge
+  // to edge"). The bleed is the container's own (mixins/_workbench.scss): the tab panel's
+  // gutter, a side panel's padding, 0 in a column. Panel clips overflow-x.
+  @include tlr-wb-bleed;
+  padding-inline: 0; // the cells carry the inset, not the scroller
+}
+
+// Content-sized columns in a full-width BOX (John, 2026-06-30): the table fills its
+// container (width: 100%) so the box and row rules span it, but `table-layout: auto`
+// sizes each COLUMN to its cell content (with the title's 270px floor) — slack
+// distributes across columns rather than ballooning one. `auto` (not `fixed`) is the
+// fix for the earlier spread, where a fixed lead column grew huge to absorb the width.
+.table {
+  table-layout: auto;
+  width: 100%;
+  margin: 0;
+}
+
+// A column's alignment and floor arrive as custom properties (Table.tsx `columnVars`), not as
+// inline declarations, so the stacked layout below can decline them. (0,1,2) beats the
+// `.tlr-admin-table th/td` base (0,1,1), which sets `text-align: left`.
+.table thead th,
+.table tbody td {
+  text-align: var(--tlr-cell-align, left);
+}
+.table thead th {
+  min-width: var(--tlr-col-min, auto);
+}
+
+// Expandable row (ADR-0031, AC-EDT01.07): the panel opens in its OWN spanning <tr>
+// below the base row and is the one place a row is NOT fixed-height — it grows to its
+// content (e.g. the Feeds item composer). The (0,1,2) compound beats the fixed-height
+// `.table tbody td` base so the panel can grow and wrap. A quiet inset top hairline ties
+// it to the row above; a recessed surface sets it back from the scannable rows
+// (depth-through-contrast, PQ-11).
+.table tbody td.expandCell {
+  height: auto;
+  white-space: normal;
+  vertical-align: top;
+  padding: 1rem var(--tlr-wb-bleed, 0px) 1.5rem;
+  background: var(--tlr-color-surface, #f7f7f8);
+}
+
+// An OPEN row reads as one unit with its detail panel below it (FEEDS-03b, John): the
+// row shares the panel's recessed surface and DROPS its own bottom divider, so the row
+// and its expandCell connect as a single recessed block — no off-brand double rule
+// between a line item and its details (depth-through-contrast, PQ-11).
+.table tbody tr.rowExpanded td {
+  background: var(--tlr-color-surface, #f7f7f8);
+  // The divider is a box-shadow now (2026-08-17, see the row-height rule below) — dropping it
+  // here is the same "row and expandCell connect as one block" intent, just via the property
+  // that actually carries the divider.
+  box-shadow: none;
+}
+
+// Trailing spacer column (PQ-15): takes 100% so it absorbs ALL the slack — the real
+// columns then size to their content and flow from the left (no ballooning to fill the
+// width), while the box and row rules still span the full table.
+.spacerCol {
+  width: 100%;
+}
+.spacerCell {
+  padding-block: 0;
+  padding-inline-start: 0;
+}
+
+// THE ROW HEIGHT IS A FLOOR, NOT A FIXTURE (BACKLOG-0077 + BACKLOG-0071 — one model, and
+// they are worked together precisely so two do not appear).
+//
+// 52px stays, and the reason it exists is unchanged: it clears the 44px icon buttons (PQ-10,
+// PQ-25) and it keeps a row WITHOUT reorder controls the same height as one WITH them, so the
+// rows scan evenly. What changed is the admission that some rows do not fit in it — the
+// providers table puts a WRAPPING facet cluster in a cell, and `height` on a table cell has
+// always behaved as a minimum, so those rows already grew. The old comment claimed they
+// clipped to one line; they did not, and `padding: 0` — correct for centring in a fixed box —
+// is what left the tags touching the row rules (John, 2026-08-12: "there should be padding top
+// and bottom of row so tags dont run so close").
+//
+// WHY THE PADDING IS $tlr-space-1 AND NOT A LARGER, MORE COMFORTABLE NUMBER. Everything is
+// border-box, so the padding is INSIDE the 52px: a single-line row's content box is
+// 52 − 2×4 = 44px, which is the touch target exactly. One step up and every actions row would
+// grow to 56px to keep its buttons — the floor would silently move for every table in the
+// workbench. The number is what the touch target leaves, not a preference, and it moves with
+// the site's spacing scale rather than being written in pixels (PQ-16 governs containers; this
+// is rhythm inside a row).
+//
+// THE MATH ABOVE WAS WRONG BY EXACTLY ONE PIXEL (John, 2026-08-17: "rows [have] cells [of]
+// different heights throwing off borders"). `.tlr-admin-table td` (app.scss — this table
+// carries BOTH classes, `tlr-admin-table` for shared base chrome and this module for its own)
+// sets a `border-bottom: 1px solid`, and border-box height includes the border — so the REAL
+// content budget was 52 − 8(padding) − 1(border) = 43px, one px short of the 44px icon
+// buttons ReorderControls holds. Every row WITHOUT reorder controls (only "home") fit inside
+// 43px easily and rendered at the true 52px floor; every row WITH them needed 44px, so `height`
+// (a floor, not a fixture — the comment above already says so) let them grow to 53px. Home sat
+// at 52, everything else sat at 53, and the 1px gap between the two is what read as misaligned
+// borders — not the disclosure/expand affordance in the title cell (measured and ruled out:
+// its own cell landed exactly on the 52px floor throughout).
+//
+// FIX: move the divider OFF the box model entirely, same pattern already used for the sticky
+// header's own divider three rules down ("acts as the border, immune to the border-collapse +
+// sticky disappearing-border quirk") — a box-shadow never consumes height, so the border can
+// no longer eat into the 44px budget the comment above already accounted for correctly.
+// `border-bottom: 0` defeats `.tlr-admin-table td`'s leaking border explicitly rather than
+// relying on cascade order to do it silently.
+//
+// BACKLOG-0298 (John, 2026-10-01: "increase row top/bottom padding in content rows by 10% to
+// uncrowd reader"): the row is 10% taller, 52 → 57.2px, and the 5.2px goes in equally above and
+// below, as padding on a row that grows past the floor and as the floor itself on one that
+// doesn't. The divider is untouched ("grey dividers are good as-is").
+.table tbody td {
+  height: calc(3.25rem * 1.1); // 57.2px FLOOR — still clears the 44px icon buttons
+  padding-top: calc(#{$tlr-space-1} + 3.25rem * 0.05);
+  padding-bottom: calc(#{$tlr-space-1} + 3.25rem * 0.05);
+  vertical-align: middle;
+  white-space: nowrap; // one line of TEXT; a wrapping cluster still grows the row
+  border-bottom: 0;
+  box-shadow: 0 1px 0 0 var(--tlr-color-border, rgba(0, 0, 0, 0.1));
+}
+// `.tlr-admin-table tbody tr:last-child td { border-bottom: none; }` (app.scss) only ever
+// zeroed the border this module never uses anymore — the box-shadow needs its own removal.
+.table tbody tr:last-child td {
+  box-shadow: none;
+}
+
+// Column headers follow the Label primitive's caption style (John, 2026-06-10):
+// Roboto Condensed, uppercase, letter-spaced, subtle grey — a header reads as the
+// field caption over its column, not a heavy heading. The sort <button> inherits
+// (font/color: inherit below) so sortable and static headers match. First header
+// row only, so the filter-input row keeps its own treatment.
+.table thead tr:first-child th {
+  // Canon caption label, no tracking (John, 2026-06-30; .sortButton inherits it).
+  @include tlr-caption-label(0);
+  // Policy (ADR-0031): column headers NEVER wrap. A wrapped caption ("USED / BY") reads as
+  // two rows and mis-sizes the column; keep every header on one line. For content-sized
+  // (esp. centred count) columns, the header is the widest thing, so nowrap here is what
+  // drives the column's width.
+  white-space: nowrap;
+}
+
+// Sticky header (John, 2026-06-30): it stays while rows scroll under it. A solid panel
+// background hides the scrolling rows behind it. The stitch is REMOVED from the table
+// (it moved to the editor footer, John 2026-06-30) — the header↔body divider is now a
+// quiet hairline + a soft shadow that deepens as rows pass under the fixed header. The
+// two box-shadows: a 1px line (acts as the border, immune to the border-collapse +
+// sticky disappearing-border quirk) and the depth shadow.
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: $tlr-color-editor-panel;
+  box-shadow:
+    0 1px 0 0 var(--tlr-color-border, #ddd),
+    0 5px 6px -3px rgba(0, 0, 0, 0.16);
+}
+.table thead th {
+  background: transparent; // solid panel bg comes from the thead; cells stay clear
+  border-bottom: 0; // the shadow-line above is the divider
+  vertical-align: bottom; // drop the caption DOWN toward the divider (John, 2026-06-30)
+  padding-bottom: 0.2rem; // less gap between the caption and the box-shadow line
+}
+
+// The lead cell's left padding is the far-left breathing room, now INSIDE the table
+// box (John, 2026-06-30, PQ-15): the box is full-bleed, so the content is inset by the
+// panel gutter here — which aligns the title with the toolbar above it. (The far-RIGHT
+// padding is the trailing spacer's empty space.)
+.table th:first-child,
+.table td:first-child {
+  // Lead (primary-value) column is ALWAYS the search-box width. `width` alone is only
+  // a HINT under table-layout:auto — the browser shrinks it to content once the spacer
+  // column and other cells compete for space. `min-width` is the actual floor auto-
+  // layout honors. 270px = the search-box width, so the primary value and the search
+  // box share one measure and the actions line up at its right edge (John, EDT-01 /
+  // ADR-0031 — was 310px). px, not rem (PQ-16).
+  // BACKLOG-0313 (John, 2026-10-02: "make every table behave with matching width for first
+  // col"): the column's RIGHT EDGE is the search box's right edge, on every table. The cell is
+  // border-box and carries the gutter as its left padding, while the search sits after the gutter
+  // AND after the count block, so the floor is the sum of everything to the search's right edge:
+  // gutter + (count + gap, when the list shows a count) + the search width. Before this the
+  // column was 270px against a search that ended at gutter + count + gap + 270 (Tags: 270 vs 344).
+  min-width: calc(
+    var(--tlr-wb-bleed, 0px) + var(--tlr-table-count-lead, 0px) + var(--tlr-col-min, 270px)
+  );
+  padding-inline-start: var(--tlr-wb-bleed, 0px);
+}
+// A list with a count: the count block has a FIXED width (it would otherwise move the search, and
+// the column with it, as the number grows a digit), and the lead column adds it and the gap.
+.withCount {
+  --tlr-table-count-w: 3rem; // three digits of the 1.75rem tabular count, centred
+  --tlr-table-count-lead: calc(var(--tlr-table-count-w) + #{$tlr-space-4});
+}
+// …and the last cell of every row puts the inset back on the right, so a row whose columns
+// fill the width (a phone, a narrow side panel) never runs its text into the edge the rule
+// now reaches. On a wide table the last cell is the empty spacer, so this costs nothing.
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: var(--tlr-wb-bleed, 0px);
+}
+
+// Section group header (FOOTERNAV, Pages list): a full-width, non-interactive band
+// that splits the list into menus (Header / Footer / Unlisted). A FILLED band with
+// a rule above and below and a dark, tracked label — it has to read as a hard group
+// break, not a caption, so the eye lands on the structure first (John, 2026-07-10).
+// Not a data row — no hover target, no pointer, never clickable (John's "no false
+// clicks"). The first-child rule above gives it the gutter inset, so its label
+// aligns with the title column.
+.sectionRow th.sectionHeader {
+  height: auto;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  text-align: start;
+  vertical-align: middle;
+  // A section header IS a label, not a heading — the SAME canon caption treatment as
+  // the column headers (grey #646464, no tracking), never a heading colour (John,
+  // 2026-07-10). The filled band + rules carry the emphasis; the text stays quiet.
+  @include tlr-caption-label(0);
+  white-space: nowrap;
+  background: $tlr-color-editor-surface;
+  border-top: 1px solid var(--tlr-color-border, #ddd);
+  border-bottom: 1px solid var(--tlr-color-border, #ddd);
+}
+
+// The caption STOPS RENDERING WITHOUT CEASING TO EXIST (BACKLOG-0071; John, 2026-08-12:
+// "get rid of 'alterations in the site' text").
+//
+// It is not a label — it is the table's ACCESSIBLE NAME, and `Table.tsx` reuses it a second
+// time as the search field's `aria-label` ("Search Alterations on this site"). Deleting the
+// prop would strip an accessible name from a table AND from a control, which is exactly the
+// erosion BACKLOG-0018 exists about. The count block above ("4 / ALTERATIONS") already
+// carries the visible identity, so the visible copy is the redundant half — not the name.
+.caption {
+  @include tlr-visually-hidden;
+}
+
+// Policy (ADR-0031): the first column opens the row's primary action (onRowActivate). The
+// cell content is wrapped in this button so it's keyboard-operable and announces its role,
+// but it must READ as the plain primary cell at rest — strip all button chrome, inherit
+// the cell's type/color. A hover/focus underline on the primary value is the only
+// affordance, signalling "clickable" without shouting.
+// A first-column cell carrying a `leading` affordance: the control and the activate button
+// sit side by side, both on the row's baseline. The activate button takes the slack so the
+// clickable title still spans the cell rather than ending at its text.
+.cellWithLead {
+  display: flex;
+  align-items: center;
+}
+.cellWithLead .rowActivate {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowActivate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowActivate:hover :global(.tlr-page-title),
+.rowActivate:focus-visible :global(.tlr-page-title) {
+  text-decoration: underline;
+}
+.rowActivate:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+// The header sort control is a real <button> so it is keyboard-operable and
+// announces its role, but it must READ as a table header — so strip the button
+// chrome and inherit the header's type/color.
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  // `font: inherit` carries family/size/weight, but the shorthand does NOT include
+  // text-transform or letter-spacing — and the <button> boundary drops the th's
+  // inherited values, so the header label inside the button lost its uppercase +
+  // tracking. Pull them through explicitly so a sortable header matches a static
+  // one (John, 2026-06-10).
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+// Sort affordance — the wayfinding Pointer (ADR-0019), not a glyph. Unsorted: the
+// triangle shows the FIRST-click direction (asc = up) in the DISABLED colour — a
+// quiet "click to sort", earning no ink until it carries information (Tufte).
+// Sorted: it steps to full colour, and desc rotates the SAME triangle down; Pointer
+// animates the turn on click (John, 2026-06-10).
+.sortPointer {
+  width: 1.2em; // bigger — the arrow is the affordance, give it presence (John)
+  height: 1.2em;
+  flex: none;
+  color: $tlr-color-disabled;
+}
+.sortActive {
+  color: $tlr-color-heading;
+}
+// A hovered/focused but still-unsorted header previews intent: the idle arrow lifts
+// from disabled toward the caption grey, without claiming it's already sorted.
+.sortButton:hover .sortPointer:not(.sortActive),
+.sortButton:focus-visible .sortPointer:not(.sortActive) {
+  color: $tlr-color-text-subtle;
+}
+
+.filterRow th {
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+}
+
+// The column filter is a real text input — it gets the SAME face as every other
+// input (the body face — Voice 2), never the inherited content face. Compact, with the same
+// single-edge focus as the form primitives (no detached ring).
+.filterInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: $tlr-control-height;
+  padding: 0 0.4rem;
+  // The filter is a text input → emphasis voice (Voice 2), like every input value.
+  // (Was var(--tlr-font-display) — a display-face leak; the "display sans" comment was wrong.)
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  font-size: 0.95rem;
+  color: var(--tlr-color-heading, #000);
+  background: var(--tlr-color-bg, #fff);
+  border: 1px solid var(--tlr-color-border, #6b6b6b);
+  border-radius: 3px;
+}
+.filterInput:focus-visible {
+  border-color: var(--tlr-color-focus-ring, #0066cc);
+  box-shadow: inset 0 0 0 1px var(--tlr-color-focus-ring, #0066cc);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+// The FILTER CONTROL (John, 2026-09-18) — the toolbar's toggle that opens/closes the filter
+// row, plus the "Clear" that follows it once a filter is active. Utility voice like the add
+// control; `aria-pressed` (the row is showing) reads as the heading colour at full strength
+// with the glyph filled, so the state is visible without a second colour (PQ-6 — never
+// colour alone: the row itself is the other signal).
+.filterControl {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-3;
+}
+.filterToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: $tlr-wb-font-util;
+  font-weight: $tlr-font-weight-util-strong;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: $tlr-color-link;
+}
+.filterToggle:hover {
+  text-decoration: underline;
+}
+.filterToggle:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.filterToggleOpen {
+  color: $tlr-color-heading;
+}
+.filterToggleOpen .filterGlyph path {
+  fill: currentColor;
+}
+.filterGlyph {
+  display: block;
+  flex: none;
+}
+.filterCount {
+  display: inline-flex;
+  margin-left: 0.1rem;
+}
+
+// The active-filter mark on a column header (BACKLOG-0186 AC-.4): the chosen value in the
+// caption voice beside the header word, so a narrowed table says so with the filter row
+// closed. Same line, a gap apart — never a second row (PQ-9).
+.filterMark {
+  @include tlr-caption-label(0);
+  margin-left: $tlr-space-2;
+  color: var(--tlr-color-link, #0066cc);
+  white-space: nowrap;
+}
+
+// Empty state — a single quiet line (ADR-0031, AC-EDT01.09). Set in the UTILITY voice
+// (Roboto Condensed), NOT the display face (John, 2026-07-06): the empty state is chrome,
+// not editorial content, so it reads in the tool's utility font. "add" already lives in
+// the toolbar, so it carries no CTA. The (0,1,2) compound beats the fixed-height
+// `.table tbody td` base so the line gets vertical room and centres.
+.table tbody td.empty {
+  height: auto;
+  white-space: normal;
+  padding: 2.75rem 1rem;
+  text-align: center;
+  font-family: $tlr-wb-font; // the Workbench face, IBM Plex Sans (ADR-0106)
+  font-weight: $tlr-wb-weight; // PQ-20 — an editor message at its lightest
+  font-size: 1rem;
+  font-style: normal;
+  color: $tlr-color-text-subtle;
+}
+
+// The toolbar above the table: a live count block (left) and/or the global search
+// box. flex-start so they flow left in source order; centred on the cross axis so
+// the one-line search sits against the middle of the taller count block.
+.toolbar {
+  flex: none; // holds its height in the .wrap flex column (scroller flexes to fill)
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+  margin: 0; // no gap to the table header — they sit flush (John, 2026-06-30)
+}
+
+// The toolbar action (custom escape-hatch slot) sits just right of the search, centred on
+// the same row.
+.toolbarAction {
+  display: flex;
+  align-items: center;
+}
+
+// Standardized add control (ADR-0031 policy): "+<Label>", capitalized, in the fixed
+// accessible link-blue — the one add affordance across every admin list. A quiet inline
+// link-button (no chrome); underlines on hover; greys out in place when disabled (a cap).
+.addAction {
+  flex: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: $tlr-wb-font-util; // Roboto Condensed — one of the five roles (ADR-0106)
+  font-weight: $tlr-font-weight-util-strong;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: $tlr-color-link; // link-blue (#0066cc)
+}
+.addAction:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.addAction:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.addAction:disabled {
+  color: $tlr-color-disabled;
+  cursor: default;
+}
+
+// Live count block (`countUnit`): the size of the list AFTER search + filters,
+// before pagination — "how many am I looking at?" at a glance. Big sans number
+// over a Label-styled caption.
+.countBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // value centred over its label (John, 2026-06-10)
+  line-height: 1;
+  margin: 0;
+  flex: none;
+  // 0313 — fixed, so the search's right edge (and the lead column with it) holds still.
+  width: var(--tlr-table-count-w, auto);
+}
+.countNum {
+  // The count is the surface's headline stat, treated as a BRANDING FEATURE (John,
+  // 2026-06-29): the display face at its heading cut,
+  // 500 Medium. The old-style numeral — its descender on 3/4/5/7/9 — is the brand
+  // signature, echoing the display face. (Voice note: ADR-0025 files a data value
+  // under Voice 2; this headline stat is a deliberate display exception.)
+  font-family: $tlr-wb-font; // the Workbench face, IBM Plex Sans (ADR-0106)
+  font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+  font-size: 1.75rem; // balanced to sit inline in the toolbar, proportioned to the T mark
+  line-height: 1;
+  color: $tlr-color-heading;
+  font-variant-numeric: tabular-nums; // count changes don't shift the label width
+}
+// The count caption pairs tight under the big stat number. Like the Label primitive
+// but WITHOUT its tracking — the caption sits directly under the heavy number as one
+// unit, so the uppercase reads cleaner unspaced (John, 2026-06-29).
+.countLabel {
+  margin-top: 0.1rem; // tight to the value
+  font-family: $tlr-wb-font-util; // Roboto Condensed — label, one of the five roles (ADR-0106)
+  font-weight: $tlr-font-weight-util;
+  font-size: $tlr-font-size-label;
+  letter-spacing: 0; // no tracking under the stat (was 0.08em)
+  text-transform: uppercase;
+  color: $tlr-color-text-subtle;
+}
+.search {
+  // 270px is the table primitive's DEFAULT lead width (John, 2026-06-30): the search
+  // and the lead (title) column share it, so the actions column lines up at the search
+  // box's right edge. Shrinks on a narrow viewport.
+  width: 270px;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: $tlr-control-height;
+  // The search is a text input → emphasis voice (Voice 2). (Was a display-face leak.)
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  font-size: 0.95rem;
+  color: var(--tlr-color-heading, #000);
+  background: var(--tlr-color-bg, #fff);
+  padding: 0 0.6rem;
+  border: 1px solid var(--tlr-color-border, #6b6b6b);
+  border-radius: var(--tlr-radius-sm, 4px);
+}
+.search:focus-visible {
+  border-color: var(--tlr-color-focus-ring, #0066cc);
+  box-shadow: inset 0 0 0 1px var(--tlr-color-focus-ring, #0066cc);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.pager {
+  flex: none; // holds its height in the .wrap flex column
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.5rem 0 2rem;
+}
+
+// Prev/Next — Table owns its own pager-button style (self-contained vendored
+// primitive; no dependency on the global button skin, which was ripped out).
+// A quiet bordered secondary button; disabled at the ends.
+.pageButton {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  color: var(--tlr-color-text, #333);
+  background: var(--tlr-color-bg, #fff);
+  border: 1px solid var(--tlr-color-border, #6b6b6b);
+  border-radius: var(--tlr-radius-sm, 4px);
+  cursor: pointer;
+}
+.pageButton:not(:disabled):hover {
+  background: var(--tlr-color-surface, #f7f7f8);
+}
+.pageButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pageButton:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+}
+
+.pageStatus {
+  color: var(--tlr-color-muted, rgba(0, 0, 0, 0.55));
+  font-size: 0.9em;
+}
+
+// ══ STACKED: one column below the list's own 640px (BACKLOG-0268) ════════════════════════════
+//
+// John, 2026-09-30, on Users at 390px: "everything like this should wrap on single column with
+// each element max avail width".
+//
+// Below 640px of ITS OWN width, the list stops being a grid:
+// - Every row becomes a block. Every cell is the row's full width, its column's name above its
+//   value as a caption (`data-label`, set by Table.tsx).
+// - The row keeps the whole-width rule between rows. Nothing scrolls sideways.
+// - DOM order is untouched, so keyboard order is still row by row.
+// - The semantics are carried by explicit roles in Table.tsx, because `display: block` drops a
+//   table's implicit ones.
+// - Sorting survives: the header row keeps its sort buttons as a wrapping line of controls, and
+//   only the static headers leave the eye. Their words are on every cell now, and they stay in
+//   the accessibility tree.
+// - 640 is `$tlr-breakpoint-mobile`, the one viewport value the Workbench already has, used
+//   here as a width of the list rather than of the window.
+@container tlr-table (max-width: #{$tlr-breakpoint-mobile - 1px}) {
+  .toolbar {
+    flex-wrap: wrap;
+    row-gap: $tlr-space-2;
+  }
+
+  .table,
+  .table > thead,
+  .table > tbody {
+    display: block;
+    width: 100%;
+  }
+  .table colgroup,
+  .spacerCell {
+    display: none;
+  }
+
+  .table thead tr:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: $tlr-space-1 $tlr-space-4;
+    padding: $tlr-space-2 var(--tlr-wb-bleed, 0px) 0.2rem;
+  }
+  .table thead tr:first-child th {
+    display: block;
+    min-width: 0;
+    padding: 0;
+  }
+  .table thead tr:first-child th.thStatic {
+    @include tlr-visually-hidden;
+  }
+  // A list with nothing to sort keeps no header band on a phone: every header is visually
+  // hidden, so the band would be an empty strip with a shadow under it.
+  .table thead:not(:has(.sortButton)) {
+    box-shadow: none;
+  }
+  .table thead:not(:has(.sortButton)) tr:first-child {
+    padding: 0;
+  }
+
+  .filterRow:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: $tlr-space-2;
+    padding: $tlr-space-2 var(--tlr-wb-bleed, 0px);
+  }
+  .filterRow th {
+    display: block;
+    padding: 0;
+  }
+  .filterRow th:not([data-label]) {
+    display: none;
+  }
+  .filterRow th[data-label]::before {
+    content: attr(data-label) / ""; // visual only: the cell's header already names it (review A-1)
+    display: block;
+    margin-bottom: 0.2rem;
+    @include tlr-caption-label(0);
+  }
+
+  .table tbody tr {
+    display: block;
+    padding-block: $tlr-space-2;
+    box-shadow: 0 1px 0 0 var(--tlr-color-border, rgba(0, 0, 0, 0.1));
+  }
+  .table tbody tr:last-child {
+    box-shadow: none;
+  }
+  .table tbody tr.sectionRow {
+    padding-block: 0;
+    box-shadow: none;
+  }
+  .table tbody td,
+  .table tbody th {
+    @include tlr-table-stack-cell; // shared with the public content table (0340)
+    height: auto;
+    padding: 0 var(--tlr-wb-bleed, 0px);
+    box-shadow: none;
+  }
+  .table tbody td + td {
+    margin-top: $tlr-space-2;
+  }
+  .table tbody td[data-label]::before {
+    @include tlr-table-stack-label; // visual only: the cell's header already names it (A-1)
+    margin-bottom: 0.1rem;
+    @include tlr-caption-label(0);
+  }
+  // An ACTION cell (a column with no header: Edit, reorder, delete) is a control, not a field.
+  // It flows inline with its neighbours, so a row's actions share one line instead of taking
+  // one line each. Fields stay full width.
+  .table tbody td:not(:first-child):not([data-label]) {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    margin-top: $tlr-space-2;
+    margin-inline-end: $tlr-space-3;
+    padding-inline-end: 0;
+  }
+  // An empty cell (an action column whose row has no action) keeps no caption and no gap.
+  .table tbody td[data-label]:empty {
+    display: none;
+  }
+
+  .cellWithLead {
+    display: flex;
+  }
+  .rowActivate {
+    white-space: normal;
+  }
+
+  .table tbody td.expandCell {
+    padding: $tlr-space-3 var(--tlr-wb-bleed, 0px);
+  }
+  .table tbody td.empty {
+    padding: 2rem var(--tlr-wb-bleed, 0px);
+    text-align: center;
+  }
+  .table tbody tr.rowExpanded {
+    box-shadow: none;
+  }
+}
+
+// ── BACKLOG-0298: the primary title and the "mono" values, in every table ─────────────────
+// (John, 2026-10-01.) Owned here, in the primitive, so every Workbench table gets the same
+// treatment; `.tlr-page-title` outside a table (the page editor's own tiles) is untouched.
+//
+// THE TITLE: 10% smaller than the list scale (1.2263 → 1.1037rem), and centred on the row by
+// its LETTERS, not its line box. It was an inline box on a line it shared with a 40px thumbnail,
+// so it sat on that line's baseline: 10.6px above it, 16.9px below (measured, Pages, 2026-10-01),
+// with a −4px nudge on the badges to match. `vertical-align: middle` alone does not fix that: it
+// centres on the parent's x-height, not on the line box, and the line's strut still pads it
+// (measured: 2px off, and a 4px-taller row). So no title is ever on a text line: the title is a
+// block whose box is trimmed to cap height and baseline (`text-box`), and whatever holds it (the
+// Pages wrapper, the row-activate button) is a block-level flex row centred on its middle. The
+// cell (vertical-align: middle) then centres ONE box, and the glyphs are centred exactly. A title
+// that wraps keeps 1.2 between its lines; the trim applies to its first and last.
+.table tbody td :global(.tlr-page-title) {
+  display: block;
+  min-width: 0;
+  // 0298 took it 10% under the list scale; John, 2026-10-02: "another 15% smaller".
+  font-size: calc(1.2263rem * 0.9 * 0.85);
+  line-height: 1.2;
+  white-space: normal; // "wraps on too-long title" — the cell's nowrap is for its other text
+  overflow-wrap: break-word;
+  text-box: trim-both cap alphabetic;
+}
+// Anything that holds a title with company (a thumbnail, badges, a count) is a flex row centred on
+// its middle, so every piece centres on the same line and no nudge is needed. The Alterations cell
+// (`.tlr-alt-name`) stacks its title over a summary and keeps its own column.
+.table tbody td :global(:is(span, div):has(> .tlr-page-title):not(.tlr-alt-name)),
+.table tbody td .rowActivate:has(:global(.tlr-page-title)) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.table tbody td :global(.tlr-page-tag) {
+  top: 0; // the old optical nudge onto a baseline the title no longer sits on
+}
+// THE "MONO" VALUES — a slug, an address, a fingerprint: every `<code>` in a table is one size,
+// 90% of the 16px cell text it used to inherit (the fingerprint was 0.85em on its own). They are
+// values the eye compares down a column, so one size across every table.
+.table tbody td :global(:is(code, kbd, samp)) {
+  font-size: 0.9rem;
+}
+
+// BACKLOG-0451 (PQ-33) — content on its way shows its shape. The skeleton is the Table's own
+// rows: the caller's row height (a console's `td` floor applies to these rows too), each column's
+// shape from `TableColumn.skeleton`, and one ripple, a gradient sweep in CSS (no JS, no GIF).
+.loadingStatus {
+  @include tlr-visually-hidden;
+}
+
+// The count says nothing while the rows are unknown, and keeps its room (PQ-12).
+.countWaiting {
+  visibility: hidden;
+}
+
+// No flash (AC-3): a load under 150ms never shows the rows. The animation holds them transparent
+// for the delay and then visible for good: CSS, so there is no timer to clear and no minimum time.
+.skeletonRow {
+  animation: tlr-skeleton-appear 0s linear 150ms both;
+}
+
+.skeleton {
+  display: block;
+  height: 0.875rem;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--tlr-color-surface, #f0f0f1) 0%,
+    var(--tlr-color-border, #e2e2e4) 50%,
+    var(--tlr-color-surface, #f0f0f1) 100%
+  );
+  background-size: 200% 100%;
+  animation: tlr-skeleton-ripple 1.6s ease-in-out infinite;
+}
+
+.skeleton-line {
+  width: 80%;
+}
+
+.skeleton-short {
+  width: 5rem;
+}
+
+.skeleton-thumb {
+  width: var(--tlr-skeleton-thumb, 48px);
+  height: var(--tlr-skeleton-thumb, 48px);
+}
+
+// Reduced motion keeps the still shape and stops the sweep. The appear step is not motion
+// (nothing moves), so it stays: a fast load still never flashes.
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+@keyframes tlr-skeleton-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tlr-skeleton-ripple {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}

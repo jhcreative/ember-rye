@@ -1,0 +1,129 @@
+// Signup block editor — the WYSIWYG-lite preview (PQ-23), matching PanelBlockEditor's card
+// (John, 2026-08-13). Image, headline, copy and button read as ONE block, left/right by the
+// image's placement, inside a white card — the same shape as the CTA Stay's primary preview,
+// not a lookalike built separately from it (`.card`/`.preview`/`.content` mirror
+// PanelBlockEditor.module.scss's own rules). What differs is only what this block carries: a
+// disabled field+button row instead of a trigger label, and a second card for Redirect instead
+// of a drawer's title/intro.
+//
+// EVERY TYPE RULE HERE IS SET EXPLICITLY, INCLUDING ON INPUTS THAT LOOK LIKE THEY WOULD INHERIT.
+// An `<input>` does NOT inherit `font-family` or `font-size` from its ancestors — a UA stylesheet
+// sets them — so an input with no type rules renders in the browser's default face. That is what
+// shipped: the copy line and the button label were measured rendering as **Arial 13.3px** against
+// an the display face / the body face page. The values below mirror the published `.tlr-signup-*` classes in
+// app.scss; if those change, these change with them — that pairing IS the WYSIWYG promise.
+@use "../../styles/mixins" as *;
+@use "../../styles/tokens" as *;
+
+// A white block around the composition, same family as PanelBlockEditor's `.card` — a flat
+// hairline border + $tlr-radius-md (a SURFACE's radius, PQ-17), no shadow.
+.card {
+  background: #fff;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  padding: $tlr-space-6;
+  text-align: left;
+}
+
+.preview {
+  display: flex;
+  align-items: stretch;
+  gap: $tlr-space-4;
+}
+// Mirrors `.tlr-cta-panel:has(.tlr-cta-frame-img--right)` / PanelBlockEditor's own
+// `.preview[data-side="right"]` — the image control carries the placement choice, read here
+// as a data attribute.
+.preview[data-side="right"] {
+  flex-direction: row-reverse;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  // STRETCH so the field+button row and the Textarea-shaped controls below all match the
+  // heading's own width instead of shrinking to their own intrinsic content width
+  // (PanelBlockEditor.module.scss carries the identical note).
+  align-items: stretch;
+  gap: $tlr-space-3;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.heading {
+  // The on-site h2 voice, editable, left-justified with the rest of the card (no longer
+  // centred — centring was the old stacked-and-centred composition this card replaces).
+  // Mirrors .tlr-signup-title.
+  font-family: $tlr-font-display; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-weight: $tlr-font-weight-heading; // wb-preview — the display face's heading cut (ADR-0062 ladder)
+  font-size: 1.5rem;
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  &:focus-visible { outline: 2px solid var(--tlr-color-link); outline-offset: 2px; }
+}
+
+.body {
+  // Mirrors .tlr-signup-body — the CONTENT voice, because this is page copy.
+  font-family: $tlr-font-body; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-size: 1rem;
+  color: var(--tlr-color-text, #{$tlr-color-text});
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  &:focus-visible { outline: 2px solid var(--tlr-color-link); outline-offset: 2px; }
+}
+
+// Field + button on ONE line — the composition John specified.
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field {
+  // Disabled on purpose: a preview, not a live form. Mirrors .tlr-signup-input, but RECESSED
+  // rather than surface-coloured — it is the one part of this composition the author cannot
+  // edit, so it sits back (PQ-11). (`--tlr-color-surface-recessed` was referenced here and has
+  // never existed as a custom property; the token is used directly.)
+  min-width: 220px;
+  padding: 8px 10px;
+  font-family: $tlr-font-body; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-size: 1rem;
+  color: var(--tlr-color-text-muted, #{$tlr-color-text-muted});
+  background: $tlr-color-bg;
+  border: 1px solid var(--tlr-color-border, #{$tlr-color-border});
+  border-radius: $tlr-radius-control; // one control radius everywhere (PQ-17)
+}
+
+.submit {
+  // Reads as the button it will become, but it is a text input: the author types the label here.
+  // Same type as .tlr-signup-submit so the label the author writes is measured at the size it
+  // will publish at — a label that fits here and wraps on the page is a broken preview.
+  padding: 8px 18px;
+  font-family: $tlr-font-ui; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-weight: $tlr-font-weight-emphasis; // wb-preview
+  font-size: $tlr-font-size-value;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--tlr-btn-solid-text, #{$tlr-color-text-on-link});
+  background: var(--tlr-btn-solid-bg, #{$tlr-color-link});
+  border: 1px solid transparent;
+  border-radius: $tlr-radius-control;
+  max-width: 160px;
+  &:focus-visible { outline: 2px solid var(--tlr-color-link); outline-offset: 2px; }
+}
+
+// Below the side-by-side floor, image and content stack — same threshold question
+// PanelBlockEditor's own mobile rule answers (_breakpoints.scss's "is there room to set
+// things side by side"), with the image first since there is no push-to-edge override here.
+@include tlr-below-desktop {
+  .preview,
+  .preview[data-side="right"] {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,20 @@
+node_modules/
+# A symlink too (instance-e2e.sh links the repo's into a gate instance; BACKLOG-0457 review).
+node_modules
+build/
+.react-router/
+.env
+.env.local
+*.log
+.DS_Store
+# OpenAPI type-gen intermediates (see gen:types / gen:types:check scripts).
+.openapi.json
+.types.gen.check.ts
+
+# Playwright e2e artifacts
+test-results/
+playwright-report/
+
+# Playwright storageState written by e2e/auth.setup.ts — a real session cookie.
+# Never commit it.
+e2e/.auth/

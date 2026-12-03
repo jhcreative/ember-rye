@@ -1,0 +1,97 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px; // caption tight to its control (matches TextInput)
+}
+
+// F-SHAPE: the swatch (vertical) and the hex field (horizontal) align at the TOP,
+// never centred — so when the status line below toggles, the swatch + field stay put
+// (the status is out of flow; the swatch height reserves the row). No reflow (PQ-12).
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: $tlr-space-3;
+}
+
+// The native colour input AS a large square swatch — the picker preview itself.
+// The pseudo-element resets strip the browser's inset border/padding so the colour
+// fills the square edge-to-edge inside our own hairline + radius.
+.swatch {
+  // Sized so the chip's BOTTOM lines up with the role/validation message below the hex
+  // (John, 2026-06-29): control height + the status top-offset (0.35rem) + its line
+  // (~1.05rem). A bigger, square chip that anchors the whole field.
+  --_size: calc(#{$tlr-control-height} + 1.4rem);
+  inline-size: var(--_size);
+  block-size: var(--_size);
+  flex: none;
+  padding: 0;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: none;
+  cursor: pointer;
+  @include tlr-field-focus;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  &::-webkit-color-swatch {
+    border: none;
+    border-radius: calc(#{$tlr-radius-sm} - 1px);
+  }
+  &::-moz-color-swatch {
+    border: none;
+    border-radius: calc(#{$tlr-radius-sm} - 1px);
+  }
+}
+
+.meta {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  // The relative anchor for the out-of-flow status below — meta's height is just the
+  // hex field, so the status floats beneath it without growing the row.
+  position: relative;
+}
+
+// The hex field reads exactly like a TextInput value (same face/weight/size/ground).
+// A hex is 7 chars — size it to the value (≈ browser min), never stretch to fill the
+// row; the swatch + status carry the width (John, 2026-06-27).
+.hex {
+  width: 7rem; // a hex is 7 chars — size tight to the value, no wasted width (John, 2026-06-29)
+  // The hex value → emphasis voice (Voice 2), same as a TextInput value.
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  height: $tlr-control-height;
+  padding: 0 $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+  @include tlr-field-focus;
+}
+
+// The per-field role / validation readout. PASS reads as quiet NORMAL-weight grey;
+// only a FAIL carries the heavier weight + the danger hue (John, 2026-06-27).
+.status {
+  // Out of flow (PQ-12): sits just below the hex field; toggling it NEVER reflows.
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.35rem;
+  white-space: nowrap;
+  font-family: $tlr-font-util; // utility voice (Voice 1)
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
+
+  &[data-tone="muted"] {
+    color: $tlr-color-text-muted;
+    font-weight: 300; // RC light — quiet PASS readout (vendored)
+  }
+  &[data-tone="danger"] {
+    color: $tlr-color-status-error;
+    font-weight: 500; // RC medium — the FAIL speaks up (vendored)
+  }
+}

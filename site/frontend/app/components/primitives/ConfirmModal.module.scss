@@ -1,0 +1,89 @@
+@use "../../styles/tokens" as *;
+
+// Centred confirmation card. Reset the UA dialog to a branded card; the platform keeps
+// it centred (margin:auto). Fades + rises in with the scrim; snaps under reduced-motion
+// — the same modern-dialog animation model as SidePanel.
+.modal {
+  // Pinned 120px down from the top (John, 2026-07-20) — a decision reads better anchored
+  // near the top of the field of view than dead-centre. Centred horizontally.
+  margin: 120px auto auto;
+  width: min(420px, calc(100vw - #{$tlr-space-6} * 2));
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  border-radius: $tlr-radius-md;
+  background: $tlr-color-bg;
+  color: $tlr-color-text;
+  box-shadow: $tlr-elevation-overlay;
+
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity $tlr-motion-base $tlr-motion-ease,
+    transform $tlr-motion-base $tlr-motion-ease,
+    overlay $tlr-motion-base allow-discrete,
+    display $tlr-motion-base allow-discrete;
+}
+.modal[open] {
+  opacity: 1;
+  transform: translateY(0);
+}
+@starting-style {
+  .modal[open] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+// Scrim — fades with the card.
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition:
+    opacity $tlr-motion-base $tlr-motion-ease,
+    overlay $tlr-motion-base allow-discrete,
+    display $tlr-motion-base allow-discrete;
+}
+.modal[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    transform: none;
+    transition: none;
+  }
+  .modal::backdrop {
+    transition: none;
+  }
+}
+
+.inner {
+  padding: $tlr-space-5 $tlr-space-5 $tlr-space-4;
+}
+
+.title {
+  // Whitespace below the title before the body — +10px over the base step (John, 2026-07-20).
+  margin: 0 0 calc(#{$tlr-space-4} + 10px);
+  font-family: var(--tlr-font-display);
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.25rem;
+  color: $tlr-color-heading;
+}
+
+.body {
+  margin: 0 0 $tlr-space-5;
+  color: $tlr-color-text;
+}
+
+.actions {
+  display: flex;
+  justify-content: center; // centred in the modal (John, 2026-07-20)
+  align-items: center;
+  gap: $tlr-space-3;
+}

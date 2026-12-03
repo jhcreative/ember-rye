@@ -1,0 +1,383 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// HERO-02 — the Text Hero's CENTRE: an authored composition where the Image Hero holds
+// a title. The chrome around it (settle, image layer, glass band, identity, nav, cue,
+// static arrival) is hero-shell.scss, shared with the Image Hero.
+//
+// COMPOSITION, from the four reference layouts John supplied (2026-07-28):
+//   · the copy is LEFT-aligned — all four references are, and a display headline set
+//     centre reads as a poster while these read as a publication opening;
+//   · the code slot sits BESIDE the copy at desktop and stacks beneath it on a phone;
+//   · with no background image the shell's brand ground carries it, so the composition
+//     must be legible on a photograph AND on flat colour. Both use --tlr-hero-text over
+//     --tlr-hero-overlay, which is the pair contrast.ts already validates to AA.
+//
+// THE SETTLE RULE — the headline DOCKS, everything else FADES. A 50px band can hold one
+// line of type and nothing more, so the eyebrow, the body, the CTA and the code slot are
+// gone by p≈0.4 and only the headline travels into the band, where it lands at the same
+// 1.43rem the Image Hero's title docks to (one band, one docked type size).
+
+// Rest geometry. Named because they are the numbers most likely to be tuned by eye
+// against a real page, and a named value is one edit rather than a hunt.
+//
+// The composition starts WELL ABOVE mid-height (John, 2026-07-28). It is not a single
+// title line that can be centred — it is a stack of up to five parts, and a stack that
+// begins at mid-height runs off the bottom of the viewport. Starting high is what makes
+// the arrival read as an opening rather than a caption.
+// svh, not dvh — kept in sync with image-hero.scss's own 2026-09-01 note: this is a
+// POSITION anchor (must never overlap the identity), and svh is the static worst-case
+// height so it can't drift mid-toolbar-animation the way dvh can.
+$text-hero-rest-top: 20svh; // top of the composition at rest
+$text-hero-width: min(1180px, 88vw); // the composition's column
+$text-hero-measure: 34rem; // reading measure for the body copy
+
+// Identity overrides — set on the HERO ROOT, because the identity is a sibling of the
+// composition and custom properties reach it by inheritance, not by adjacency.
+//
+// Small, and pushed to the TOP of the viewport (John, 2026-07-28): the Text Hero needs
+// the vertical room the Image Hero spends on a 96px mark at 30dvh. The Image Hero keeps
+// the shell's defaults and is untouched by this — which is the whole reason the shell
+// exposes knobs instead of the Text Hero restyling shared chrome (PP-8).
+.tlr-hero--text {
+  --hero-identity-top: 7svh;
+  --hero-identity-lift: 0px;
+  --hero-identity-mark: 52px;
+  --hero-identity-name: 1.0625rem;
+}
+
+.tlr-hero__composition {
+  position: fixed;
+  z-index: 51;
+  // 50dvw, not 50% — same class of bug as BACKLOG-0099 (Image Hero identity): `left: 50%`
+  // on a `position: fixed` element resolves against the containing block (the layout
+  // viewport), which can be wider than the true visible screen.
+  left: 50dvw;
+  // Same A + (D − A)·p interpolation the title block uses, landing on the band centre.
+  top: calc(#{$text-hero-rest-top} + (var(--tlr-bar-h, 50px) / 2 - #{$text-hero-rest-top}) * var(--hero-p));
+  transform: translateX(-50%) translateY(calc(-50% * var(--hero-p)));
+  width: $text-hero-width;
+
+  display: flex;
+  align-items: flex-start; // PQ-13: items flow from the start; no stretch, no spread
+  gap: $tlr-space-6;
+}
+
+// The copy column. `min-width: 0` is load-bearing next to the code slot: a flex item's
+// automatic minimum is its min-content size, so without it a long unbroken headline word
+// would refuse to shrink and push the code slot off the composition entirely.
+.tlr-hero__copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--tlr-hero-text);
+  text-align: left;
+}
+
+// Everything that is not the headline fades over the first 40% of the settle. Grouped in
+// one rule so the four slots can never drift out of step with each other.
+.tlr-hero__eyebrow,
+.tlr-hero__body,
+.tlr-hero__cta,
+.tlr-hero__code {
+  opacity: clamp(0, calc(1 - var(--hero-p) * 2.5), 1);
+}
+
+// The kicker. Distinguished from the headline by TRACKING and WEIGHT, not by size —
+// body face, body SIZE, same as the rest of the page's running copy (John, 2026-08-16).
+// It was `var(--tlr-font-ui, ...)` (Voice 2, aliased to the body face — `_typography.scss`).
+// The alias SHOULD already resolve to the body face on every instance; John saw it render
+// as Roboto on a live instance regardless, and rather than chase why an indirection
+// drifted, this points straight at `--tlr-font-body` — the same custom property `body`
+// itself uses (app.scss) — so there is no alias left to drift.
+//
+// COLOUR STAYS `--tlr-hero-text` (Jony/John revisit tried, reverted same session, John
+// 2026-08-16). Swapped to body ink alongside the font+size change; visibly under-contrast
+// on the first real photo-backed Text Hero it was checked against (a dark grey doesn't
+// read against a photograph's own dark passages, the exact risk the ORIGINAL comment
+// here warned about before the swap). `--tlr-hero-text` is still the one colour validated
+// to clear AA against the hero scrim on ANY brand palette (contrast.ts); the
+// accent-coloured-kicker idea stays a Jony/John call for a LATER session, done properly
+// (measured per-palette), not a same-session revert-on-sight.
+.tlr-hero__eyebrow {
+  margin: 0 0 $tlr-space-3;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: $tlr-font-weight-body-medium; // Voice 2, mid rung
+  font-size: $tlr-font-size-base;
+  // No letter-spacing (John, 2026-08-16, dropped the 0.06em it had) — reads as body text
+  // now, not a tracked kicker label; weight alone carries the distinction from the body
+  // paragraph beneath it.
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+// The display headline — the page's h1, and the one slot that survives into the band.
+// Real font-size interpolation rather than a transform scale, so it stays CRISP at rest
+// (the Image Hero title's reasoning, and the same docked floor via max()).
+.tlr-hero__headline {
+  // Cap lowered to 50px (John, 2026-09-01) — was clamp(2.25rem, 6.5vw, 4.5rem)/72px. Missed
+  // in the first pass at this: that one only touched the Image Hero's .tlr-hero__title
+  // (image-hero.scss), and the Text Hero's headline is a SEPARATE element/class with its
+  // own rest clamp — confirmed live, the home page uses the Text Hero, not the Image Hero,
+  // so it never picked up the earlier fix. Unlike the Image Hero, line-height here
+  // (`calc(1.02 + 0.13 * var(--hero-p))`) is a UNITLESS ratio, not a paired length clamp —
+  // it follows font-size automatically, so no second value needs capping to match.
+  --hero-headline-rest: clamp(2.25rem, 6.5vw, 50px);
+  --hero-headline-dock: 1.43rem; // the band's type size — shared with the Image Hero
+
+  margin: 0;
+  // EXPLICIT, and it has to be. `.tlr-hero__copy` sets the composition's colour and every
+  // other slot inherits it — but a global `h1, h2, h3 { color: var(--tlr-color-heading) }`
+  // (app.scss) applies DIRECTLY to this element, and a direct declaration beats an
+  // inherited one no matter how specific the ancestor. So the headline alone rendered in
+  // the brand heading colour while the eyebrow, body and CTA were hero-text: one line in a
+  // different colour from the rest of its own composition (John, 2026-07-29).
+  //
+  // The Image Hero's title never had this because it always set its colour outright; this
+  // is the same fix, not a new idea. The e2e now asserts all four slots resolve equal.
+  color: var(--tlr-hero-text);
+  font-family: var(--tlr-font-display, sans-serif);
+  font-weight: $tlr-font-weight-heading;
+  line-height: calc(1.02 + 0.13 * var(--hero-p));
+  font-size: max(
+    var(--hero-headline-dock),
+    calc(
+      var(--hero-headline-rest) -
+        (var(--hero-headline-rest) - var(--hero-headline-dock)) * var(--hero-p)
+    )
+  );
+  text-wrap: balance;
+  text-shadow:
+    0 2px 28px rgba(0, 0, 0, calc(0.45 * (1 - var(--hero-p)))),
+    0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.tlr-hero__body {
+  margin: $tlr-space-4 0 0;
+  max-width: $text-hero-measure;
+  // 1.3× the site's running body copy (John, 2026-08-16) — this IS the page's opening
+  // line, competing with a headline and (often) a photograph for attention, not a
+  // paragraph among others; it earns a size the ordinary body text doesn't need.
+  // Line-height comes down 10% alongside it — a larger size wants comparatively LESS
+  // relative leading, or the extra size reads as more gap between lines rather than
+  // bigger letters (the same ADR-0062 §type-scale logic the heading ramp already lives by,
+  // applied here by hand since this size sits outside that ramp).
+  font-size: $tlr-font-size-base * 1.3;
+  line-height: $tlr-line-height-body * 0.9;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+
+  p {
+    margin: 0 0 $tlr-space-3;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+// The one action. ONE TEXT COLOUR across the whole composition (John, 2026-07-28): every
+// line in this hero — eyebrow, headline, body, and this button's label — is
+// --tlr-hero-text, which contrast.ts derives as the brand BACKGROUND colour when it clears
+// AA against the primary, and white when it does not. So "all the same colour, full WCAG,
+// from primary" is one token, already validated, not a per-element judgement.
+//
+// That rules out the solid-fill pair (--tlr-btn-solid-*) this used to carry: its label is
+// always WHITE by design, so on a palette whose hero text resolves to the light brand
+// background the button was the one element wearing a different colour. An outlined button
+// in the hero's own colour keeps the composition monochrome and inherits its AA guarantee
+// rather than needing a second one.
+.tlr-hero__cta {
+  display: inline-block;
+  margin-top: $tlr-space-5;
+  padding: 0.85rem 1.6rem;
+  border-radius: var(--tlr-button-radius, 4px); // BACKLOG-0507
+  background: transparent;
+  border: 1px solid var(--tlr-hero-text);
+  color: var(--tlr-hero-text);
+  font-family: var(--tlr-font-ui, system-ui, sans-serif);
+  font-weight: $tlr-font-weight-emphasis; // Voice 2 emphasis
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); // legibility over a photograph, like the body
+  // The hero base is pointer-events:none and pointer-events INHERITS, so anything meant
+  // to be clickable must opt back in. Fourth time this has bitten in this file's family
+  // (nav toggle, panel links, scroll cue, now the CTA).
+  pointer-events: auto;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+// The raw-code slot — the author's own markup, so this rule sets the BOX and nothing
+// inside it. A fixed basis (not flex:1) keeps the copy column in charge of the leftover
+// space, which is what makes reference 3's proportions (wide copy, card at its side)
+// come out right.
+.tlr-hero__code {
+  flex: 0 0 min(24rem, 38%);
+  min-width: 0;
+  color: var(--tlr-hero-text);
+  pointer-events: auto; // authored controls must be usable (see the CTA note above)
+}
+
+// Docked: the headline LEAVES ENTIRELY (John, 2026-08-18 — the clip-to-the-band attempt
+// below was tried first, live, and rejected: a long headline still filled the band edge to
+// edge, and — because the in-column fallback repeats the same words a moment later in the
+// scroll — it read as the arrival never actually leaving, "hero takeover text" that lingers
+// no matter how far down the page you go, since the band is fixed and always on screen. The
+// docked band is now IDENTITY ONLY (the wordmark), matching the plain sticky header every
+// other page already has — a page-specific pull-quote has no business living in permanent
+// site chrome. A THRESHOLD, not a tween — display cannot interpolate, and by p>0.85
+// everything else is long since faded, so the switch is invisible. Same device the identity
+// uses for its flex-direction flip.
+.tlr-hero[data-hero-docked] {
+  .tlr-hero__copy {
+    text-align: center;
+  }
+  // GONE, not just faded. Opacity alone doesn't collapse layout: the eyebrow/body/cta/code
+  // stay invisible from p≈0.4, but their boxes still occupied space above/below the
+  // headline inside `.tlr-hero__copy` while it was still rendering docked.
+  .tlr-hero__eyebrow,
+  .tlr-hero__body,
+  .tlr-hero__cta,
+  .tlr-hero__code {
+    display: none;
+  }
+  // The composition — headline included — display:none once docked. `display`, not
+  // `visibility` or an off-screen transform: this also drops it from the accessibility
+  // tree and the tab order, which an off-screen-positioned element would not, and a fully
+  // removed box can never spill past anything by construction — no clip geometry to keep
+  // in sync with the band's own height ever again.
+  .tlr-hero__composition {
+    display: none;
+  }
+}
+
+// ---- Static arrival (prefers-reduced-motion) --------------------------------
+// The shell hides the spacer/band/nav and unfixes the image; the composition places
+// itself within that in-flow banner.
+// At first paint too, not only once the attribute lands — see `tlr-hero-static-arrival`.
+@include tlr-hero-static-arrival {
+  .tlr-hero__composition {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    transform: translateX(-50%);
+  }
+}
+
+// ---- Mobile (< 900px): the code slot stacks under the copy -------------------
+// Reference 4 is the phone case: headline, body, CTA, and no room for a column beside
+// them. The switch is at 900 rather than the shell's 600 because two columns stop
+// working well before a phone — a 24rem card beside a headline needs real width.
+@media (max-width: ($tlr-compose-tablet - 1px)) {
+  .tlr-hero__composition {
+    flex-direction: column;
+    gap: $tlr-space-5;
+  }
+  .tlr-hero__code {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@include tlr-compose-phone {
+  // The identity lifts a little further on a phone (John, 2026-07-30, on a real iPhone).
+  // Same reason the Image Hero's does: the mark + name is a fixed-height stack, so at 7dvh
+  // it eats more of a short viewport than of a tall one — and here every pixel it holds is
+  // one the composition below it needs.
+  .tlr-hero--text {
+    // Identity −8% (John, 2026-08-18, from a real iPhone with Safari's browser chrome): part
+    // of the same across-the-board mobile shrink as the headline/body/whitespace below — a
+    // real device gives back less vertical room than the simulator did, and the scroll cue
+    // was getting pushed off the bottom of the screen on longer headlines. mark 52→48px,
+    // top 5→4.5dvh; the has-sub name override sits below, at the specificity it needs to win.
+    --hero-identity-top: 4.5svh;
+    --hero-identity-mark: 48px;
+  }
+  // `.tlr-hero--text.tlr-hero--text:has(...)` — doubled class, not a typo. The always-on
+  // has-sub rule below this media block (line ~330) matches this selector at IDENTICAL
+  // specificity and sits LATER in source order, so on its own this would lose the cascade
+  // tie exactly the way this file's own header comments warn about elsewhere. Doubling the
+  // class takes this rule one specificity step above it, so it wins regardless of order.
+  .tlr-hero--text.tlr-hero--text:has(.tlr-lockup__sub) {
+    --hero-identity-name: 1.6rem; // was 1.75rem (the always-on has-sub rule below) — mobile only
+  }
+
+  // Raise the composition on a phone: the identity stack sits closer to the top of a
+  // tall narrow viewport, and the copy needs the room beneath it.
+  //
+  // 36 → 28dvh (John, 2026-07-30). At 36dvh a FULL composition — eyebrow, two-line
+  // headline, two paragraphs, CTA — ended with its button flush against the browser
+  // toolbar, with no air under it at all: the arrival read as if it had been cut off
+  // rather than composed. The number is tuned by eye against that real composition, which
+  // is what this file's rest geometry is for; it is not derived, because the composition's
+  // height is authored content and CSS cannot know it.
+  //
+  // 28 → 20dvh (John, 2026-08-18): the top whitespace below the identity read as too much
+  // air on a short (eyebrow + headline, no body/CTA) composition — matched to the Image
+  // Hero's own mobile rest-top (image-hero.scss, same day's pass), which shares the
+  // identity's 5dvh so both heroes now open the SAME gap under the wordmark. Tuned against
+  // the quote page (`/psychedelic-therapy`), the short case.
+  //
+  // KNOWN, and NOT re-verified here: the risk the paragraph above already named — a taller
+  // composition (eyebrow + two-line headline + body + CTA) reaching the bottom of a short
+  // viewport — is now closer at 20dvh than it was at 28dvh, on whatever page carries the
+  // full five-slot composition. Same open structural answer as before (anchor between the
+  // identity and a bottom inset, not a pinned top); check the full composition on a real
+  // phone before calling this done everywhere, not just on the quote page it was tuned on.
+  .tlr-hero__composition {
+    // 20 → 18dvh (John, 2026-08-18, real-iPhone pass) — the same −8%ish shrink as the
+    // identity and the headline below, not a fresh eyeball tune: whitespace is one of the
+    // things this pass reduces across the board, and this is the composition's own share.
+    --text-hero-rest-top-mobile: 18svh;
+    top: calc(
+      var(--text-hero-rest-top-mobile) + (var(--tlr-bar-h, 50px) / 2 - var(--text-hero-rest-top-mobile)) *
+        var(--hero-p)
+    );
+    width: 88vw;
+  }
+  .tlr-hero__headline {
+    // The floor of the rest clamp is what actually engages on a phone — 6.5vw never reaches
+    // 2.25rem below ~554px, so mobile has effectively been reading a flat 2.25rem regardless
+    // of the vw term. −8% on that floor (John, 2026-08-18); the vw/max terms are untouched
+    // since they don't engage in this range and this block stays scoped under 600px anyway.
+    // Cap lowered to 50px (John, 2026-09-01), matching the base rule above — was
+    // clamp(2.07rem, 6.5vw, 4.5rem)/72px.
+    --hero-headline-rest: clamp(2.07rem, 6.5vw, 50px);
+    line-height: calc(1.06 + 0.1 * var(--hero-p));
+  }
+  // The body paragraph, opened as the FIRST fix in this pass (John, 2026-08-18, real
+  // iPhone): 1.44 line-height read loose enough on a phone that a two/three-line standfirst
+  // ate real estate the scroll cue needed. Tightened to 1.3, and the font-size comes down
+  // with it as part of the same across-the-board shrink (1.3× base → 1.2× base, ~8%) —
+  // both scoped here, mobile only; the base rule above still governs ≥600px (PP-8).
+  .tlr-hero__body {
+    font-size: $tlr-font-size-base * 1.2;
+    line-height: 1.3;
+  }
+  // A mobile override returns here (John, 2026-08-18) — "a touch" smaller in the takeover
+  // itself, alongside the same reduction its in-column continuation just got (app.scss,
+  // `.tlr-hero-column-eyebrow`). Not the same ratio as that one on purpose: John asked for
+  // this one lighter ("a touch"), not the body-text ratio the in-column copy took, so this
+  // is its own eyeballed −10%, not derived from another element's before/after.
+  .tlr-hero__eyebrow {
+    font-size: $tlr-font-size-base * 0.9;
+  }
+  // The headline fades before the band on a phone, exactly as the Image Hero's title
+  // does — the 50px band is already carrying the identity and the hamburger there, and a
+  // third element in it collides. Nothing takes over below: unlike the Image Hero, this
+  // hero's centre IS the page's opening content, and the real content follows it.
+  .tlr-hero__headline {
+    opacity: clamp(0, calc(1 - var(--hero-p) * 1.5), 1);
+  }
+}
+
+// The Text Hero's identity is deliberately SMALLER than the Image Hero's (a 52px mark
+// against 96px) — it shares a viewport with a full authored composition rather than owning
+// it. So its lockup grows proportionally rather than to the same absolute size: the two
+// heroes keep the relationship they were designed with instead of converging because a
+// second line arrived (John, 2026-08-01). Flat `:has()`, one step above the rule it refines.
+.tlr-hero--text:has(.tlr-lockup__sub) {
+  --hero-identity-name: 1.75rem; // 21pt — tracking the primary mark's three +1pt steps
+}

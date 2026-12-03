@@ -1,0 +1,123 @@
+// Color tokens.
+//
+// Brand palette — the FOUR author-editable tokens (HERO-01 / ADR-0025). The root
+// loader sets the --tlr-color-* custom properties at RUNTIME from site_settings;
+// these SCSS tokens bridge to them, with the Tailor DEFAULT palette as the
+// build-time fallback (so the template compiles standalone / a cold render is never
+// unstyled). The default hexes live ONCE here, as NAMED tokens — never an inline
+// literal elsewhere (color-discipline). app/lib/contrast.ts mirrors them as
+// TAILOR_BRAND_DEFAULTS for the TS theme engine (TS can't import SCSS — keep the
+// two in lockstep, same Rule-of-Three discipline as contrast.ts ↔ core/contrast.py).
+$tlr-default-brand-primary: #1e2a38; // navy — chrome, primary fill, headings (when WCAG-safe)
+$tlr-default-brand-secondary: #b06b3c; // cognac — decorative accent only
+$tlr-default-brand-background: #f7f4ed; // cream — page ground
+$tlr-default-brand-text: #585c64; // slate — body copy
+// Neutral ink — the adaptive-heading fallback when a chosen brand primary is too
+// pale to read on the background ("Tailor-value-d, not Tailor-colour-ed", John).
+$tlr-color-neutral-ink: #333333;
+
+$tlr-color-brand-primary: var(--tlr-color-brand-primary, #{$tlr-default-brand-primary});
+$tlr-color-brand-secondary: var(--tlr-color-brand-secondary, #{$tlr-default-brand-secondary});
+
+// Core text/ground tokens — bridged to the RUNTIME brand palette (set by root.tsx
+// from site_settings), with the named brand defaults as the build-time fallback.
+// background = cream · body text = slate · heading = navy (the adaptive heading
+// resolves navy-or-neutral-ink at runtime; navy is the default). Surface stays a
+// fixed near-white (it's chrome, not brand ground).
+$tlr-color-bg: var(--tlr-color-bg, #{$tlr-default-brand-background});
+$tlr-color-surface: #f7f7f8;
+// The RAISED counterpart of $tlr-color-surface — the same surface brought FORWARD
+// (hovered, focused, active: the element in hand), per PQ-11's depth-through-contrast.
+// A recessed surface and its raised state are a PAIR and belong together as tokens;
+// reaching for a bare `#fff` at the call site is how the pair silently drifts apart
+// (Jony, ALBUM-03 review). Fixed near-white like its sibling — it is chrome, not brand
+// ground, so it does not follow the runtime palette.
+$tlr-color-surface-raised: #ffffff;
+$tlr-color-heading: var(--tlr-color-heading, #{$tlr-default-brand-primary});
+$tlr-color-text: var(--tlr-color-text, #{$tlr-default-brand-text});
+$tlr-color-text-muted: #555555;
+// One step lighter than muted — for captions/labels carrying enough STROKE (heavier
+// weight) that they no longer need muted's contrast to read. ≈5.9:1 on #fff AND
+// ≈4.98:1 on the #ecebee editor surface — both clear WCAG AA. (Was #6b6b6b: fine on
+// white at 5.3:1 but only 4.48:1 on the editor surface, just under AA for the field
+// labels that sit there — Jen's P2 finding. #646464 clears both, regresses neither.)
+// Not the disabled grey: a label is not disabled.
+$tlr-color-text-subtle: #646464;
+// MAXIMUM-CONTRAST ink (BACKLOG-0376, John 2026-10-05: "white background/max contrast"): pure
+// black for text set on $tlr-color-surface-raised, 21:1. For a state that exists to make one
+// row the easiest thing on the page to read (the compact table's desktop row hover), not for
+// body copy, which keeps the brand's text colour.
+$tlr-color-text-max: #000000;
+$tlr-color-disabled: #767676;
+// Border = a light hairline (John, 2026-06-25): the baseline outline for the toggle,
+// every bordered input, and dividers is now a quiet #ddd — calm, recessed, letting the
+// FILL + focus ring carry the field, not a dark stroke. (Supersedes the 2026-06-09 call
+// that pointed this at the label grey #646464 because "#ddd was invisible on white"; the
+// editor now sits on a brand-grey surface where the white input cards read by their fill,
+// so the heavy border is no longer load-bearing.) ONE token; anything needing a firmer
+// edge overrides locally. NOTE (Orly / WCAG 1.4.11): #ddd on a white background is ~1.4:1,
+// under the 3:1 non-text-contrast floor where a border is a control's SOLE boundary (e.g.
+// login inputs on the white public shell) — accepted as a design call; revisit if audited.
+$tlr-color-border: #ddd;
+
+// Saddle-stitch seam — Tailor's brand stitch (the cognac marks under the brand-mark
+// "T") brought into the EDITOR CHROME as a structural divider, but MONOCHROME: the
+// cognac stays on the mark; the chrome stitch is a brand-tinted NEUTRAL so it
+// harmonises with the neutral-grey editor surfaces below (which are themselves navy
+// tints of the runtime brand). Derived the same way (color-mix on the runtime
+// brand-primary) so the seam carries the client's hue. The #8c9097 base sits ~3:1 on
+// the white card and ~3.0:1 on the grey editor surface; mixing the (darker) brand in
+// only RAISES contrast, so the seam clears WCAG 1.4.11's 3:1 non-text floor on every
+// editor surface. Default navy resolves this to ≈#6f757e (~3.8:1 on the editor grey).
+$tlr-color-seam: color-mix(in srgb, #{$tlr-color-brand-primary} 26%, #8c9097);
+
+// Editor chrome — a three-layer BRAND-TINTED neutral hierarchy (John, 2026-06-25).
+// Depth through contrast (PQ-11): the surface BEHIND the tabs recedes (darker brand
+// grey); the active tab + its content panel are the LIGHTEST brand grey (the working
+// surface); the actual page-content cards stay pure #fff (brightest — projects
+// forward). The two greys are subtle tints of the RUNTIME brand (color-mix on
+// `--tlr-color-brand-primary`), so the editor carries the client's hue. Text/labels
+// stay AA: a 4–9% tint of #fff is still ~95% white, so contrast is unchanged.
+//   editor-surface  = bg behind the tabs (darker, recedes)
+//   editor-panel    = active tab + content panel (lightest grey, the working surface)
+//   editor-card     = the page-content cards (pure #fff, brightest)
+$tlr-color-editor-surface: color-mix(in srgb, #{$tlr-color-brand-primary} 9%, #ffffff);
+$tlr-color-editor-panel: color-mix(in srgb, #{$tlr-color-brand-primary} 4%, #ffffff);
+$tlr-color-editor-card: #ffffff;
+
+// Links + solid buttons — one accessible blue. #0066cc clears WCAG AA on white
+// at 5.57:1; contrast being symmetric, the same value is safe for white text on
+// a blue button. The brand color is NOT used for links/buttons — only the icon.
+//
+// SOURCE OF TRUTH for React link colour (BACKLOG-0058). The React variant does
+// NOT consume the scaffold's generated theme (`_theme.scss` is never emitted for
+// react — see scaffold/lib/generate.js); it renders from THIS token file. So a
+// prose link on React is this blue, always, regardless of what `generateTheme`'s
+// per-preset `--color-link` says. 0058 was misfiled because that distinction was
+// missed: the generator's token was read as the rendered value. It isn't — this is.
+$tlr-color-link: #0066cc;
+$tlr-color-text-on-link: #ffffff;
+$tlr-color-focus-ring: #0066cc;
+
+// Text that sits on the brand color (icon overlay, etc.).
+$tlr-color-text-on-brand: #ffffff;
+
+// The dark "projecting" tool chrome (PQ-11 — the active/elevated control comes FORWARD
+// over the prose): the selection bubble, the float controls, the width-preview readout
+// pill. A soft-black (not pure heading #000) so it reads as a floating material, with
+// white text ≈ 15:1 (AA+). ONE token — no #1d1d22 hex drifting across files.
+$tlr-color-overlay-dark: #1d1d22;
+$tlr-color-text-on-overlay: #ffffff;
+
+// Honest-status roles — the feed envelope (ok/empty/stale/error). Always
+// rendered as colour + icon + text, never colour alone (PQ-6 / color discipline);
+// PQ-5: failure is spoken, not hidden. All clear WCAG AA on #fff.
+// Stoplight roles — exact hues locked by John (2026-06-09). green/red clear WCAG
+// AA as text on white (#16641B ≈ 7:1, #B72D2D ≈ 5.8:1). amber #e7b416 is a warm
+// brand yellow that does NOT clear AA as text on white (~1.6:1) — it is for
+// fills / icons / borders paired with text in another colour, never small text
+// on white (color-discipline: light/warm = accent only).
+$tlr-color-status-positive: #16641b; // green — published / ok / success
+$tlr-color-status-stale: #e7b416; // amber — "showing last good copy from {time}"
+$tlr-color-status-error: #b72d2d; // red   — error / couldn't reach {source}
+$tlr-color-status-empty: #555555; // muted — "nothing yet"

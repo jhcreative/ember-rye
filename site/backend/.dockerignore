@@ -1,0 +1,78 @@
+# Backend build-context filter. Keeps tests, dev artifacts, and local-only
+# files out of the production image — the F-4 audit ask from the AUTH-min
+# security review (`docs/security/reviews/S2-AUTH-min-review.md`).
+#
+# Why this file exists:
+#   The Dockerfile uses `COPY . .` for layer simplicity (one image, all
+#   sources). Without a .dockerignore, that copy includes `tests/`, which
+#   contains `_TEST_PROBE_PATH = "/__test_protected__"` mounted at
+#   module-import time. If any non-test code path imports `tests.*`, the
+#   probe route appears in the live OpenAPI surface. The probe is gated by
+#   `require_admin` so an attacker without a cookie gets 401 — same as any
+#   other admin route — but advertising a non-standard admin path is exactly
+#   the information leak Orly flagged as Low-severity T-E1 adjacent.
+#
+#   Defense in depth: even if a future change accidentally imports a test
+#   module, the test module won't be on disk in the production image, so
+#   the import fails loud rather than silently mounting a probe.
+#
+# What this file excludes (and why):
+#   tests/                — F-4 audit (above). Not needed at runtime.
+#   .pytest_cache/        — dev artifact.
+#   .ruff_cache/          — dev artifact.
+#   .mypy_cache/          — dev artifact.
+#   __pycache__/          — rebuilt at runtime as needed.
+#   *.pyc, *.pyo          — same.
+#   .env, .env.*          — secrets never enter the image (they come from
+#                           the Compose env_file at runtime per ADR-0002).
+#   .git, .gitignore      — VCS metadata; not application code.
+#   *.md, README*         — docs are in the repo, not the image.
+#   .vscode/, .idea/      — editor state.
+#   .DS_Store             — macOS metadata.
+#
+# What we DO keep:
+#   main.py, core/, routers/, models/, schemas/, migrations/  — production code.
+#   pyproject.toml        — needed by `pip install .` for setuptools metadata.
+#   requirements.lock     — the pinned, hashed dependency set the image installs (BACKLOG-0246).
+#                           (requirements-dev.lock is excluded below: dev tools stay out.)
+#   alembic.ini           — migrations entrypoint.
+
+# --- F-4 closure: tests must not reach the production image ---
+tests/
+**/test_*.py
+**/conftest.py
+
+# --- Python build / cache artifacts ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Environment files (secrets never enter the image) ---
+.env
+.env.*
+!.env.example
+
+# --- VCS / editor / OS metadata ---
+.git
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+.DS_Store
+
+# --- Docs (not application code) ---
+README.md
+*.md
+
+# --- The dev lock (BACKLOG-0246): pytest, ruff, mypy are not the image's business ---
+requirements-dev.lock

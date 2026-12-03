@@ -1,0 +1,33 @@
+@use "../styles/tokens" as *;
+
+.tlr-tagged-pages {
+  padding: $tlr-space-2 0;
+}
+
+.tlr-tagged-pages__empty {
+  color: var(--tlr-color-text-muted);
+}
+
+.tlr-tagged-pages__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+
+.tlr-tagged-pages__link {
+  display: block;
+  padding: $tlr-space-3;
+  border: 1px solid var(--tlr-color-border);
+  border-radius: $tlr-radius-sm;
+  text-decoration: none;
+  color: var(--tlr-color-text);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tlr-color-accent);
+    outline: none;
+  }
+}

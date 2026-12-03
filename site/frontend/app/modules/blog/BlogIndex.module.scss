@@ -1,0 +1,508 @@
+// Blog index styling (BLOG-04). Uses the Tailor runtime tokens (--tlr-color-*,
+// --tlr-font-*) so the surface inherits the instance theme — no module-owned colour
+// system, no reset (mirrors ProviderSearch). Container geometry in px (PQ-16);
+// type/inner spacing in rem.
+
+@use "../../styles/tokens" as *; // BACKLOG-0056: breakpoints read the tokens, not their values
+
+.index {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  // Deliberate page-bottom space so the grid never sits flush against the site footer
+  // (John, 2026-07-27) — the SAME rhythm the album pillar grid uses for the same
+  // footer-flush problem ($tlr-space-12 = 3rem = 48px). px container geometry (PQ-16); a
+  // touch less on the below-desktop rows (see the media block).
+  padding-block-end: 48px;
+}
+
+// One recessed slot for the empty case (no posts published yet) — its own min-height so
+// the surface does not collapse to nothing when there is no list below it (PQ-12).
+.state {
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+}
+
+// Post list: a grid of SQUARE tiles that FILLS the row edge to edge (BACKLOG-0179, John,
+// 2026-09-21: "tiles should be 1:1 images and should fill available space left to right —
+// unlike now where they're sort of left justified and the math doesn't work out evenly").
+// This is an EXPLICIT override of the flow-start default (PQ-13/PQ-15): `auto-fill` picks as
+// many ≥ 190px columns as fit and `1fr` shares the remainder equally, so every row's tiles
+// are the same width and the last column lands on the right edge — no slack, no ragged
+// right. The earlier `minmax(150px, 190px)` + `justify-content: start` (ALBUM-05 parity,
+// 2026-07-28) left a remainder the eye read as an error, not as restraint.
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  justify-content: stretch;
+  gap: 20px;
+}
+
+// The grid item wraps the card in a flex box so the card fills the track and — via the grid's
+// default row stretch — every card in a row is the SAME HEIGHT regardless of title length. The
+// extra height is now absorbed by the card BODY as white space under the title (`.body { flex:1 }`,
+// date pinned to its bottom), NOT by a stretched cover — the cover is a fixed 4:5 (change, 2026-07-28).
+.list > li {
+  display: flex;
+}
+
+// Album-style card (ALBUM-03/05 treatment): a 4:5 cover on top (a photograph OR the typographic
+// name-cover when there is no image), the headline + date + forward arrow beneath. Resting state
+// recessed; hover projects it forward (PQ-11). Container geometry in px (PQ-16), type in rem.
+.card {
+  flex: 1; // fill the grid item; row stretch gives every card the same height (album parity)
+  position: relative; // anchor for the stretched title link — the WHOLE tile is clickable
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: 8px;
+  background: var(--tlr-color-surface, #fff);
+  overflow: hidden; // clip the cover to the rounded corners
+  display: flex;
+  flex-direction: column;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+
+  &:hover {
+    // Active/hover comes forward (PQ-11): a soft lift + a firmer border edge.
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    border-color: var(--tlr-color-text-muted, #6b6560);
+
+    // Change (batch D): the text block lifts to pure white and the title goes full dark
+    // ink on hover — active/hover projects forward against the resting surface (PQ-11).
+    .body {
+      background: #fff;
+    }
+
+    .title a {
+      color: var(--tlr-color-text, #0f0d0b);
+      text-decoration: none;
+    }
+  }
+}
+
+// The cover slot — a FIXED SQUARE filling the card width (1:1 since 2026-09-21, BACKLOG-0179;
+// was 4:5 from 2026-07-28). It no longer
+// carries `flex:1`, so it does NOT stretch to absorb a taller card: the image is the SAME fixed
+// size in every tile of a row, independent of title length, and it is SMALLER than the old
+// stretched cover — the row-height slack now lands in the card BODY below (see .body), not in a
+// taller image. A recessed tint shows while the lazy image loads (PQ-11), and it centres the
+// typographic cover when there is no photograph.
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--tlr-color-border, #e4e0da);
+  // The cover is a click-through <a>, but it must NOT read as a link (change, 2026-07-28):
+  // the global `a { color: link }` + the browser-default underline are killed HERE, on the
+  // anchor, because an ancestor's underline is PAINTED across its descendants and a child's
+  // `text-decoration:none` cannot lift it — the typographic cover below only reads as plain
+  // display text once the anchor itself carries no decoration. Harmless for the <img> case.
+  color: inherit;
+  text-decoration: none;
+}
+
+.coverImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+// The TYPOGRAPHIC cover (album parity, ALBUM-05): a post with no image gets the album grid's
+// no-image rung — its title set large in the display face AS the cover art — instead of a blank
+// box or a bare headline+date. aria-hidden in the markup (the headline link below carries the
+// accessible name); it stands in for a photograph, the same role.
+.coverType {
+  padding: 16px;
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, serif));
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-align: center;
+  // TEXT-ONLY (change, 2026-07-28): the typographic cover sits inside the click-through
+  // cover <a>, but it reads as plain display text — the normal body-text ink, no link blue,
+  // no underline. Not the link colour and not the heading token; just the page's text colour,
+  // so the serif name reads as cover ART, not a link. (`.cover` also drops the anchor
+  // underline above — the ancestor decoration a child cannot lift.)
+  color: var(--tlr-color-text, #0f0d0b);
+  text-decoration: none;
+  overflow-wrap: anywhere; // long titles stay inside the cover
+}
+
+// The headline + date + arrow block, padded inside the card (positive insets, PQ-17). On the
+// DESKTOP vertical card this is now the FLEX CHILD (`flex:1`) that grows to equalise card height
+// — the row-height slack lives here as white space UNDER the title, not in a stretched cover
+// (change, 2026-07-28). `align-items:stretch` lets the text column fill the body's full height so
+// the date can pin to its bottom (`.date { margin-top:auto }`). The text is one column, the
+// forward Pointer its own column, top-aligned with the title (`.arrow { align-self:flex-start }`).
+// The below-desktop row resets these back to a centered single-line row.
+.body {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  padding: 12px 8px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// The card title (change #3, 2026-07-28): SMALLER + the editorial DISPLAY face (EB Garamond,
+// --tlr-font-display — the brand's display voice) rather than the heading token. A card headline is
+// a scan target, not a page heading, so it steps DOWN in size (1rem, was 1.125rem) and picks up the
+// display serif so the index reads as an editorial list. Falls back to the heading/body token.
+// DESCENDED FROM `.card` deliberately (John, 2026-07-28) — the headline must beat a global rule,
+// and needs two classes to do it. The title is an <h2>, so it inherits the public-page heading
+// centring `body:not([data-editor]) main :is(h2, h3)` (app.scss) — the right default for a page
+// heading, the wrong one for a CARD, where the headline starts at the left in reading order
+// (PQ-13) exactly like the album child card's. The album's title escapes the rule for free by
+// being a <span>; ours opts out explicitly. That rule is specificity (0,1,3), so a lone `.title`
+// (0,1,0) silently LOSES — `.card .title` is (0,2,0) and wins on class count, no `!important`.
+// Applies at EVERY width: the album card is left-aligned on the desktop tile too, so scoping this
+// to the mobile row would leave the two grids disagreeing on the same screen.
+.card .title {
+  margin: 0;
+  text-align: start;
+  font-family: var(--tlr-font-display, var(--tlr-font-heading, var(--tlr-font-body, serif)));
+  font-size: 1rem;
+  line-height: 1.25;
+
+  a {
+    color: var(--tlr-color-text, #0f0d0b);
+    text-decoration: none;
+
+    // Whole-tile click: the title's accessible name stretches over the ENTIRE card via a
+    // transparent ::after (the card is position:relative), so a click anywhere on the tile
+    // navigates to the post — no nested <a> (the cover is a plain div). The forward Pointer
+    // sits above it (z-index) as a decorative cue.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// The card date (change, 2026-07-28): LEFT-JUSTIFIED (tight under the left-set title, matching the
+// child-page nav row — app.scss `.tlr-page-card` below-desktop, where the title + date/summary
+// text is all left-aligned) and PINNED TO THE BOTTOM of the flexing text column via
+// `margin-top:auto`. On the DESKTOP card that puts the date at the foot of the tile with the white
+// space above it (between title and date); in the below-desktop ROW the text column is only as
+// tall as its content, so `margin-top:auto` is a no-op and the date simply sits under the title.
+// The font FAMILY is left unset so it keeps the inherited card/body face; only size/placement change.
+.date {
+  margin-top: auto;
+  align-self: center; // batch D: centre the date in the tile (DESKTOP; the mobile row keeps it left)
+  font-size: 0.75rem; // batch D: 1pt smaller (was 0.8125rem)
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// Pager: newer | status | older. Two opposed groups justify to the edges — a
+// deliberate edge-spread (PQ-13 explicit override), the page status centered.
+// The pager is core's IndexPager now (BACKLOG-0448), shared with the shop; its styles moved with it.
+
+// The forward Pointer (ADR-0019) — the same "next" mark everywhere — now rides EVERY card, the
+// desktop tile as well as the below-desktop row (album parity, 2026-07-28). Colour only at rest;
+// it firms up and steps forward on hover in step with the card (PQ-11). Transform-only motion,
+// none of it under reduced motion (PQ-6).
+.arrow {
+  flex: 0 0 auto;
+  margin-top: 3px; // nudge onto the title's cap-line (same value mirrored in the core album card, kept decoupled)
+  align-self: flex-start; // match the album card arrow EXACTLY: top-aligned with the title
+                          // (.tlr-page-card-body align-items:flex-start); the row resets to center below-desktop
+  // Beat the Pointer primitive's `.pointer` base (1.25em ≈ 20px) so the tile arrow renders at
+  // the SAME 0.85rem the core album card arrow (.tlr-page-card-arrow) uses — matched by VALUE,
+  // not by sharing code (core stays decoupled). !important because both are single-class.
+  width: 0.85rem !important;
+  height: 0.85rem !important;
+  color: var(--tlr-color-text-muted, #6b6560);
+  transition:
+    transform 120ms ease,
+    color 120ms ease;
+}
+.card:hover .arrow {
+  color: var(--tlr-color-text, #0f0d0b);
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: color 120ms ease;
+  }
+  .card:hover .arrow {
+    transform: none;
+  }
+}
+
+// ── Tag nav (BACKLOG-0199) ────────────────────────────────────────────────────
+// Below the page title, above the grid (PQ-9 top-of-screen = content). ONE presentation at
+// every width: a centered, WRAPPING cluster of chips. It used to hide below desktop behind a
+// "Tags" drawer, because the vocabulary was the whole site's — twenty-six chips do not fit a
+// phone. It is now the blog's own posts' tags (four or five), which do; and a reader on a
+// phone can see the groups AND which one is active without opening a modal (John, 2026-09-22).
+// Container geometry px (PQ-16); type/inner spacing rem.
+.tagnav {
+  // A flex child of .index (its 24px gap sets the space to the grid) — no own box.
+  display: block;
+}
+
+// The chip row — a centered, wrapping cluster of pill links, at every width.
+.chips {
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+// One tag chip — a real `<a>` pill. This is the SHARED chip treatment (change, 2026-07-28):
+// the SAME border / radius / padding / font / voice the post-page `/tag/{slug}` chips carry
+// (blog-post.scss `.tlr-post-tag`), so the two chip families read
+// as one system. The ONLY difference is the arrow: the post-page chips NAVIGATE to a new page
+// and carry an up-right Pointer; THIS index FILTER chip toggles in place and carries none.
+// On a phone the row wraps to two or three lines rather than collapsing — every group visible.
+// Resting RECEDES (PQ-11 depth-through-contrast): muted ink on the page ground, no fill; it
+// steps forward on interaction. Body voice (a tag NAME is content, not a label). WCAG AA holds
+// on the theme tokens (color-discipline).
+.chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: 999px; // pill — the shared chip form (index filter + post-page tags match)
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-decoration: none;
+  color: var(--tlr-color-text-muted, #6b6560);
+  background: transparent;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    // Hover COMES FORWARD: link ink + a hairline of fill lifts the chip off the ground.
+    color: var(--tlr-color-link, #0066cc);
+    border-color: var(--tlr-color-link, #0066cc);
+    background-color: var(--tlr-color-surface, #fff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+    outline-offset: 2px;
+  }
+}
+
+// The ACTIVE tag (or "All" when unfiltered) PROJECTS via contrast (PQ-11): the strongest ink,
+// a firm border, a hairline fill, heavier weight. Depth through CONTRAST, not a new hue — this
+// is a grayscale-safe lift on the theme's own text token (respects the colour-discipline).
+.chipActive {
+  color: var(--tlr-color-text, #0f0d0b);
+  border-color: var(--tlr-color-text, #0f0d0b);
+  background-color: var(--tlr-color-surface, #f4f2ee);
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--tlr-color-text, #0f0d0b);
+    border-color: var(--tlr-color-text, #0f0d0b);
+  }
+}
+
+// ── Below desktop: a STACK OF ROWS, not a grid of cover tiles ─────────────────
+// Adopted from the album pillar nav (page-view / pillar-slot → app.scss `tlr-below-desktop`).
+// The switch is at the DESKTOP breakpoint (1024px), not the mobile one, for the same reason the
+// album grid switches there: cover tiles need room to sit side by side, and that room does not
+// arrive at 641px — a tablet was getting the desktop grid purely by not being a phone. As
+// secondary navigation the useful shape in a narrow column is a LIST: a small thumbnail pinned
+// left, the headline + date in the middle, the forward Pointer at the far right, each row read
+// in one line of travel rather than scanned as art. `- 0.02px` (1023.98) is the strictly
+// -below form the workbench uses; the `tlr-below-desktop` mixin says `- 1px`, and the two
+// differ only at fractional widths (BACKLOG-0056 records both).
+@media (max-width: ($tlr-breakpoint-desktop - 0.02px)) {
+  // The rows sit in a reading column of their own rather than running the full width of a
+  // tablet (album nav rule) — the pager aligns under them. Inert on a phone (already narrower).
+  // The bottom space steps down a little from the desktop 48px.
+  .index {
+    max-width: 600px;
+    margin-inline: auto;
+    padding-block-end: 32px;
+  }
+
+  // One list, hairline-divided — not a grid. Cards flow top to bottom, gap collapsed so the
+  // dividers (not gaps) separate the rows.
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    grid-template-columns: none;
+  }
+
+  // Each card is a full-width row. Drop the tile border/radius/surface; a shared hairline
+  // between rows reads as ONE list rather than four boxed objects (PQ-15). Padding lives on
+  // the row (px, PQ-16). overflow visible so the Pointer's hover nudge is never clipped.
+  .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px; // $tlr-space-3
+    padding: 12px 16px; // $tlr-space-3 $tlr-space-4 — the row's own padding
+    border: 0;
+    border-bottom: 1px solid var(--tlr-color-border, #e4e0da);
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+    // The row's surface changes on hover now (below), so it transitions with the border.
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+
+    &:hover {
+      // The divider firms up on hover (PQ-11); no elevation shadow on a borderless row.
+      box-shadow: none;
+      border-color: var(--tlr-color-text-muted, #6b6560);
+
+      // The WHOLE ROW lifts to the raised surface — thumbnail included (John, 2026-07-28).
+      // This is the album child card's exact hover (app.scss `.tlr-page-card:hover {
+      // background: $tlr-color-surface-raised }`, #ffffff — matched by VALUE, core stays
+      // decoupled, the same way the arrow's 0.85rem is). Active/hover comes forward against
+      // the recessed page (PQ-11), and because the fill is on the ROW it spans the row's own
+      // padding edge to edge (PQ-15).
+      background: #fff;
+
+      // ...and the DESKTOP tile's text-column fill is switched off. The base card lifts only
+      // `.body` on hover, which in a row excludes the 60px thumbnail — so the white began at
+      // the thumbnail's right edge and read as a box floating inside the row instead of the
+      // row itself lighting up. The fill belongs to the row here, not the text column.
+      .body {
+        background: none;
+      }
+    }
+  }
+  .list > li:first-child .card {
+    border-top: 1px solid var(--tlr-color-border, #e4e0da);
+  }
+
+  // A thumbnail now, not a full cover: fixed 60px, square (the one shape, 0179) and a small
+  // radius — the album grid's exact thumbnail treatment. It never stretches to absorb row slack.
+  .cover {
+    flex: 0 0 auto;
+    width: 60px;
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+  }
+
+  // The typographic name-cover has to survive a 60px box, so it steps down to the smallest text
+  // on the row — the album grid's exact below-desktop treatment.
+  .coverType {
+    padding: 4px;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+  }
+
+  // The text block (headline + date) takes the middle of the row, LEFT-JUSTIFIED and tight to the
+  // thumbnail — matching the child-page nav row exactly (app.scss `.tlr-page-card-link` below-
+  // desktop: `flex-direction:row; align-items:center; gap:$tlr-space-3` with the title/date text
+  // left-aligned in `.tlr-page-card-body`). Here the row's `gap:12px` ($tlr-space-3) sits the text
+  // hard against the 60px thumb; the title + date read left-aligned in source order. `align-items`
+  // returns to CENTER (the desktop card's `stretch` was only so the date could pin to the tile
+  // bottom — pointless in a short one-line row), which vertically centres the text block against
+  // the thumbnail the same way the child-page row does. min-width:0 so a long headline wraps
+  // instead of refusing to shrink. The padding lives on the row, not here.
+  .body {
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    padding: 0;
+  }
+
+  // The forward Pointer returns to VERTICALLY CENTERED in the row (the desktop card top-aligned it
+  // with the title; a one-line row centres it against the thumbnail — child-page nav parity).
+  .arrow {
+    align-self: center;
+  }
+
+  // The text column tightens to the album child card's title→summary rhythm: the album sets
+  // `margin-top: $tlr-space-1` (4px) between them (app.scss `.tlr-page-card-summary`), where
+  // the desktop tile runs a looser 6px. Matched by value; core stays decoupled.
+  .text {
+    gap: 4px;
+  }
+
+  // The headline clamps to TWO LINES in the row, matching `.tlr-page-card-title`: a long headline
+  // would otherwise wrap to three and make its row taller than its neighbours, so the stack stops
+  // scanning as one list. (Its left alignment is not here — it holds at every width, on the base
+  // `.card .title` above.)
+  //
+  // The whole-tile click is unaffected by the clip: the stretched `a::after` is positioned against
+  // `.card`, and an absolutely positioned box whose containing block is an ANCESTOR of the
+  // `overflow: hidden` element escapes that clip (CSS 2.1 §11.1.1). Verified in a real browser at
+  // 390px — the anchor is still the hit target at all four corners AND over the thumbnail.
+  .card .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  // The date stays LEFT-justified in the row (base centres it for the desktop tile) and takes
+  // the album summary's type: 0.8125rem / 1.4 in the subtle ink ($tlr-font-size-sm,
+  // $tlr-color-text-subtle #646464 — app.scss `.tlr-page-card-summary`). The desktop tile's
+  // 0.75rem sat a step under the album row and read as a different system on the same screen.
+  // Literal values because core's are compile-time SCSS, not custom properties — matched by
+  // value, decoupled by design (the same contract as `.arrow`'s 0.85rem).
+  .date {
+    align-self: flex-start;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: #646464;
+  }
+}
+
+// ── THE LEAD CARD (BACKLOG-0564, BL1: Jony's sign-off walk, 2026-12-02) ───────────────────────
+// At desktop the newest post spans the row: its 3:2 cover on the left, a larger title beside it.
+// Below desktop it is a row like the rest (the list is already the right shape on a phone).
+@media (min-width: $tlr-breakpoint-desktop) {
+  .lead {
+    grid-column: 1 / -1;
+  }
+  .lead .card {
+    flex-direction: row;
+  }
+  .lead .cover {
+    flex: 0 0 min(55%, 560px);
+    aspect-ratio: 3 / 2;
+  }
+  .lead .body {
+    padding: 24px;
+    align-items: center;
+  }
+  .lead .card .title {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+}

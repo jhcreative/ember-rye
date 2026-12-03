@@ -1,0 +1,16 @@
+// The row, then the view, one tab gap apart (ADR-0105 canon, 2026-09-30): the same distance
+// under the bar as every other Workbench tab. The pinned column headings' band (workbench.scss)
+// is sized to this gap. Layout only; the bar's own look stays in workbench.scss.
+.tlr-site-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tlr-wb-tab-gap);
+}
+
+// Five labels don't fit a phone's width on one line (320–390 CSS px). They WRAP rather than
+// scroll: a row that scrolls sideways hides options, which is the thing the max-five rule and
+// the sticky header exist to prevent (ADR-0105), and it would push the page into a horizontal
+// scroll (WCAG 1.4.10). Row layout only; each tab's look stays the Tab primitive's.
+.tlr-site-tabs-bar > nav > * {
+  flex-wrap: wrap;
+}

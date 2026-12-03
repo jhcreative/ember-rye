@@ -1,0 +1,63 @@
+// TagList — first component on the new token system. Structural values come from
+// the SCSS tokens; colors use the live CSS custom properties (so dark mode and
+// the runtime brand color apply).
+@use "../styles/tokens" as *;
+
+.tlr-tag-list {
+  border: 1px solid var(--tlr-color-border);
+  border-radius: $tlr-radius-md;
+  background: var(--tlr-color-surface);
+  padding: $tlr-space-4;
+}
+
+.tlr-tag-list__heading {
+  margin: 0 0 $tlr-space-3;
+  font-family: var(--tlr-font-display);
+  font-size: $tlr-font-size-sm;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tlr-color-text-muted);
+}
+
+.tlr-tag-list__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+}
+
+.tlr-tag-list__tag {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  padding: $tlr-space-2;
+  border-radius: $tlr-radius-sm;
+  text-decoration: none;
+  color: var(--tlr-color-text);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--tlr-color-bg);
+    outline: none;
+  }
+}
+
+.tlr-tag-list__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tlr-color-accent);
+  flex-shrink: 0;
+}
+
+.tlr-tag-list__name {
+  flex: 1;
+}
+
+.tlr-tag-list__count {
+  color: var(--tlr-color-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: $tlr-font-size-sm;
+}

@@ -1,0 +1,30 @@
+// Workbench edge-to-edge — ADR-0106 §2. THE ONE MECHANISM.
+//
+// John, 2026-09-29: "distance from left edge of display is correct, but table lines and header
+// borders and divider background should extend edge to edge - we want to fix this everywhere in
+// the workbench."
+//
+// Two custom properties, both declared in workbench.scss:
+//
+//   --tlr-wb-gutter   the TEXT inset — how far content sits from the Workbench's edges
+//                     (0.75rem on a phone, 1.5rem on desktop). Unchanged from what John
+//                     called correct; it is the old --tlr-admin-gutter, renamed.
+//   --tlr-wb-bleed    how far the nearest padded container sits INSIDE its own visible edge —
+//                     i.e. how far a rule must reach out to touch that edge. The tab panel
+//                     sets it to the gutter; a container that does not pad (a column, a card)
+//                     sets it to 0 so its rules stop at its own edge and never cross a seam.
+//
+// A rule-bearing element — a row rule, a header border, a group-divider band, a list header —
+// reaches out by the bleed and puts the same distance back as its own padding. Its box (and so
+// its border and background) runs edge to edge; its text lands exactly where it did.
+//
+// Nothing else in the Workbench computes an edge. A new list that needs its rules edge to edge
+// @includes one of these; it does not invent a margin.
+
+// A block band: a list header, a divider, a footer strip, a row of a non-table list — and the
+// Table primitive's scroller, whose first and last cells put the inset back
+// (Table.module.scss), so a table needs nothing more than this.
+@mixin tlr-wb-bleed {
+  margin-inline: calc(-1 * var(--tlr-wb-bleed, 0px));
+  padding-inline: var(--tlr-wb-bleed, 0px);
+}

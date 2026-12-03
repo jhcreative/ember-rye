@@ -1,0 +1,35 @@
+@use "../../styles/tokens" as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+  padding: $tlr-space-4;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  background: $tlr-color-bg;
+  // A list inside the card runs its rules to the card's edges and keeps its text at this
+  // padding (ADR-0106 §2 — the bleed is how far this container insets its content).
+  --tlr-wb-bleed: #{$tlr-space-4};
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $tlr-space-4;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-ui;
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+
+.title {
+  margin: 0;
+}

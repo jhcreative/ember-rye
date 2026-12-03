@@ -1,0 +1,669 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The hero CHROME — shared by the Image Hero and the Text Hero (HERO-02).
+//
+// Extracted verbatim from image-hero.scss when `text_hero` landed; every value here was
+// tuned against a real page and is deliberately unchanged by the extraction. What stayed
+// behind in image-hero.scss is only what is ABOUT a title; what a Text Hero needs too
+// lives here. One shell, two centres — a second copy of this file would not fail when it
+// drifted, it would just stop being one rule.
+//
+// The hero image is THIS PAGE'S MATERIAL: full-bleed at rest with the identity + centre
+// held over it, settling on scroll into a blurred-glass header band (John's material
+// call, 2026-06-26). Driven by --hero-p (0 rest → 1 settled), set by useHeroSettle from
+// scroll position — scroll-linked, never hijacked.
+//
+// PERF (BP-3 / Osmani — John: "oh-wow without bombing mobile"): the collapse is a
+// COMPOSITOR-ONLY crossfade, NOT a height animation. The full image fades OUT (opacity)
+// while a fixed 50px band fades IN; the big image is never resized, so there is no
+// per-frame repaint (a height animation repainted the full photo every frame → the
+// scroll froze on a real image). Only opacity + transform animate.
+//
+// [data-hero-static] (prefers-reduced-motion): a calm static full-bleed banner, content
+// below it, no transform (PQ-6). Each layout positions its OWN centre in static mode.
+
+// The band's height is the site's bar token (BACKLOG-0507, app.scss `--tlr-bar-h`): the
+// no-hero header and this band are one chrome line, and the identity docks at its centre.
+$hero-bar-min: var(--tlr-bar-h, 50px);
+$hero-bar-centre: calc(var(--tlr-bar-h, 50px) / 2);
+$hero-bar-mark: var(--tlr-bar-mark, 32px);
+
+.tlr-hero {
+  --hero-p: 0;
+
+  // Identity REST geometry, as overridable knobs (HERO-02 refinement, John 2026-07-28).
+  //
+  // The defaults below are the Image Hero's tuned values, unchanged — its identity is a
+  // composition John signed off on 2026-06-26/27 and the shared shell must not quietly
+  // restyle it (PP-8). The Text Hero overrides them in text-hero.scss: it needs the
+  // identity small and near the top, because its centre is a multi-line composition that
+  // has to start high, not a single title line that can sit at mid-height.
+  //
+  // Only the REST end interpolates; the DOCKED end (25px, 32px, header-sized name) is the
+  // band, and the band is the same band for both layouts.
+  --hero-identity-top: 30svh; // vertical rest position of the identity block — svh, an
+  // anchor (image-hero.scss, 2026-09-01), not dvh; image-hero and text-hero both override it
+  --hero-identity-lift: 25px; // raised this much above that line
+  --hero-identity-mark: 96px; // logo/dot size at rest → 32px docked
+  --hero-identity-gap: 1.5rem; // mark→name gap (John, 2026-08-28: was 0.35rem, read as
+  // cramped against the mark); a token because image-hero derives from it
+  --hero-identity-name: 1.4rem; // site-name size at rest → 1.2375rem docked
+
+  position: relative;
+  // main is a flex column, so .tlr-hero and .tlr-hero-content are flex items painted in
+  // document order — without a stacking context the content (2nd item) paints OVER the
+  // hero's fixed chrome and the centred title vanishes once you scroll past the dock.
+  // z-index lifts the whole hero (and its fixed children) above the content.
+  z-index: 5;
+  // The hero chrome is decorative and paints above the content; once docked, the faded
+  // (opacity:0) full-screen image would otherwise eat every click meant for the content
+  // below. pointer-events:none makes the whole hero click-through (scrolling is
+  // unaffected) — the nav re-enables itself. Correct through the entire settle, no
+  // z-index flipping (John, 2026-06-27).
+  pointer-events: none;
+}
+
+// reserves the scroll distance the settle runs over — DERIVED from useHeroSettle's
+// SETTLE_VH via the --hero-settle-vh custom property so it can never drift out of
+// lockstep again (it did: SETTLE_VH went 0.7 → 0.95 but this stayed 70dvh, so the
+// snap-to-dock overshot the content by 25dvh and hid the first section behind the
+// band — D-11 regression). Content now reaches the top EXACTLY as the hero docks: no
+// dead white gap, no buried first section.
+//
+// THE FALLBACK NO LONGER CARRIES THE PRE-HYDRATION PAINT (HERO-03, 2026-09-10). It used to,
+// and the comment here used to claim it "matches the current SETTLE_VH" — it did not: the
+// fallback said 95 while the hook set 120, so the spacer GREW 25dvh on mount, shifting every
+// hero page's layout on every load and making a fragment deep link impossible to land.
+// Exactly the drift this custom property was introduced to prevent, repeated: a hardcoded
+// fallback is the same duplicate in another file.
+//
+// `HeroShell.tsx` now emits `--hero-settle-vh` from `SETTLE_VH` at RENDER time, so the
+// property is always set before first paint and this fallback is unreachable in practice.
+// It is kept, matching SETTLE_VH, only for a spacer rendered outside HeroShell — and if that
+// ever happens the number is right rather than 25svh short.
+//
+// `svh`, NOT `dvh` (BACKLOG-0141, 2026-09-12). This spacer is the ONE number the settle
+// measures its whole geometry from (`measureDistance` in hero-settle.ts reads its rendered
+// height), so it must not move while the reader is mid-gesture — and `dvh` does exactly that
+// on a phone: Safari's toolbar collapses DURING the scroll, `dvh` grows ~90px, the spacer
+// grows ~108px under the reader's finger, and for the 200ms until the settle re-measures,
+// the content top and the settle's idea of it disagree. That window is where Chrome iOS's
+// "pinned header halfway off the top" stutter lived. `svh` is the SMALL viewport — the
+// toolbar-expanded size — and holds still whatever the toolbar does; rotation and pinch
+// still change it, which is what the debounced resize re-measure is for. The full-bleed
+// image below stays `dvh` on purpose: it must cover whatever is visible right now.
+.tlr-hero__spacer {
+  height: calc(var(--hero-settle-vh, 120) * 1svh);
+}
+
+// full-bleed hero image — fixed, fades OUT on settle. background-image so it composites;
+// opacity is the only animated property here (GPU, no layout/paint). A scrim keeps the
+// white identity legible over any photo (PQ-6 contrast).
+//
+// A Text Hero with NO background image lands on the gradient fallback below, then the
+// ::after scrim over it — which is why type over a bare Text Hero is still reading
+// against --tlr-hero-overlay, the same AA-validated pair as type over a photograph.
+.tlr-hero__image {
+  position: fixed;
+  inset: 0;
+  // EXPLICIT width, not left to `inset: 0`'s implicit sizing — BACKLOG-0099 round 3.
+  // `inset: 0` sizes a `position: fixed` element against its containing block, which for
+  // fixed elements is the "layout viewport" — and mobile Chrome (confirmed in DevTools'
+  // device-toolbar emulation) can resolve that to something WIDER than the true visible
+  // screen once ANY content on the page causes horizontal overflow elsewhere, dragging the
+  // full-bleed image and identity out past the right edge with it. `100dvw` is the
+  // browser's own dynamic-viewport-width — the same class of fix `dvh` already is for
+  // height (hero-shell.scss:69) — so this element is sized against the real screen
+  // regardless of what any other element on the page is doing. HEIGHT needs the identical
+  // treatment — `inset: 0`'s implicit sizing runs both axes through the same containing
+  // block, so fixing only width left height exposed to the same bug (John caught this
+  // live in DevTools: adding height: 100dvh was the missing half).
+  width: 100dvw;
+  height: 100dvh;
+  z-index: 50;
+  // SOLID FALLBACK, not just the gradient var()'s own fallback (John, 2026-09-02 — "hero
+  // image sometimes slow to load on desktop"). `var(--hero-img, gradient)` only ever
+  // paints the gradient when `--hero-img` is UNSET — it does nothing while the photo's
+  // own URL is set but still in flight over the network, which is the actual slow case.
+  // `background-color` is a SEPARATE layer that paints immediately, underneath
+  // `background-image`, and needs no load-tracking at all: the browser composites the
+  // photo over it the instant it decodes, so this is the calm interim state rather than
+  // whatever's behind the hero (the page background, usually white) flashing through.
+  background-color: $tlr-color-neutral-ink;
+  background-image: var(
+    --hero-img,
+    linear-gradient(
+      135deg,
+      #{$tlr-default-brand-primary},
+      #{$tlr-color-neutral-ink}
+    )
+  );
+  background-size: cover;
+  background-position: center;
+  opacity: calc(1 - var(--hero-p));
+  will-change: opacity;
+
+  // D-08 art-direction — under 600px swap in the pre-cropped 4:5 portrait rendition
+  // (--hero-img-mobile, focal-aware) so mobile ships a smaller, correctly-framed image
+  // instead of a cover-cropped landscape. Falls back to --hero-img when no crop was set.
+  @media (max-width: $tlr-compose-phone) {
+    background-image: var(
+      --hero-img-mobile,
+      var(
+        --hero-img,
+        linear-gradient(
+          135deg,
+          #{$tlr-default-brand-primary},
+          #{$tlr-color-neutral-ink}
+        )
+      )
+    );
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    // 70% brand overlay (60% → 70%, John, 2026-08-16) — the primary when it's dark enough
+    // to darken the image, else a black scrim (--tlr-hero-overlay, set at runtime from the
+    // palette). Maximises contrast for the identity + title over any photo (John, 2026-06-27).
+    // BACKLOG-0546: a site may set its own scrim (shape + strength, floored to AA by
+    // lib/hero-scrim.ts); unset, --tlr-hero-scrim is undefined and this is the 70% wash as before.
+    background: var(
+      --tlr-hero-scrim,
+      color-mix(in srgb, var(--tlr-hero-overlay) 70%, transparent)
+    );
+  }
+}
+
+// ON A PHONE THE PHOTOGRAPH LEAVES EARLY (Jony, 2026-09-14; John: "I see what he means on
+// iPhone with image"). The coarse path is scroll-linked, so the reader SEES the whole curve —
+// and at three-quarters of the pull a linear `1 - p` still has the photo at 25% under the
+// scrim: a grey haze over black type for the last stretch. The eye reads a photograph at 25%
+// as dirt, not departure. Gone by p ≈ 0.7, so the last third of the travel is only the band
+// arriving and the identity settling — image first, identity throughout, band last. Scoped
+// to the coarse root on purpose: the desktop jumps and never shows the curve, and it is
+// signed off as it is.
+.tlr-hero[data-hero-input="coarse"] .tlr-hero__image {
+  opacity: clamp(0, 1 - var(--hero-p) * 1.4, 1);
+}
+
+// the settled glass band — fixed 50px strip, fades IN. The blur is computed once (the
+// band never resizes), not per frame. PROTOTYPE: blurred strip of the hero; production
+// swaps the precomputed LQIP bitmap (cheaper still). box-shadow = the header hairline.
+.tlr-hero__band {
+  position: fixed;
+  inset: 0 0 auto 0;
+  // Explicit for the same reason `.tlr-hero__image` is above — BACKLOG-0099 round 3.
+  width: 100dvw;
+  height: $hero-bar-min;
+  z-index: 50;
+  overflow: hidden;
+  opacity: var(--hero-p);
+  will-change: opacity;
+  background-image: var(
+    --hero-img,
+    linear-gradient(
+      135deg,
+      #{$tlr-default-brand-primary},
+      #{$tlr-color-neutral-ink}
+    )
+  );
+  background-size: cover;
+  background-position: center 40%;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  // The band must follow the SAME rendition the image layer above chose, or a phone
+  // downloads two heroes: the 4:5 mobile crop for `.tlr-hero__image`, plus the
+  // widescreen desktop rendition for this 50px strip. That is precisely what happened
+  // on curationapp.com — Lighthouse named `div.tlr-hero__band` as a 1,737.7 KiB
+  // download on a MOBILE run, for a strip 50 pixels tall sitting under a 60% scrim.
+  //
+  // Reusing the mobile URL costs zero extra requests (the image layer has already
+  // fetched it) and is the whole fix: the band is blurred-ish, cover-sized, and
+  // scrimmed, so the portrait crop reads identically at this height.
+  @media (max-width: $tlr-compose-phone) {
+    background-image: var(
+      --hero-img-mobile,
+      var(
+        --hero-img,
+        linear-gradient(
+          135deg,
+          #{$tlr-default-brand-primary},
+          #{$tlr-color-neutral-ink}
+        )
+      )
+    );
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    // Frosted glass: vendor-prefixed FIRST so the standard property wins the cascade
+    // (clears the lint warning); more blur + a saturation lift for a richer minimized-
+    // header glass (John, 2026-06-27).
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+    backdrop-filter: blur(16px) saturate(125%);
+    // Minimized/docked header retains the brand tint — the same --tlr-hero-overlay the
+    // full hero scrim uses (primary when dark enough, else black), not a neutral grey, so
+    // the brand colour carries from the full hero into the docked band. DARKER here (60%)
+    // so the docked title + identity stay legible over the blurred band (John, 2026-06-27).
+    background: color-mix(in srgb, var(--tlr-hero-overlay) 60%, transparent);
+  }
+}
+
+// identity (logo + name): centred over the image at rest → upper-left header slot.
+// fixed; left-origin so it shrinks toward the corner.
+// At rest: a centred vertical stack — big logo on top, small site name below (John,
+// 2026-06-26). Docks to the upper-left header slot, flipping to a horizontal row near
+// the end (data-hero-docked) so it reads like the live site header. Logo + name size
+// INDEPENDENTLY via --hero-p (no container scale → the name never goes tiny, the logo
+// never stays huge). Position interpolates continuously; only flex-direction switches.
+.tlr-hero__identity {
+  position: fixed;
+  z-index: 51;
+  // UNCONDITIONALLY CLICKABLE (John, 2026-08-11) — this is the one place in the hero that does
+  // NOT take the nav's `[data-hero-docked]` gate.
+  //
+  // `.tlr-hero` sets `pointer-events: none` on the whole layer so the faded full-screen image
+  // cannot eat clicks meant for the content underneath, and the nav opts back in only once it
+  // has settled into the band, because it is invisible before that. The identity is visible
+  // from the first frame, so gating it on `docked` would leave a wordmark that looks like a
+  // link, is a link, and ignores the pointer for the entire arrival.
+  pointer-events: auto;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column; // rest: logo above name
+  align-items: center;
+  gap: var(--hero-identity-gap); // logo + name read as one unit
+  // Hero text colour: the brand background when it reads on the primary tint, else
+  // white (--tlr-hero-text, runtime). Pairs with the 30% overlay above (John).
+  color: var(--tlr-hero-text);
+  white-space: nowrap;
+  // 50dvw, not 50% — BACKLOG-0099 round 3. `left: 50%` on a `position: fixed` element is
+  // relative to the fixed containing block (the layout viewport), the SAME reference
+  // `.tlr-hero__image`'s old bare `inset: 0` used — and the same class of bug: if that
+  // reference is wider than the true screen, centering "at 50%" lands well right of true
+  // centre, and the vertical half of this exact rule already used `dvh` (--hero-identity-top
+  // below) while this axis still used a raw percentage. `dvw` is defined against the real
+  // dynamic viewport regardless of any containing-block quirk.
+  left: calc(50dvw + (1rem - 50dvw) * var(--hero-p));
+  // rest = --hero-identity-top raised --hero-identity-lift (logo + name sit a touch higher
+  // above the title, John 2026-06-27); still settles to the band centre (25px) at p=1.
+  // Form: A + (D − A)·p with A = top − lift, D = 25px.
+  top: calc(
+    var(--hero-identity-top) - var(--hero-identity-lift) +
+      (#{$hero-bar-centre} - var(--hero-identity-top) + var(--hero-identity-lift)) *
+      var(--hero-p)
+  );
+  transform: translateX(calc(-50% * (1 - var(--hero-p))))
+    translateY(calc(-50% * var(--hero-p)));
+  transform-origin: left center;
+  // Legibility shadow during the full-screen takeover (matches the title's), fading to
+  // none as the identity docks into the glass band where no shadow is needed (John).
+  text-shadow: 0 2px 20px rgba(0, 0, 0, calc(0.5 * (1 - var(--hero-p))));
+
+  // NO HOVER UNDERLINE, deliberately (John, 2026-08-11). A brief one shipped here and was
+  // removed the same day: the wordmark is the site's identity mark, not prose, and a rule
+  // drawn under a two-line lockup cuts between the name and its second half. The non-hero
+  // header has never underlined it either (`.tlr-site-name` is `text-decoration: none` with no
+  // hover rule), so this is the two surfaces agreeing rather than a preference applied to one.
+  //
+  // The FOCUS RING stays. It is not a hover affordance — it is the keyboard's only signal that
+  // this element is focused, and dropping it would take a control off the keyboard path
+  // entirely (PQ-10: WCAG is the floor). The UA default is a hairline that disappears over a
+  // photograph, which is why it is restated in the hero text colour.
+  &:focus-visible {
+    outline: 2px solid var(--tlr-hero-text);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+// A DOCKED hero lands in the same 50px chrome line a standard page's header occupies, so the
+// mark it shows there must be the mark that band shows (John, 2026-08-01: the hero's docked
+// wordmark "ends up a little small"). It was: the docked endpoint was a fixed 1.2375rem =
+// 14.85pt, against the band's fitted 18.5pt — the same strip, two marks, 20% apart.
+//
+// Only when a subtitle is present. A single-line wordmark keeps the 1.2375rem endpoint John
+// tuned on 2026-06-27; that composition was signed off and is not what he is looking at here.
+.tlr-hero:has(.tlr-lockup__sub) {
+  --hero-identity-name-docked: var(--tlr-lockup-band-size);
+}
+
+// `data-hero-identity-docked`, not `data-hero-docked` (v0.9.74). The two coincide on a fine
+// pointer. On a coarse pointer the identity docks at 0.4 of the pull — v0.9.73 tried moving
+// `docked` itself there and took the Text Hero's composition with it — so the row layout keys
+// on the identity's OWN attribute, set by hero-settle.ts (IDENTITY_DOCK_AT).
+.tlr-hero[data-hero-identity-docked] .tlr-hero__identity {
+  flex-direction: row; // docked: logo beside name, like the live header
+  gap: 0.625rem;
+}
+
+// THE HANDOFF, PHONE ONLY (John, 2026-09-14: "make the vertical stacked wordmark fade out
+// earlier in sequence and the main content horizontal wordmark appear earlier"). A layout
+// cannot cross-fade with itself, so the stacked mark fades OUT into the flip and the
+// horizontal mark fades IN out of it: opacity reaches 0 at exactly p = 0.4 — the moment
+// hero-settle.ts sets the attribute — from 1 at p ≈ 0.275, and returns to 1 by p ≈ 0.525.
+// Position and size keep interpolating underneath, so nothing jumps; only the layout
+// changes, and it changes while nothing is visible. Scoped to the coarse root: the desktop
+// jumps 0 → 1 in one glide and never showed the stacked mark sliding, so it keeps its
+// signed-off arrival. The 0.4 is IDENTITY_DOCK_AT in hero-settle.ts.
+.tlr-hero[data-hero-input="coarse"] .tlr-hero__identity {
+  opacity: clamp(0, (0.4 - var(--hero-p)) * 8, 1);
+}
+.tlr-hero[data-hero-input="coarse"][data-hero-identity-docked] .tlr-hero__identity {
+  opacity: clamp(0, (var(--hero-p) - 0.4) * 8, 1);
+}
+.tlr-hero__name {
+  font-family: var(--tlr-font-display, sans-serif);
+  // 700 → 500 (John, 2026-08-01: "down from super heavy to just bold").
+  //
+  // 700 was never painting bold. the display face is vendored at 400, 500 and 800 ONLY, and CSS
+  // font matching resolves a 700 request UPWARD to the next available weight — so this
+  // declared "bold" and rendered the 800 EXTRA-bold cut. That is the "super heavy" on screen;
+  // the stylesheet said something the browser did not do, which is why reading this line
+  // would never have found it.
+  //
+  // 500 is the same weight the site header has used since 2026-06-27, whose comment records
+  // the identical discovery ("700 was faux-bold"). The header and the hero are now ONE
+  // lockup, so the two hosts painting different cuts of the same mark was a difference with
+  // no reason behind it.
+  //
+  // NOTE for anyone wanting a true bold between these: there is no 600/700 face on disk, so
+  // the vendored choice is 500 or 800 and nothing between. A real bold means adding a woff2
+  // to every generated instance — a deliberate call, not a value to nudge here.
+  font-weight: 500;
+  // rest size → live-header size when docked (docked endpoint +10%: 1.125 → 1.2375rem,
+  // John 2026-06-27). The docked END is fixed; only the rest size is a knob.
+  // The docked endpoint is a VARIABLE now, defaulting to exactly what it has always been —
+  // so a single-line wordmark's settle is byte-identical to before (PP-8); only a lockup
+  // overrides it, below.
+  //
+  // THE MIX FORM, NOT `A - (A - D) * p` (BACKLOG-0142, John's call 2026-09-14). Same number at
+  // every p — but when D is a `min()` (a lockup's docked endpoint is `--tlr-lockup-band-size`,
+  // which is one), Chromium computes `(A - min()) * 1` as 0 and the docked wordmark vanished:
+  // 24.67px at p = 0.9999, 0px at p = 1. WebKit was right all along. Six weeks of desktop
+  // Chrome reviews saw a mark-only band while every iPhone showed the wordmark, and the
+  // 2026-08-01 intent ("the docked wordmark must be the mark that band shows") only ever
+  // shipped on one engine. `A * (1 - p) + D * p` multiplies the `min()` by p directly, which
+  // Chromium handles; the token keeps its cap and the standard header, which reads the token
+  // without arithmetic, is untouched. Measured across four candidate forms in both engines.
+  font-size: calc(
+    var(--hero-identity-name) * (1 - var(--hero-p)) +
+      var(--hero-identity-name-docked, 1.2375rem) * var(--hero-p)
+  );
+}
+.tlr-hero__logo,
+.tlr-hero__dot {
+  // rest size → 32px docked. Docked end fixed (it is the band); rest is the knob.
+  width: calc(
+    var(--hero-identity-mark) - (var(--hero-identity-mark) - #{$hero-bar-mark}) *
+      var(--hero-p)
+  );
+  height: calc(
+    var(--hero-identity-mark) - (var(--hero-identity-mark) - #{$hero-bar-mark}) *
+      var(--hero-p)
+  );
+  border-radius: calc(18px - 12px * var(--hero-p));
+  // `contain`, not `cover`: a mark is not a photograph, and the slot is square while a
+  // mark need not be. `cover` cropped the flame's tip and base off (John, 2026-07-27).
+  // The public header already does this — the hero was the odd one out.
+  object-fit: contain;
+}
+// The mark sits over a photograph here, so it is forced WHITE regardless of the colour it
+// was drawn in — brightness(0) flattens every channel to black while keeping the alpha,
+// invert(1) takes that to white, so any silhouette-on-transparency mark comes out clean.
+// Deliberately hero-only: everywhere else a client's mark renders in its own colours.
+.tlr-hero__logo {
+  filter: brightness(0) invert(1);
+}
+.tlr-hero__dot {
+  background: var(--tlr-color-brand-primary, #{$tlr-default-brand-primary});
+}
+
+// ---- Nav (John, 2026-08-15) ---------------------------------------------------------
+// ONE nav for the hero, desktop and mobile — SiteNav, the same component + CSS the live
+// (non-hero) header uses. There used to be a second, hero-only desktop nav here
+// (.tlr-hero__nav, flat pillar links with no dropdown support — "a follow-up" that never
+// landed) alongside SiteNav mounted just for its mobile hamburger. That is the exact
+// duplication this file's own header comment warns about for hero chrome ("a second copy
+// would not fail when it drifted — it would simply stop being one rule"): the two nav
+// implementations drifted, and the fix landed only in the one nobody was showing on wide
+// screens. Retired in favour of repositioning/re-colouring SiteNav's real desktop list —
+// dropdowns, carets, keyboard reachability, all of it — to sit where the old flat nav sat.
+.tlr-hero .tlr-primary-nav {
+  // The hero base is pointer-events:none (its faded full-screen image must not eat clicks
+  // meant for the content). pointer-events is INHERITED, so re-enable it for the WHOLE nav
+  // subtree — the hamburger AND the opened panel + its links (the bug: only the toggle was
+  // re-enabled, so the menu links inherited `none` and clicks did nothing).
+  pointer-events: auto;
+
+  // Desktop pillar list — VISIBLE FROM FIRST PAINT, floating over the hero composition,
+  // right-aligned exactly where it will sit in the band. `<li>` stays `position: relative`
+  // (app.scss) so `.tlr-submenu` still anchors under its own pillar tab, not under this
+  // fixed wrapper.
+  //
+  // IT USED TO FADE IN (John, 2026-09-11). Two lines did it and both are gone:
+  //   opacity: clamp(0, calc((var(--hero-p) - 0.6) * 3), 1);
+  //   pointer-events: none;   // …re-enabled by a second rule once docked
+  // so a wide screen opened on a hero page offering no navigation at all until the reader
+  // had scrolled 60% of a settle they had no reason to expect. Below 1024 the hamburger
+  // was there from the start and read as obviously right — that is the behaviour this
+  // brings to desktop, not a new one.
+  //
+  // NOTHING REPLACES THEM, which is the point: the list is already fixed at the band's
+  // own top/right with the band's own type, and `.tlr-primary-nav` above already sets
+  // `pointer-events: auto` for the whole subtree. Removing the gates simply lets both
+  // through. The settle is untouched — the links do not move during it, they are where
+  // they were going to end up, so "after scrolling" is unchanged by construction.
+  //
+  // Legibility over the photo was already solved for the docked state and applies at rest
+  // unchanged: `> li > a` carries `--tlr-hero-text` and a shadow (below).
+  //
+  // Desktop only, and structurally so rather than by a media query here: `.tlr-menu-list`
+  // is `display: none` below 1024 (app.scss's `tlr-below-desktop` block), where the
+  // hamburger takes over. Mobile cannot see this rule.
+  .tlr-menu-list {
+    position: fixed;
+    z-index: 52;
+    top: 0;
+    right: 1.25rem;
+    height: $hero-bar-min; // centre the links vertically in the 50px band
+  }
+
+  // Top-level pillar/link colour for legibility over the photo — the same quieter control
+  // font and legibility shadow the old hero-only nav used (John, 2026-06-27's tuning,
+  // carried forward). `> li > a` ONLY — a bare `.tlr-menu-list a` also matches
+  // `.tlr-submenu a` two levels down, painting the OPEN DROPDOWN CARD'S links white-on-
+  // white with a shadow (caught in review, 2026-08-15). The dropdown card needs no
+  // override at all: it is app.scss's usual white index-card with heading-coloured text,
+  // which is already correct floating over a hero exactly as it is in the header.
+  .tlr-menu-list > li > a {
+    color: var(--tlr-hero-text);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  }
+
+  // A pillar's tab flips to a WHITE index-card the moment its dropdown opens (app.scss
+  // `.tlr-has-children:hover/:focus-within > a`), to visually merge with the card below
+  // it — same as the live header. The hero-wide white text/shadow above must yield back
+  // to the header's normal dark heading colour there, or the open tab's own label goes
+  // white-on-white (caught in review, 2026-08-15).
+  .tlr-menu-list > li.tlr-has-children:hover > a,
+  .tlr-menu-list > li.tlr-has-children:focus-within > a {
+    color: var(--tlr-color-heading, #000);
+    text-shadow: none;
+  }
+
+  // White bars over the dark hero band (the toggle's icon tracks --tlr-color-site-title).
+  --tlr-color-site-title: var(--tlr-hero-text);
+}
+// (The `[data-hero-docked]` rule that re-enabled pointer-events on the menu list is gone
+// with the gate it existed to lift — see `.tlr-menu-list` above. The list inherits
+// `pointer-events: auto` from `.tlr-primary-nav`, so it is clickable whenever it is
+// visible, which is now always.)
+// The hamburger sits fixed top-right — over the image at rest, in the band once docked.
+.tlr-hero .tlr-nav-toggle {
+  position: fixed;
+  top: calc((#{$hero-bar-min} - 44px) / 2); // the 44px toggle centred in the band (BACKLOG-0560)
+  right: $tlr-space-4;
+  z-index: 53;
+}
+// Legibility over any photo. Was a box-shadow on each of the three bar <span>s; the mark is
+// now one SVG, and a box-shadow on an SVG would shadow its (transparent) BOX rather than its
+// strokes — `drop-shadow` follows the drawn shape, which is what the bars' shadow was doing.
+.tlr-hero .tlr-nav-toggle-mark {
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.5));
+}
+// Below desktop the pillar list gives way to the hamburger — app.scss's own
+// `.tlr-menu-list` / `.tlr-nav-toggle` breakpoint rules already do this for SiteNav
+// everywhere else; the hero needs no override to match.
+
+// ---- Scroll-down cue (D-10) -------------------------------------------------
+// A Down-facing Pointer inviting the reader past the arrival. It sits IN THE VERTICAL
+// FLOW of the rest stack — identity → centre → cue — rather than pinned to the bottom
+// edge, where it read as detached chrome and got lost (John, 2026-07-27). Fades out over
+// the first third of the settle: a "begin here" hint, not persistent chrome.
+// ADR-0019: the Pointer is decorative — the button owns the semantics.
+.tlr-hero__scrollcue {
+  // Sized from John's live tuning (2026-07-27): another ×1.5 on the glyph. Baked in as a
+  // real size rather than his devtools `scale(1.5)` — a scaled fixed element needs a
+  // compensating translate to stay centred, which is the `translate(-25%)` that appeared
+  // beside it. Native size + translateX(-50%) centres exactly and nothing has to agree.
+  --hero-cue-size: clamp(
+    2.12rem,
+    5.47vw,
+    3.34rem
+  ); // −10%, then −10% again (John, 2026-07-27)
+
+  // Hangs off the BOTTOM OF THE CENTRE BLOCK, not the bottom of the window. `top: 100%`
+  // on an absolutely positioned child means it sits directly under that block at whatever
+  // height it turns out to be — one line or three — and because it is out of flow it adds
+  // nothing to the block's height, so the settle's translateY still measures the centre
+  // alone.
+  position: absolute;
+  z-index: 52;
+  left: 50%;
+  top: 100%;
+  margin-top: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px; // invisible hit area (his 5rem × 1.5); far past the 44px touch minimum
+  height: 120px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tlr-hero-text);
+  cursor: pointer;
+  opacity: clamp(0, calc(1 - var(--hero-p) * 3), 1);
+  filter: drop-shadow(
+    0 1px 6px rgba(0, 0, 0, 0.55)
+  ); // legibility over any photo
+  // The hero base is pointer-events:none so its faded full-screen image cannot eat clicks
+  // meant for the content, and pointer-events INHERITS — so anything meant to be clickable
+  // has to opt back in. The cue never did, which made it a button that could not be
+  // pressed: every click passed through to the content behind it. Third time this has bitten
+  // (the nav toggle, then the nav panel's links, now this).
+  pointer-events: auto;
+}
+// ...and back off the moment it starts fading. It is invisible from p≈0.33, and an
+// invisible 120px box that still swallows clicks — sitting over content, since the page has
+// scrolled by then — is the exact failure the hero base is set to none to prevent.
+.tlr-hero[data-hero-cue-spent] .tlr-hero__scrollcue {
+  pointer-events: none;
+}
+.tlr-hero__scrollcue:focus-visible {
+  outline: 2px solid var(--tlr-hero-text);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+// The inner span carries the compass hunt so the Pointer's OWN down-facing transform is
+// never clobbered (wrap, don't rotate the Pointer directly — ADR-0019).
+.tlr-hero__compass {
+  display: inline-flex;
+  width: var(--hero-cue-size);
+  height: var(--hero-cue-size);
+  // ONE SHORT DROP, THEN STILL (John, 2026-12-02, approving Jony's X7 from the Ember & Rye
+  // sign-off walk). The compass hunt (a full turn and a needle settling, three times; John,
+  // 2026-07-27) read as a spinner on a page that had already loaded. The cue now dips 12px and
+  // comes back once, 400ms after the hero paints, and rests pointing Down. Reduced motion: none.
+  animation: tlr-hero-cue-drop 900ms 400ms 1 both cubic-bezier(0.3, 0, 0.2, 1);
+}
+.tlr-hero__compass svg {
+  width: 100%;
+  height: 100%;
+}
+// The drop: down 12px (inside John's 8 to 16px), back to rest. A translate, not a rotate, so the
+// Pointer's own down-facing transform on the svg is untouched (ADR-0019).
+@keyframes tlr-hero-cue-drop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(12px);
+  }
+}
+// Reduced-motion: no drop — the cue simply rests facing Down (still clickable).
+@media (prefers-reduced-motion: reduce) {
+  .tlr-hero__compass {
+    animation: none;
+  }
+}
+
+// ---- Static arrival (prefers-reduced-motion) --------------------------------
+// No fixed positioning, no transform: a full-bleed banner in normal flow, identity +
+// centre within it, content below. Each layout places its OWN centre block in static
+// mode (see image-hero.scss / text-hero.scss).
+//
+// BAND + NAV DROP OUT, and the reason is not "no settle to fade into" — that was true
+// only while the nav faded in, which it no longer does. The list is `position: fixed`,
+// so with no band behind it it would float over page content in hero-white with a
+// shadow and nothing to sit on.
+//
+// Navigation is NOT lost here: app.scss hands the region back to the ordinary sticky
+// site header under the same `prefers-reduced-motion` query. Before that, a reader who
+// asked for less motion got no nav at all on a hero page — this block hid the hero's,
+// and `[data-hero-mode]` hid the site header's.
+// Keyed on the preference AND the attribute — `tlr-hero-static-arrival` (styles/mixins/
+// _hero.scss) says why: the attribute alone arrives after first paint (BACKLOG-0165).
+@include tlr-hero-static-arrival {
+  .tlr-hero__spacer,
+  .tlr-hero__band,
+  .tlr-primary-nav .tlr-menu-list {
+    display: none;
+  }
+  // The cue has no settle to fade against in static mode — hold it fully visible.
+  .tlr-hero__scrollcue {
+    opacity: 1;
+  }
+  .tlr-hero__image {
+    position: relative;
+    height: 80dvh;
+    opacity: 1;
+  }
+  .tlr-hero__identity {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translateX(-50%) scale(1.35);
+  }
+}
+
+// ---- Mobile (< 600px) --------------------------------------------------------
+// The cue hangs off the centre block itself, so it can never crowd it and needs no
+// per-breakpoint nudge — only a slightly tighter gap on a small screen.
+@include tlr-compose-phone {
+  .tlr-hero__scrollcue {
+    // 16px → 15px, and the glyph itself −8% (John, 2026-08-18, from a real iPhone with
+    // Safari's own browser chrome eating into the viewport): the arrow was getting pushed
+    // off the bottom of the screen on longer headlines, so it takes its share of the same
+    // across-the-board mobile shrink as the identity, the title and the whitespace above it
+    // — the arrow is part of "everything" fitting gracefully, not just what crowds it.
+    --hero-cue-size: clamp(1.95rem, 5.03vw, 3.07rem);
+    margin-top: 15px;
+  }
+}

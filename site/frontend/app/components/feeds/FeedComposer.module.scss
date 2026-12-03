@@ -1,0 +1,191 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.composer {
+  margin-top: $tlr-space-2;
+}
+
+// Disclosure — utility voice, low chrome (it's a toggle, not a heading).
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  padding: $tlr-space-1 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+}
+.disclosure:hover {
+  color: $tlr-color-heading;
+}
+
+// The composer sits INSIDE a feed row (FEEDS-02 table); the row group owns the outer
+// border. So the panel is just the expanded editor area: a top divider from the row + a
+// recessed ground (PQ-11) so it reads as a sub-surface under its row.
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+  padding: $tlr-space-3;
+  border-top: 1px solid $tlr-color-border;
+  background: $tlr-color-surface;
+}
+
+.discovery {
+  position: relative; // anchor for the out-of-flow status
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-3;
+  min-height: 2rem; // reserve the row height so the status appearing never adds height
+}
+// Status is absolutely positioned (PQ-12): "Reading…", "N items found", and errors all
+// occupy the SAME out-of-flow slot, so updates (incl. a re-read) never reflow the page.
+.statusMsg {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: $tlr-wb-font-util;
+  font-size: $tlr-font-size-sm;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.statusMsg[data-tone="ok"] {
+  color: $tlr-color-text-subtle;
+}
+.statusMsg[data-tone="error"] {
+  color: $tlr-color-status-error;
+}
+
+// Field chips — the feed's templatable tokens. Populated ones project; the ones this
+// feed doesn't provide recede (depth-through-contrast, PQ-11) but stay listed (honest).
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip,
+.chipEmpty {
+  font-family: $tlr-wb-font;
+  font-size: 0.75rem;
+  padding: 2px $tlr-space-2;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+}
+.chip {
+  background: $tlr-color-bg;
+  color: $tlr-color-heading;
+}
+.chipEmpty {
+  background: transparent;
+  color: $tlr-color-text-muted;
+  opacity: 0.6;
+  cursor: default;
+}
+
+// Compose grid: HTML, CSS, preview. Stacks on narrow; three columns when there's room.
+//
+// Local on purpose, and NOT $tlr-breakpoint-desktop (1024px). The shared breakpoint asks
+// whether there is room to set things side by side — two things. This grid needs room for
+// THREE, and two of them hold code: at 1024px each column is ~341px, which wraps ordinary
+// CSS declarations mid-rule and makes the pane worse than the stacked layout it replaced.
+// 1100px is where three columns stop being a downgrade.
+//
+// Recorded rather than folded, because folding it onto a token would change what it does
+// (out of scope) and promoting it to a shared token would be the fourth breakpoint that
+// ADR-0080 §2's guard exists to refuse — this is a question only this composition asks.
+// (BACKLOG-0054 — Cesar's condition on accepting ADR-0080 §2.)
+$editors-three-col-min: 1100px;
+
+.editors {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $tlr-space-3;
+
+  @media (min-width: $editors-three-col-min) {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+.editorCol {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  min-width: 0;
+}
+.editorHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.editorLabel {
+  // Canon caption label (mixin) — standalone caption, so the default 0.08em tracking.
+  @include tlr-caption-label;
+}
+// The three boxes are as tall as the panel allows (John, 2026-08-10: "full height not
+// arbitrary short"). 240px was sized for the old in-table row, where the composer had to
+// leave the grid visible around it; in a full-height SidePanel that number is just a short
+// window onto a long file, and you edit a stylesheet through a letterbox.
+//
+// Measured from the VIEWPORT rather than the parent: the SidePanel body is `flex: 1` with
+// `overflow-y: auto`, so a percentage height inside it resolves against a scroll container
+// with no definite height of its own — the classic `height: 100%` no-op. The subtrahend is
+// the chrome above and below (panel header, the discovery row, chips, the section headings
+// and the body's bottom inset).
+//
+// Clamped at both ends: never shorter than the old fixed box on a laptop, never so tall on
+// a large display that the section headings scroll out of reach while you type.
+$editor-box-height: clamp(240px, calc(100vh - 340px), 900px);
+// BACKLOG-0437 (John, 2026-10-17): "make it 40% of current height when empty, and enable box to
+// grow vertically as user types up until the current height, then code scrolls within." The
+// full-height box above is now the CAP; FeedComposer sets --tlr-code-grow from the taller open
+// editor's content (code-height.ts: 168px empty, five lines at least). The preview keeps the
+// full box: what it shows is the RENDERED item, whose height the length of its code does not
+// predict (five lines of HTML can be a 400px card), so shrinking it with the code would crop it.
+$editor-grow-height: min(var(--tlr-code-grow, 168px), #{$editor-box-height});
+
+.editorHost {
+  height: $editor-grow-height;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  overflow: hidden;
+}
+.preview {
+  height: $editor-box-height;
+  width: 100%;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+}
+.previewEmpty {
+  // Matches the live preview exactly, so the column does not resize the moment a sample
+  // arrives — the empty state holds the place the real thing will take.
+  height: $editor-box-height;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px dashed $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  gap: $tlr-space-4;
+}

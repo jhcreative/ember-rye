@@ -1,0 +1,78 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *; // BACKLOG-0056: the breakpoint mixins
+
+// The consent bar (CONSENT-01). Docked to the BOTTOM — PQ-9 reserves the top of the
+// viewport for content, and a consent bar is chrome by definition.
+//
+// Container geometry in px (PQ-16); type in rem.
+.bar {
+  // Server-rendered `hidden` until `consent-enhance` has a question to put (ADR-0093). A
+  // `display: flex` on the class outranks the UA's `[hidden] { display: none }`, so without
+  // this the bar painted its two buttons with no copy on every page — found on the first
+  // instance built against the bootstrap, not by a unit test (the DOM is not available there).
+  &[hidden] {
+    display: none;
+  }
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  // Explicit — same reasoning as the hero fix (BACKLOG-0099): `inset-inline: 0` sizes this
+  // implicitly from the fixed-position containing block, which can resolve wider than the
+  // true screen. `100dvw` is the real, dynamic viewport regardless.
+  inline-size: 100dvw;
+  z-index: 80; // above the cart drawer (70): a question about storage outranks the basket
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  border-block-start: 1px solid $tlr-color-brand-primary;
+  background: $tlr-color-surface-raised;
+  color: $tlr-color-text;
+}
+
+.copy {
+  flex: 1 1 320px;
+  margin: 0;
+  font-family: var(--tlr-font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+// EQUAL WEIGHT IS THE POINT, not a style choice. Both buttons are the same size, the same
+// border, the same type — there is no primary and no secondary here, because making the
+// agreeable answer prettier than the refusing one is exactly the pattern this component
+// exists to refuse. If a future pass "improves the CTA", it breaks AC-CONSENT-01.02.
+.button {
+  min-height: 44px; // pointer target floor (PQ-10)
+  padding: 0 20px;
+  border: 1px solid $tlr-color-brand-primary;
+  border-radius: 2px;
+  background: transparent;
+  color: $tlr-color-brand-primary;
+  font-family: var(--tlr-font-body);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.button:hover {
+  // Hover comes forward (PQ-11) — identically for both, so the pointer never nudges a
+  // visitor toward one answer.
+  background: $tlr-color-brand-primary;
+  color: $tlr-color-surface-raised;
+}
+
+@include tlr-compose-phone {
+  .actions {
+    flex: 1 1 100%;
+  }
+
+  .button {
+    flex: 1 1 auto; // two equal halves on a phone — still no favoured answer
+  }
+}

@@ -1,0 +1,10 @@
+Reference-instance seed images land here — and ONLY in a reference build.
+
+This directory is EMPTY in every generated client instance, and that is the
+default: `core.bootstrap.ensure_seed_media` no-ops when it holds no images, so a
+client site renders the typographic album covers ALBUM-03 ships. These photographs
+never go out in client work (John, 2026-07-26).
+
+The scaffold fills it only for `node scaffold/scaffold.js … --seed-media`, a JHC
+reference/demo build. The file itself exists so the directory survives git and so
+the Dockerfile's `COPY . .` always has something to copy.

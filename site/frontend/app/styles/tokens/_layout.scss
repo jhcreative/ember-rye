@@ -1,0 +1,131 @@
+@use "taste-generated" as taste;
+
+// Layout tokens — spacing scale, radii, and the responsive breakpoint(s) the
+// mixins build media queries from.
+// THE PER-SITE SPACING MULTIPLIER (ADR-0064 / BACKLOG-0003). 1 is Tailor's own rhythm.
+// A taste preset moves the WHOLE ladder together, so the relationships the design specifies
+// survive and only the density changes — the same posture ADR-0062 takes with the weight
+// ladder ("relationships, not numbers"). Configured through the token barrel; a site that
+// sets nothing compiles byte-for-byte what it compiles today.
+$tlr-space-scale: taste.$space-scale;
+
+// Spacing — 4-based scale (token number = rem × 4). Primitives expose a small
+// NAMED gap API (narrow/medium/wide via the `gaps` mixin); these numeric tokens
+// are the scale underneath. Kept deliberately small — simple composition.
+$tlr-space-1: 0.25rem * $tlr-space-scale;
+$tlr-space-2: 0.5rem * $tlr-space-scale;
+$tlr-space-3: 0.75rem * $tlr-space-scale;
+$tlr-space-4: 1rem * $tlr-space-scale;
+$tlr-space-5: 1.25rem * $tlr-space-scale;
+$tlr-space-6: 1.5rem * $tlr-space-scale;
+$tlr-space-8: 2rem * $tlr-space-scale;
+$tlr-space-12: 3rem * $tlr-space-scale;
+$tlr-space-16: 4rem * $tlr-space-scale;
+
+// THE AIR ABOVE THE PUBLIC FOOTER (John, 2026-08-03). The content column ran FLUSH into
+// the inverted footer band — measured at a 0px gap on every page, content bottom exactly
+// equal to footer top. The last line of a page met a saturated dark band with nothing
+// between them. A token rather than a number in one rule so the value is named and every
+// surface that needs to clear the footer reads it from one place.
+// px, not rem — chrome geometry (PQ-16).
+$tlr-footer-air: taste.$footer-air;
+
+$tlr-radius-sm: taste.$radius-sm;
+$tlr-radius-md: taste.$radius-md;
+// Interactive-control chrome (bubbles, popups, control tabs, the active-element outline)
+// uses the small 4px radius — the SAME as $tlr-radius-sm, NEVER the large 8px — and NEVER an
+// elevation drop-shadow; depth is carried by contrast + a hairline border (canon PQ-17, John
+// 2026-07-04). One radius across every control.
+$tlr-radius-control: 4px;
+
+// Control height — every single-line field (text inputs, search, the Select
+// trigger) is this tall, so they align in a row and clear the ~44px touch target
+// guidance for fingers, not just cursors (John, 2026-06-10). Single-line content
+// auto-centres vertically at a fixed height.
+$tlr-control-height: 40px;
+
+// Reading measure — the body line-length cap for text-only Sections and the compact
+// column. In PX since 2026-09-08 (John): it was `75ch`, and `ch` is the width of a "0" in
+// the DECLARING element's font, so the same token measured 720px on Ember & Rye (IBM Plex)
+// and 558px on johnhiemstra.com (Libertinus Serif) — the reader got a different column per
+// typeface and the editor previewed a third number. Container geometry is px (PQ-16); the
+// taste presets carry the value (house/compact 720px, editorial 660px).
+$tlr-measure: taste.$measure;
+
+// Pull-quote measure (John, 2026-07-27). A blockquote's BACKGROUND spans whatever column
+// it is placed in — up to $tlr-content-max when the side-by-side content choice widens it — but the
+// WORDS must not. At 2.25rem the display face a 1200px line is roughly 75 display characters
+// with no leading to help it, and the eye loses its place on the return sweep; the panel
+// read as a banner rather than as something to read. The fill stays wide, the words sit in
+// a column inside it. px, not ch: this is container geometry (PQ-16).
+$tlr-quote-measure: taste.$quote-measure;
+
+// Elevation — ONE level, overlays only (nav dropdown, modals). Content stays
+// flat (ADR-0012, amended by ADR-0014). Depth carries information, not decoration.
+$tlr-elevation-overlay: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+// Breakpoints, SYSTEM 1 — CHROME (mixins/_breakpoints.scss explains both systems and which a
+// surface uses). $tlr-breakpoint-mobile is kept as-is for the existing nav mixins.
+// $tlr-breakpoint-tablet is read by nothing (BACKLOG-0056 count, 2026-10-01) and is NOT the
+// composition tablet — that is $tlr-compose-tablet, below. Do not reach for it.
+$tlr-breakpoint-mobile: 640px;
+$tlr-breakpoint-tablet: 640px;
+$tlr-breakpoint-desktop: 1024px;
+
+// A THIRD question (John, 2026-08-10), and it is genuinely distinct from the other two.
+// 1024 asks "is there room to set things side by side?" — one axis. A card grid asks it
+// on TWO axes at once: room for three cards in a row, AND room for each of those cards to
+// be side-by-side internally. The answer to the second is no until about 1600px, because a
+// 250px-tall portrait beside a readable text column needs ~490px of card, and three of
+// those plus gaps do not fit inside the content cap at any viewport (1100px since 2026-09-10,
+// and 1280px before it — the conclusion holds at both).
+//
+// Named here rather than written at the call site for the reason recorded in
+// mixins/_breakpoints.scss: local media queries drift, and one already did by 40px.
+$tlr-breakpoint-wide: 1600px;
+
+// THE SECOND SYSTEM — COMPOSITION (BACKLOG-0056, named 2026-10-01; the values are as old as
+// the section float, §9). The three above ask the WINDOW about chrome. These two ask how a
+// page's CONTENT sets: a section float, a hero, a toast or a sheet, and the editor surfaces
+// that preview that composition at the same widths.
+//   phone   < 600   — a float goes full-width and centres; a hero swaps to its phone image
+//   tablet  600–900 — a float sits to the side but always at 400
+//   desktop > 900   — the author's chosen float width (400, or 600 opt-in)
+// Each token names the TOP of its tier, the way $tlr-breakpoint-mobile names the top of
+// mobile. Neither number is a near-miss of 640 or 1024: they answer a different question,
+// and unifying the two systems is a redesign, not a rename (0056, "What is NOT in scope").
+// The TS mirror is lib/breakpoints.ts; a test holds the two equal.
+$tlr-compose-phone: 600px;
+$tlr-compose-tablet: 900px;
+
+// The ESTABLISHED CONTENT COLUMN (John, 2026-06-25). The established measure for
+// authored content. It caps EXACTLY two things — never the site chrome:
+//   1. the PUBLIC page content column (.tlr-page-column — the rendered page body).
+//      The header + footer stay full-bleed; the column fills the viewport edge-to-edge
+//      below this width and centres at/above it, and fills the height between header
+//      and footer at minimum (short pages still pin the footer down).
+//   2. the EDITOR's content-editor area with the width drag-handle (DEFAULT_COLUMN in
+//      SectionEditor.tsx — the handle's rest/max). ONLY that area; the rest of the
+//      editor chrome (tabs, the Page-tab form) stays full-width.
+// 1100px since 2026-09-10 (John), down from 1280px. The full column is a COMPOSITION
+// width, not a reading width — it exists so a left/right block (an image Section, a
+// gallery, the ecom product fold) has room to sit side by side. 1280 was wider than that
+// job needs on a laptop, and the pairing that matters is this against $tlr-measure: a
+// 720px reading column inside an 1100px full column is a visible, deliberate step, where
+// 720-inside-1280 read as prose stranded in a field. Device px, like every other
+// container geometry in this file (PQ-16).
+$tlr-content-max: 1100px;
+
+// PAGE GUTTER (John, 2026-07-27) — the breathing room between the content column and the
+// viewport edge, at EVERY width below the cap, not only on a phone.
+//
+// The column is `width: 100%` up to $tlr-content-max, so it only gains side margins once
+// the viewport is wider than the cap. Below that it fills the window, and the only inset
+// was a phone-scoped 20px — so from 640px to the content cap the content ran flush to the browser
+// edge. At 960px that is a full-width line of type with nothing holding it in.
+//
+// Fluid rather than stepped so it grows with the window instead of jumping at a
+// breakpoint; the 20px floor reproduces the phone gutter it replaces exactly. vw, unlike
+// rem, does not drift with the root font-size — it is exact, which is what PQ-16 asks of
+// container geometry.
+$tlr-page-gutter: clamp(20px, 4vw, 48px);

@@ -1,0 +1,127 @@
+@use "../styles/tokens" as *;
+@use "../styles/mixins" as *;
+
+// Media-tab panel furniture — the sticky pane headers, their "+action" links, the pane body
+// inset and the empty state. Shared by the image library and GalleriesEditor.
+//
+// The PLANE itself (the split, the stitched band, the seam and its rotated label) moved to
+// primitives/seam-band.scss on 2026-08-08, when Export took the same motif on the Site tab.
+// This file is what stayed behind: furniture that belongs to the Images tab, not to the
+// split. Class prefix unchanged — see the note in seam-band.scss.
+
+// Sticky panel header (John, 2026-07-09): pins each pane's title to the top of its scroll
+// so the user always sees which panel is which; content scrolls UNDER it. It follows the
+// ESTABLISHED header pattern — a display-face section heading with a small utility-blue "+action"
+// beside it (like the Page tab's Fitting/Pattern) — NOT a standalone control.
+.tlr-media-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  // Wraps when the row can't hold the title, the filter and the search (BACKLOG-0303: at 390px
+  // the search field, at its intrinsic 192px, ran 78px past the edge). The search is the item
+  // that gives: it flexes from ~10rem and fills what's left of its line.
+  flex-wrap: wrap;
+  align-items: center; // heading, the All|On-this-page toggle, and +Image on one line
+  gap: $tlr-space-4;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg}); // masks the content scrolling under
+  padding: 10px 20px;
+  // a soft bottom shadow so scrolling content reads as passing UNDER the header (PQ-11)
+  box-shadow: 0 5px 6px -5px rgba(0, 0, 0, 0.18);
+}
+// The display-face section heading — inherits the editor's h3; drop its own margin so the
+// sticky flex header owns the rhythm.
+.tlr-media-panel-title {
+  margin: 0;
+}
+// The small "+Image" / "+Gallery" action beside the heading — utility Roboto, link-blue.
+.tlr-media-panel-add {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  @include tlr-util-link; // canon util link — 15px / RC 400 / link blue (PQ-22)
+  @include tlr-hit-target; // ADR-0065 — 18px tall at rest; "+Images" / "Add to page" / empty-state CTA
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+    border-radius: $tlr-radius-control;
+  }
+}
+.tlr-media-panel-body {
+  padding: 0 20px;
+}
+
+// Empty state — a quiet message + a blue utility-TEXT action (reuses .tlr-media-panel-add,
+// NOT a solid button: the CTA reads as the common control voice, John 2026-07-09).
+.tlr-media-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-3;
+  padding-block: $tlr-space-6;
+
+  p {
+    margin: 0;
+    font-family: $tlr-wb-font;
+    font-weight: $tlr-wb-weight; // Plex regular (no 300 cut; the muted colour keeps it quiet)
+    color: $tlr-color-text-muted;
+  }
+}
+
+// BACKLOG-0251 — the library alt field under each image card: the input takes the card's width,
+// Save sits after it on the same line, in the card foot's rhythm (Jony: no second chrome row).
+.tlr-media-alt {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+
+  > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// BACKLOG-0342 — caption & credit under the alt, folded until used: the summary is a quiet hint
+// line, the three fields stack at the card's width, Save after them (a one-action form, PQ-28).
+.tlr-media-credit {
+  margin-top: 4px;
+  > summary {
+    cursor: pointer;
+  }
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  &[open] > button {
+    align-self: flex-start;
+  }
+}
+// BACKLOG-0511 — a named image's URL for site CSS, under its hint: data to copy, so it wraps
+// anywhere rather than pushing the card wider than its column (320px).
+.tlr-media-alias-url {
+  display: block;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+// The library search flexes instead of holding its intrinsic width (BACKLOG-0303).
+.tlr-media-panel-header > :has(> input[type="search"]) {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.tlr-media-panel-header input[type="search"] {
+  width: 100%;
+  max-width: none;
+}

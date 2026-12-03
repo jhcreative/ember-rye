@@ -1,0 +1,25 @@
+{
+  "blog": {
+    "no-untyped-def": 1
+  },
+  "ecom": {
+    "attr-defined": 3,
+    "call-overload": 3,
+    "union-attr": 14,
+    "var-annotated": 1
+  },
+  "email": {
+    "arg-type": 4,
+    "attr-defined": 1,
+    "call-arg": 1,
+    "no-any-return": 12,
+    "no-untyped-call": 1,
+    "no-untyped-def": 2,
+    "type-arg": 10
+  },
+  "providers": {
+    "import-not-found": 1,
+    "no-any-return": 1,
+    "type-arg": 2
+  }
+}

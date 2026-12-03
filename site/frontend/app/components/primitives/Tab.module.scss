@@ -1,0 +1,89 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// Physical-tab skin. The bar carries the baseline border; each tab sits ON it and
+// the active tab "cuts" through (its bottom edge matches the surface, so it reads
+// as one continuous plane with the content panel below). UI chrome → condensed
+// face, like the rest of the admin nav.
+.bar {
+  border-bottom: 1px solid $tlr-color-border;
+  // Full-bleed within a horizontally-padded ancestor (ADR-0106 §2): the baseline border spans
+  // EDGE-TO-EDGE while the tab labels stay aligned with the content. Outside such a context
+  // the bleed is unset → 0 → an ordinary inline bar (e.g. /ops/design).
+  @include tlr-wb-bleed;
+}
+
+.tab {
+  // Pull each tab down by the bar's border width so its bottom edge meets the
+  // baseline; the active tab then overlaps it to look connected to the panel.
+  position: relative; // anchors the active tab's erase band (see .active::after)
+  margin-bottom: -1px;
+  padding: 0.4rem $tlr-space-4; // trimmed vertical height to the touch-friendly limit (John, 2026-06-30)
+  // Tabs are navigation chrome → utility voice (Voice 1, Roboto Condensed). The resting
+  // tab is RC medium; the active tab steps up to RC bold AND keeps the white card, so it
+  // projects (PQ-11). (Corrects the prior display-face leak.)
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util;
+  font-size: 0.875rem; // 14px — smaller than body (John, 2026-06-30)
+  letter-spacing: 0.02em;
+  color: $tlr-color-heading;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-top-left-radius: $tlr-radius-sm;
+  border-top-right-radius: $tlr-radius-sm;
+  white-space: nowrap;
+  opacity: 0.8; // inactive — dimmed; hover + active come to full strength
+  // Glide between states on the brand base token — no snap (John, 2026-07-03). background +
+  // colour + border + opacity carry the motion; the weight rides along.
+  transition:
+    background $tlr-motion-base $tlr-motion-ease,
+    color $tlr-motion-base $tlr-motion-ease,
+    border-color $tlr-motion-base $tlr-motion-ease,
+    opacity $tlr-motion-base $tlr-motion-ease,
+    font-weight $tlr-motion-base $tlr-motion-ease;
+}
+
+.tab:hover:not(.active) {
+  opacity: 1;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+  outline-offset: -2px;
+}
+
+// Active = the raised, connected tab. Sides + top bordered; the bottom edge is
+// painted in the surface colour so it erases the baseline beneath it.
+.active {
+  // The active tab is a white "card" that stands out from the surface and
+  // connects to the content panel below. The colour is a CSS var so a context can
+  // re-theme it (the Editor sets it to its dedicated card token) without the
+  // primitive knowing — default is the generic page background.
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  color: $tlr-color-heading;
+  font-weight: $tlr-font-weight-util-strong; // RC bold — active projects (PQ-11)
+  border-color: $tlr-color-border;
+  opacity: 1;
+
+  // Erase the baseline with a band anchored to the tab's own bottom edge rather than a 1px
+  // border. Same defence as ImagePicker's active tab (BACKLOG-0034): at fractional device-
+  // pixel scales — 90% zoom at DPR 2 gives 1.8 device px per CSS px — two independently
+  // laid-out 1px boxes round to different device rows and the baseline survives underneath.
+  //
+  // This bar has NOT been reported as defective, and the reason is a weaker guarantee than it
+  // looks: .bar owns the baseline and is the tab's own ancestor, so the two edges are more
+  // likely to round together — not guaranteed to. Hardened in the same change so the two tab
+  // bars cannot drift apart, which is the relationship BACKLOG-0034 asks for by name.
+  border-bottom-color: transparent;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 3px;
+    background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  }
+  pointer-events: none; // the active tab is the CURRENT page — no hover/click on it (John, 2026-07-03)
+}

@@ -1,0 +1,153 @@
+// Responsive breakpoint mixins — ONE doctrine for the TWO breakpoint systems this product runs
+// (BACKLOG-0056, 2026-10-01). Both are real, both are deliberate, and they answer different
+// questions. Neither is drift away from the other.
+//
+// ── SYSTEM 1: CHROME — the window's questions ($tlr-breakpoint-*) ───────────────────────────
+// For the NAV, the EDITOR CHROME and CARD GRIDS: things whose shape depends on how much window
+// there is.
+//   • 640px — is this a TOUCH-sized screen? (type steps, tighter gaps, one-line clamps)
+//   • 1024px — is there ROOM TO SET THINGS SIDE BY SIDE? (the nav's list-vs-toggle, the
+//     card grid's tiles-vs-rows)
+//   • 1600px — is there room to do that TWICE OVER, nested? (a row of cards, each of which
+//     is itself left/right — see $tlr-breakpoint-wide)
+//   Mixins: tlr-mobile · tlr-desktop · tlr-below-desktop · tlr-wide · tlr-desktop-below-wide.
+//   "Desktop and up" has no mixin (tlr-desktop already means > 640): write
+//   `@media (min-width: $tlr-breakpoint-desktop)`.
+//
+// ── SYSTEM 2: COMPOSITION — how a page's content sets ($tlr-compose-*) ───────────────────────
+// For PUBLIC PAGE COMPOSITION — the section float, the heroes, the toast/consent/side-panel
+// sheets that dock to the bottom on a phone — and the editor surfaces that preview that
+// composition or sit beside it (the workbench's row-vs-stack, the blog score panel).
+//   phone < 600 · tablet 600–900 · desktop > 900
+//   Mixins: tlr-compose-phone · tlr-compose-tablet-up · tlr-compose-tablet ·
+//   tlr-compose-below-desktop · tlr-compose-desktop.
+//
+// WHICH ONE A NEW SURFACE USES. Ask what the rule changes. If it changes CHROME — navigation,
+// a toolbar, a grid of tiles, anything that would look the same with different content in it —
+// System 1. If it changes how AUTHORED CONTENT sits on the page — a float, a hero, a sheet over
+// the reading column — System 2, so it moves on the same widths as the content around it. If
+// it is only a question about the component's own room, neither: use an intrinsic grid
+// (`auto-fill` + `minmax`) or a container query, and do not ask the window at all.
+//
+// THE RULE: NO LITERAL BREAKPOINT. A width is never written as a number inside a `@media` or
+// `@container` condition outside this file and tokens/_layout.scss. A condition reads a mixin
+// above, or a token (with a boundary offset of 1px or 0.02px — boundary semantics, not a new
+// number). A threshold only one composition asks is a LOCAL variable, declared with its reason
+// beside the rule, and registered in the guard (FeedComposer's three-column 1100px, the
+// footer's 720px container query, the cart's 699px paying sheet). TypeScript reads the same
+// numbers from lib/breakpoints.ts. `lib/breakpoint-literals.test.ts` enforces all of it, in
+// `npm test`: a literal fails, an unregistered local fails, a TS media string with a number in
+// it fails, and the TS mirror disagreeing with these tokens fails.
+//
+// KNOWN BOUNDARY VARIANTS, preserved exactly when the systems were named (a fix is a visual
+// change at one exact pixel width, so it is a design call, not this pass's):
+//   • the hero family (hero-shell, text-banner, section-editor's hero rail) treats 600 itself
+//     as phone — `(max-width: $tlr-compose-phone)` — and page-view's hero preload agrees
+//     (601 / 600), where the rest of System 2 makes 600 tablet;
+//   • the workbench item fold and the text hero stack at `$tlr-compose-tablet - 1px` (899),
+//     where the workbench row stacks at 900;
+//   • System 1 writes "below desktop" two ways — `- 1px` (the mixin) and `- 0.02px` (blog,
+//     workbench, section-editor), which differ only at fractional widths.
+//
+// The third chrome breakpoint was added for the Providers card (John, 2026-08-10, ADR-0080 §2).
+// Resist a fourth in either system: if a composition wants its own number, the honest fix is
+// usually that it should respond to ITS OWN width rather than asking the window a question only
+// it cares about.
+//
+// The nav used to switch at 640 and no longer does (John, 2026-07-27): a header row holding
+// a wordmark, a docked page title and five pillars ran out of room long before a phone.
+//
+//   @use "../styles/mixins" as *;
+//   .nav { @include tlr-mobile { flex-direction: column; } }
+//   .float { @include tlr-compose-phone { float: none; } }
+@use "../tokens/layout" as *;
+
+// Mobile-and-down (the touch/outline regime).
+@mixin tlr-mobile {
+  @media (max-width: $tlr-breakpoint-mobile) {
+    @content;
+  }
+}
+
+// Desktop-and-up (the hover/dropdown regime).
+@mixin tlr-desktop {
+  @media (min-width: ($tlr-breakpoint-mobile + 1px)) {
+    @content;
+  }
+}
+
+// Below the DESKTOP breakpoint — phone AND tablet together.
+//
+// The pair above splits at 640px because that is where the NAV changes regime
+// (hover/dropdown vs touch/outline). Plenty of compositions have a different question:
+// "is there room to set things side by side?" — and the answer to that is no well past
+// 640px. A tablet handed the desktop layout gets it purely by not being a phone.
+//
+// Derived from $tlr-breakpoint-desktop rather than hand-rolled at a call site: the card
+// grid's own media query disagreed with the shared one by 40px once already, and the fix
+// was to stop writing them locally (John, 2026-07-27).
+@mixin tlr-below-desktop {
+  @media (max-width: ($tlr-breakpoint-desktop - 1px)) {
+    @content;
+  }
+}
+
+// WIDE-and-up — enough room for a row of cards that are each internally left/right.
+//
+// Distinct from tlr-desktop in kind, not just in number: everything below this width is a
+// composition that fits inside the shared content column, and everything at/above it is one
+// that had to ask for a wider column to exist at all (ModuleEntry.pageWidth). If a rule in
+// here does not come with a page width, it is probably the wrong mixin.
+@mixin tlr-wide {
+  @media (min-width: $tlr-breakpoint-wide) {
+    @content;
+  }
+}
+
+// Between the desktop and wide breakpoints — the regime where there IS room for a row of
+// cards but NOT for each card to be side-by-side inside itself. The provider grid goes
+// vertical here and returns to left/right above it, so this is a real composition, not a
+// leftover band.
+@mixin tlr-desktop-below-wide {
+  @media (min-width: $tlr-breakpoint-desktop) and (max-width: ($tlr-breakpoint-wide - 1px)) {
+    @content;
+  }
+}
+
+// ── System 2: COMPOSITION ────────────────────────────────────────────────────────────────────
+
+// Phone — below 600 (599 and down). The canonical phone tier: a float stacks full-width and
+// centres, a sheet docks to the bottom.
+@mixin tlr-compose-phone {
+  @media (max-width: ($tlr-compose-phone - 1px)) {
+    @content;
+  }
+}
+
+// Tablet and up — 600 and wider. The inverse of tlr-compose-phone.
+@mixin tlr-compose-tablet-up {
+  @media (min-width: $tlr-compose-phone) {
+    @content;
+  }
+}
+
+// Tablet only — 600 to 900 inclusive. A float sits to the side but always at 400.
+@mixin tlr-compose-tablet {
+  @media (min-width: $tlr-compose-phone) and (max-width: $tlr-compose-tablet) {
+    @content;
+  }
+}
+
+// Phone AND tablet — 900 and down. Where a side-by-side composition (the workbench row) stacks.
+@mixin tlr-compose-below-desktop {
+  @media (max-width: $tlr-compose-tablet) {
+    @content;
+  }
+}
+
+// Desktop — above 900 (901 and up). The author's chosen float width applies.
+@mixin tlr-compose-desktop {
+  @media (min-width: ($tlr-compose-tablet + 1px)) {
+    @content;
+  }
+}

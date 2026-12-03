@@ -1,0 +1,56 @@
+// The plain-text blocks' editors (v1.1.0): the code sample (BACKLOG-0417), the small print (0414).
+//
+// The preview wears the PUBLISHED classes (.tlr-code-sample*, app/styles/_code-sample.scss) so
+// what the author sees is what publishes (PQ-23); here only its on-page margin is dropped and
+// the empty state speaks the Workbench's lightest voice (PQ-20).
+@use "../../styles/tokens" as *;
+
+.tlr-code-sample-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.tlr-code-sample-preview {
+  margin-block: 0;
+}
+.tlr-code-sample-placeholder {
+  margin: 0;
+  padding: $tlr-space-3 $tlr-space-4;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+  background: $tlr-color-surface;
+  border: 1px dashed $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+}
+// Language beside caption, equal width (the blockquote editor's attribution row); a column on
+// a phone.
+.tlr-code-sample-editor-labels {
+  display: flex;
+  gap: $tlr-space-4;
+
+  > * {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: $tlr-compose-phone) {
+  .tlr-code-sample-editor-labels {
+    flex-direction: column;
+  }
+}
+
+// ── The small print (BACKLOG-0414) ───────────────────────────────────────────────────────────
+// The prose surface inside wears the published step and muted colour, so the fine print reads
+// as fine print while it is written (PQ-23). Only size and colour: the face stays the
+// Workbench's own, which is the prose surface's rule everywhere else.
+.tlr-smallprint-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+.tlr-smallprint-editor-body [contenteditable] {
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}

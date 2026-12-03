@@ -1,0 +1,31 @@
+@use "../../../styles/tokens" as *;
+@use "../../../styles/mixins" as *;
+
+// The Statements list (BACKLOG-0265 S5, Jony §1.7). The desktop table is the Table primitive's own
+// skin and the rest reuses the Traffic tab's classes (traffic.module.scss: eyebrow, rows, peak,
+// linkButton), so this sheet only swaps the table for the phone composition. C-16's 4 KB of route
+// CSS is shared by the tab, this list and the statement's print sheet.
+
+.narrow {
+  display: none;
+}
+.rowLink {
+  display: block;
+  min-height: 44px; // §8.4 touch floor: the whole row is the target
+  padding-block: $tlr-space-2 $tlr-space-1;
+  color: $tlr-color-neutral-ink;
+  text-decoration: none;
+}
+@include tlr-mobile {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: block;
+    // CSV · PDF sit on a line between two whole-row links: a 44px floor there would reach into
+    // both rows (a mis-tap), so they keep the 24px one.
+    a::after {
+      min-height: 24px;
+    }
+  }
+}

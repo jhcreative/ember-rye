@@ -1,0 +1,3589 @@
+// Workbench + auth-chrome styles for the React variant (BACKLOG-0113, 2026-09-04).
+//
+// WHY THIS FILE EXISTS. `app.scss` is imported bare from `root.tsx`, so it loads on
+// EVERY route. It had grown to 7,611 lines carrying the whole editor — the page
+// editor, the admin tables, the galleries/feeds/site tabs, the alterations ledger,
+// the login chrome — and every brochure visitor downloaded all of it, render-blocking.
+// Lighthouse measured 11.1 KiB of 12.8 KiB delivered public CSS unused: 87%.
+//
+// This is the same defect `vite.config.ts` already fixed one layer down on 2026-08-11,
+// in its own words: "74 KB that should never have been on a public page at all." That
+// moved Monaco's stylesheet. This moves the sheet holding the workbench chrome itself.
+//
+// WHAT IS AND IS NOT HERE. Workbench-only rules, and nothing else. Rules shared with
+// the public renderers stay in `app.scss` on purpose: the editor imports the SAME block
+// renderers (`render-page.server.ts`, `feed-reviews.ts`, `gallery-render.ts`,
+// `cta-frame.ts`, …) for its live preview, so it needs those rules too — and `app.scss`
+// is loaded here anyway. Duplicating them would cost bytes on both sides and create two
+// copies to keep in step (PQ-4).
+//
+// THE TRAP, recorded so a future split does not walk into it. The section header at
+// old-line 2142 read "--- Editor (admin) ---" and was never closed when public sections
+// were appended beneath it: 853 contiguous lines inside that block (the whole feed
+// system, the CTA frame and panel, the slider, the reviews rail) are PUBLIC rendering.
+// `tlr-slider` alone appears 24x in real public HTML. The split was done selector by
+// selector against rendered markup and the module graph, never by line range.
+//
+// ORDER IS LOAD-BEARING AND PRESERVED. Exactly 7 classes carry rules on both sides
+// (.tlr-admin, .tlr-lockup, .tlr-lockup__name, .tlr-lockup__sub, .tlr-site-header,
+// .tlr-site-name, .tlr-toc-editor-preview) and in every case the workbench rule already
+// sat later in the original file than the public rule it overrides. So this sheet must
+// load AFTER `app.scss` — which it does, since `root.tsx` imports that one — and the
+// relative order WITHIN this file is the original file's order, unchanged. Several
+// rules depend on source order explicitly rather than on specificity.
+//
+// NO `@use "./styles/fonts"` HERE, deliberately: `app.scss` already emits the
+// @font-face set and is always loaded. Pulling it in again would duplicate every
+// @font-face rule in the workbench bundle for no benefit.
+//
+// `workbench-fonts` IS used here, and ONLY here (ADR-0106): the Workbench's own face, IBM
+// Plex Sans, declared in the one stylesheet a public page never loads — so no public route
+// can declare, preload or download it.
+@use "sass:meta";
+@use "./styles/tokens" as *;
+@use "./styles/mixins" as *;
+@use "./styles/workbench-fonts";
+
+// ══ ADR-0106 — THE WORKBENCH SPEAKS ONE FAMILY ═════════════════════════════════
+// The two Workbench voices, as runtime properties every Workbench rule reads through
+// `$tlr-wb-font` / `$tlr-wb-font-util` (styles/tokens/_workbench.scss). meta.inspect keeps
+// the family quotes (see app.scss's --tlr-font-* block for why that matters).
+:root {
+  --tlr-wb-font: #{meta.inspect($tlr-wb-font-stack)};
+  --tlr-wb-font-util: #{meta.inspect($tlr-wb-font-util-stack)};
+  // The one gap under a tab bar (ADR-0105 canon, 2026-09-30; tokens/_workbench.scss).
+  --tlr-wb-tab-gap: #{$tlr-wb-tab-gap};
+}
+
+// THE BINDING. A shared primitive — a Button, an input, a Select — renders on public pages AND
+// in the Workbench, and reads its voice at runtime (`var(--tlr-font-ui)`, `var(--tlr-font-
+// chrome)`, …) so the public site keeps its brand. Inside the Workbench every one of those
+// voices is bound here to the Workbench's own: nothing under body[data-editor] can resolve to
+// the site's display or body face, whatever stylesheet it came from. The ONE exception is the
+// live preview of the public page ($tlr-wb-preview-surfaces), where app.scss restores the
+// brand on purpose.
+//
+// This is the colour rule one paragraph down, applied to type: the editor chrome is
+// brand-NEUTRAL, identical for every client, so an admin's workspace never repaints as the
+// client's site (John, 2026-06-27 for colour; 2026-09-29 for the face).
+body[data-editor] {
+  --tlr-font-display: var(--tlr-wb-font);
+  --tlr-font-body: var(--tlr-wb-font);
+  --tlr-font-ui: var(--tlr-wb-font);
+  --tlr-font-heading: var(--tlr-wb-font);
+  --tlr-font-chrome: var(--tlr-wb-font);
+  --tlr-font-util: var(--tlr-wb-font-util);
+  font-weight: $tlr-wb-weight;
+}
+// An address or slug shown in <code> (the Pages list's slug column, a document's URL) is
+// content like any other, not source code: Plex, at the size of the text around it. The UA's
+// monospace — and its quirk of shrinking to 13px — was the one face the Workbench still
+// borrowed from the browser.
+body[data-editor] :is(code, kbd, samp) {
+  font-family: $tlr-wb-font;
+  font-size: inherit;
+}
+// A placeholder is a hint inside a field, not one of the five Roboto roles: Plex, regular,
+// muted — the colour, not a second face, is what keeps it from reading as a typed value.
+body[data-editor] input::placeholder,
+body[data-editor] textarea::placeholder {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+}
+// ═════════════════════════════════════════════════════════════════════════════
+.tlr-admin .tlr-page-title-display {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  line-height: $tlr-line-height-heading;
+  color: var(--tlr-color-heading, #000);
+  font-size: calc(#{$tlr-font-size-h1} * 0.7);
+  text-align: center;
+  margin: 0 0 $tlr-space-6;
+}
+// The editor carries its own chrome and its own scroll containers; it does not inherit the
+// public band's offset. Scoped by :has() because the flag lives on <body> while the property
+// must sit on the scrolling element. (One :has(), not nested — a nested one silently
+// invalidates the whole selector.)
+html:has(body[data-editor]) {
+  scroll-padding-top: 0;
+}
+
+// Editor-mode header chrome (option A): the public nav is replaced by a section
+// label + Sign out; the left Pointer before the logo is the "back to view mode"
+// cue (the whole logo link returns to /). The header's own space-between is the
+// legitimate two-opposed-groups override of the flow-start default.
+// Editor chrome (option A): tint the document with the editor surface token and
+// expose the white-card token to the Tab primitive (--tlr-tab-active-bg), so the
+// active tab + its content panel are the one white surface on the gray. Tokens
+// live in styles/tokens/_colors.scss — independent of brand + client bg.
+body[data-editor] {
+  // The bg BEHIND the tabs is the darker brand grey (recedes); the active tab + its
+  // content panel are the lightest brand grey (the working surface). The page-content
+  // cards stay pure #fff (set on .tlr-sec-editor etc.) — three brand-tinted layers.
+  background: $tlr-color-editor-surface;
+  --tlr-tab-active-bg: #{$tlr-color-editor-panel};
+
+  // The editor chrome is brand-NEUTRAL — identical for every client/instance, so an
+  // admin's workspace doesn't repaint with the site's brand (John, 2026-06-27). The
+  // runtime brand tokens (--tlr-color-bg/text/heading) drive the PUBLIC surface only;
+  // inside the editor, reset them to the fixed editor neutrals. (The subtle brand-grey
+  // editor SURFACE tint above is intentional — that's the workspace, not the content.)
+  --tlr-color-bg: #{$tlr-color-editor-card}; // white inputs/cards, not the brand ground
+  --tlr-color-text: #{$tlr-color-neutral-ink}; // neutral body, not brand slate
+  --tlr-color-heading: #{$tlr-color-neutral-ink}; // neutral headings, not brand navy
+  // A text action is a BLUE link in the Workbench (ADR-0106 — one of the five Roboto roles),
+  // not the brand ink the generated theme gives `--tlr-btn-link-color` on the public site.
+  // The Pages list already made this call for its row actions (.tlr-admin-row-actions); this
+  // is the same call made once for the whole tool, so "Save", "+Line", "+Column" read as the
+  // links they are on every instance.
+  --tlr-btn-link-color: #{$tlr-color-link};
+
+  // The editor is a TOOL, not a scrolling document: fill the viewport exactly,
+  // drop the footer (root.tsx), and let the TAB PANEL scroll internally. The header
+  // AND the tab bar stay put — only the active tab's content scrolls, so navigation is
+  // always reachable (John, 2026-06-26). `main` is bounded and does NOT scroll; the
+  // tabpanel is the scroll frame (below).
+  height: 100dvh;
+  overflow: hidden;
+
+  main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden; // the tabpanel scrolls, not main — keeps the tab bar fixed
+    // A flex COLUMN so the editor surface inside fills the height to the bottom — no dead
+    // grey space below the content (John). The tabbed container + its active tabpanel
+    // grow into this space.
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+// The editor surface STRETCHES to the bottom of the available space at minimum: the tabbed
+// container grows to fill `main`, and the active tabpanel (the white working card) grows to
+// fill the container — so the card reaches the viewport bottom instead of floating with grey
+// below it (John, 2026-06-25). Short content still fills; tall content scrolls (main's
+// overflow). Scoped to the editor so /ops + title-led admin surfaces keep their natural flow.
+body[data-editor] .tlr-admin-tabbed {
+  flex: 1 1 0;
+  min-height: 0; // bounded to `main` so the tabpanel below can own the scroll
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0; // reach the bottom — drop .tlr-admin's trailing gap in the editor
+}
+// The tab bar stays fixed (its natural height) and the PANEL scrolls — so Page/Content/
+// Images/Media are always present, never scrolled out of view (John, 2026-06-26).
+// A module page's editor tab mounts the module's own author surface. It must FILL the
+// tab panel (a flex column) so a full-height child — e.g. the Providers Table's scroll
+// frame, which is height:100% — resolves against a real height instead of collapsing to
+// the toolbar (MOD-05). Without this the block wrapper is content-sized and the table's
+// overflow:auto scroller clips to 0.
+body[data-editor] .tlr-admin-module {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+// The shared States/Regions control (StatesSelect + the Providers region picker): sized
+// to its content — the longest NA region name, "Newfoundland and Labrador" — not the
+// generic 300px field, so it is only as wide as these names need (John, 2026-07-11,
+// PQ-15). Applied to the Select field root via its `className` prop.
+.tlr-states-field {
+  max-width: 16rem;
+}
+
+body[data-editor] .tlr-admin-tabpanel {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto; // THE editor scroll frame
+  overflow-x: hidden; // never a horizontal scroll ≥768px — the column reserves gutter (John, 2026-06-26)
+  position: relative; // anchor for the Code tab's absolute fill (harmless to other tabs)
+  display: flex; // a single-child column — lets the Blocks tab fill the frame so the width
+  flex-direction: column; // rail runs the FULL height even when content is short (John, 2026-07-03)
+  // THE TAB GAP (ADR-0105 canon, John 2026-09-30: "make the white space above title below
+  // tabs consistent on every tab"). The panel sits under the primary bar (or the page
+  // editor's), so its top padding IS the gap to the first title or row. Was 4px (2026-06-30,
+  // "pull the search/first row up close"), which every tab then topped up by its own margin.
+  padding-top: var(--tlr-wb-tab-gap);
+  // Drop the trailing bottom gap (John, 2026-06-30): the editor footer is its own fixed
+  // bar now (.tlr-workbench-footer), so the panel no longer needs its own reserved space
+  // above it — content runs flush to the footer's stitched top edge.
+  padding-bottom: 0;
+}
+// A panel that LEADS with its own sticky tab row (SectionTabs; the Images tab's bar) docks that
+// row under the primary bar as it always has (4px), and the gap moves under the row — to the
+// layout that owns it (section-tabs.scss; `.tlr-media-tabs` below). One gap either way: the
+// one under the LOWEST bar.
+body[data-editor] .tlr-admin-tabpanel:has(> .tlr-site-tabs, > .tlr-media-tabs) {
+  padding-top: 4px;
+}
+
+// BLOG-11 — the item-editor's lower region when a module contributes an advisory ItemAside
+// (the Blog optimization score): the writing surface (.tlr-admin-tabpanel) and the aside sit in
+// a ROW. The row is the flex child of .tlr-admin-tabbed (in place of the bare tabpanel), so the
+// tabpanel keeps its own scroll frame and the aside owns its own; a plain (non-item) editor
+// never renders this wrapper, so its layout is byte-for-byte unchanged. Present only here — the
+// aside's own width/scroll/border live in the module's BlogScorePanel.module.scss.
+body[data-editor] .tlr-workbench-lower {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+}
+// LEFT-CLIP FIX (Jony/Nathan, BLOG-12). The writing card (.tlr-admin-tabpanel) is a
+// full-bleed white card that breaks out of the gutter via a NEGATIVE `margin-inline`
+// (both edges) so, standing alone, it reaches both screen edges. Inside this two-column
+// row that break-out is only correct on the LEFT (the screen edge). On the RIGHT the
+// score rail is the neighbour, not a screen edge — and the tabpanel is `position:
+// relative`, so as a POSITIONED sibling it paints OVER the static rail. Its negative
+// right margin therefore let the white card cover the rail's leftmost gutter-width,
+// clipping the first glyph of the score numeral and the "Search"/"Answer engines"
+// headings ("SEARCH" → "EARCH"). Drop the right break-out in the row so the card ends
+// exactly at the rail's border-left seam; the left break-out (real screen edge) stays.
+// This REMOVES a negative margin rather than adding one (avoid-negative-margins).
+// Scoped to the ROW layout (>900px). At ≤900px the row stacks to a column and the card is
+// full-width again WITH a rail below it, so it keeps its right break-out (the base rule) —
+// don't touch it there.
+@include tlr-compose-desktop {
+  body[data-editor] .tlr-workbench-lower > .tlr-admin-tabpanel {
+    margin-inline-end: 0;
+  }
+}
+// Narrow: stack the aside UNDER the writing surface (never squeeze the editor). The lower
+// region scrolls as a whole and the inner tabpanel gives up its own scroll so content flows.
+@include tlr-compose-below-desktop {
+  body[data-editor] .tlr-workbench-lower {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  body[data-editor] .tlr-workbench-lower .tlr-admin-tabpanel {
+    flex: 0 0 auto;
+    overflow-y: visible;
+  }
+}
+
+// The Code editing surface fills the tab panel exactly (so Monaco is height-bounded and
+// scrolls INTERNALLY rather than growing the page). Absolute-inset against the panel —
+// scoped to Code mode only, so the Page/Images/Media tabs and Blocks mode keep their
+// natural in-flow scroll. Mode row sits at the top; the three-column rig fills the rest.
+.tlr-code-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: $tlr-space-3;
+  // Match the tab panel's content insets so the Code mode row lines up EXACTLY with the
+  // Blocks row — the toggle/status never jumps when you switch modes. The tab panel's
+  // editor padding-top is 4px (body[data-editor] override), and Blocks sits right at it;
+  // Code fills the padding box, so it re-applies the SAME 4px top itself (John, 2026-07-03).
+  // L/R gutter matches; bottom keeps its own breathing room for the Monaco columns.
+  padding: 4px var(--tlr-wb-gutter) $tlr-space-3;
+}
+
+// Editor mode flows from the start (the flow-start default): logo, then the
+// "Editor" label right after the site name. Sign-out is the one explicit
+// exception — pushed to the far edge via margin-inline-start: auto.
+.tlr-site-header[data-editor] {
+  justify-content: flex-start;
+}
+.tlr-site-section {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+// Tailor version after "Editor" — quiet, smaller, non-uppercase (it's metadata,
+// not a label). Long-term-support stamp from the generating Tailor cut.
+.tlr-workbench-version {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85em;
+  // The quiet look came from opacity: 0.7, which dropped the inherited muted ink
+  // (#555 ≈ 7:1 on white) to ≈3.6:1 — a serious axe contrast fail (Jen, BLOCKS-03
+  // chrome; PQ-6 P1). Drop the opacity: the inherited muted ink is already quiet and
+  // AA-legible at full strength.
+  color: $tlr-color-text-muted;
+}
+// Page breadcrumb hoisted onto the header line, after the version (PQ-9: the page
+// title rides at the top where attention lands). Flows inline after the section
+// label; Sign out still floats to the far edge. Trimmed of the redundant
+// "{Site} EDITOR ·" prefix the header already carries (data-ink).
+.tlr-site-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $tlr-space-2;
+  // A blue link ("All pages") — one of the five Roboto roles (ADR-0106), one voice with
+  // "Sign out". 0.875rem, utility resting weight, link-blue (John, 2026-07-08).
+  font-family: $tlr-wb-font-util;
+  font-size: 0.875rem;
+  font-weight: $tlr-font-weight-util;
+  letter-spacing: 0.02em;
+}
+.tlr-site-crumb-back {
+  color: $tlr-color-link;
+  text-decoration: none;
+  @include tlr-hit-target; // ADR-0065 — 69×22 at 390px; the chevron+label line box is 22.4px
+}
+.tlr-site-crumb-back:hover {
+  text-decoration: underline;
+}
+.tlr-site-crumb-back:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+  outline-offset: 2px;
+  border-radius: $tlr-radius-sm;
+}
+// Size the breadcrumb Pointer to EXACTLY the dropdown's chevron (0.7rem) — one glyph,
+// one size (John, 2026-06-26). Scoped under the link so it outranks .pointer (1.25em).
+.tlr-site-crumb-back .tlr-site-crumb-chevron {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: $tlr-space-1;
+  margin-top: -2px; // optical nudge to sit on the text baseline (John's devtools value, 2026-06-26)
+}
+// "Page settings" on a module pillar (BACKLOG-0283a): the same link-blue utility voice as
+// "‹ All pages", a wider step apart so the two read as two actions, not one phrase.
+.tlr-site-crumb-settings {
+  margin-inline-start: $tlr-space-3;
+}
+// The page editor's tab row: the "Page sections" bar, then (a module pillar) "Page settings"
+// after the last tab (BACKLOG-0299). On its baseline, a tab's width apart, so it reads as the
+// next thing after the tabs and not as a tab.
+.tlr-page-tabs-row {
+  display: flex;
+  align-items: center;
+  column-gap: $tlr-space-4;
+  > nav {
+    margin: 0;
+  }
+  > .tlr-site-crumb-settings {
+    // The crumb's voice, carried with the link out of the crumb (`.tlr-site-crumb` set it on the
+    // nav): a utility-face blue link, one of ADR-0106's five Roboto roles, as "All pages" is.
+    font-family: $tlr-wb-font-util;
+    font-size: 0.875rem;
+    font-weight: $tlr-font-weight-util;
+    letter-spacing: 0.02em;
+    margin-inline-start: 0;
+    position: relative;
+    top: 3px; // the crumb's own drop onto the tab labels' baseline (John, 2026-07-08)
+    white-space: nowrap;
+  }
+}
+// The pillar's settings inside the SidePanel: one column, the config fields only.
+.tlr-config-panel {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}
+.tlr-site-crumb-sep {
+  color: $tlr-color-border;
+}
+// The terminus = the current page; heading colour, bold, not a link.
+.tlr-site-crumb-current {
+  color: $tlr-color-heading;
+  font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+}
+
+.tlr-site-signout {
+  margin-inline-start: auto; // the explicit "float right" override
+}
+// "All pages" and "Sign out" are matched flanking controls (John, 2026-07-08): utility
+// Roboto at the tab size, link-blue, one resting weight. Sign out drops its old +20%/bold
+// emphasis so the two read as peers of the tabs, not a louder standing action.
+.tlr-site-signout button {
+  font-family: $tlr-wb-font-util;
+  font-size: 0.875rem;
+  font-weight: $tlr-font-weight-util;
+  color: $tlr-color-link;
+}
+
+// === Editor top-band reclaim + footer (John, 2026-06-30) =====================
+// Pull the whitespace OUT of the editor header band (was a tall ~3rem strip).
+.tlr-site-header[data-editor] {
+  padding-block: 0.25rem;
+  min-height: 2.75rem;
+}
+
+@media (min-width: $tlr-breakpoint-desktop) {
+  // The LIST-editor tab bar LIFTS into the header band — a CSS illusion: the DOM (tabs
+  // in editor.tsx, below the header) is unchanged, so MOBILE keeps tabs in place. `body`
+  // is the containing block (positioned), so `main`'s overflow:hidden never clips the
+  // lifted bar. The bar is auto-width and sits left-of-centre, so Sign out (far-right,
+  // in flow) is never covered and stays clickable. Hidden cost: the `left` clears the
+  // wordmark for typical site names; a very long name would crowd it.
+  // FIXED to the viewport, not absolute: `.tlr-admin` is position:relative (the error-
+  // toast anchor), so an absolute child would pin to the tab panel, not the header.
+  // Fixed lands it in the header band (the editor fills 100dvh and never page-scrolls,
+  // so fixed ≈ pinned-in-place). Left clears the wordmark; Sign out (far-right) is clear.
+  // Both the top-level LIST editor (Pages·Authors·Tags·Site) AND the per-page editor
+  // (Content·Page·Images·Feeds) lift their tab bar into the header band — one
+  // consistent chrome (John, 2026-07-01). The tabs' left edge lines up with the RIGHT edge
+  // of the table search box / page-title input (270px lead). ONE tunable value:
+  // --tlr-workbench-tab-left (devtools-adjust to taste).
+  body[data-editor] {
+    --tlr-workbench-tab-left: 317px;
+  }
+  body[data-editor] :is(.tlr-workbench-list, .tlr-workbench-page) > nav,
+  body[data-editor] .tlr-workbench-page > .tlr-page-tabs-row {
+    position: fixed;
+    top: 8px; // px, not rem — exact placement on the container (John, 2026-06-30)
+    left: var(--tlr-workbench-tab-left);
+    width: max-content;
+    margin: 0;
+    z-index: 6;
+  }
+  // The breadcrumb ("‹ All pages") stays LEFT after the site title and NEVER shrinks; the
+  // SITE TITLE truncates with an ellipsis when icon + title + "All pages" would otherwise
+  // run under the lifted tabs (John, 2026-07-01).
+  .tlr-site-header[data-editor] .tlr-site-crumb {
+    flex: none;
+  }
+  // Drop the blue flanking controls ~3px so their baseline lines up along the BOTTOM of
+  // the lifted tab labels (John, 2026-07-08). A relative offset — no reflow. Tunable (2–3px).
+  .tlr-site-header[data-editor] .tlr-site-crumb,
+  .tlr-site-header[data-editor] .tlr-site-signout {
+    position: relative;
+    top: 3px;
+  }
+  // "Page settings" rides the lifted tab row, which centres on the taller tabs, so the row's
+  // own 3px drop sinks it ~4.5px below its flanking links. Lifted, it lines up with "All pages"
+  // and "Sign out" instead (text bottoms 32.8 / 32.9 / 33.2 px at 1512, John 2026-10-03).
+  body[data-editor] .tlr-workbench-page > .tlr-page-tabs-row > .tlr-site-crumb-settings {
+    top: -1.5px;
+  }
+  // The PAGE-EDITOR CRUMB — a route label, one line, ellipsised to fit beside the tabs.
+  // Named by its own class. It used to be `.tlr-site-name-text:not(.tlr-lockup)`, which also
+  // caught a site name with NO subtitle (SiteNameLockup renders that as a bare span), so the
+  // client's own name was cut off on the list workbench with room to spare (Jony, 0011 #3).
+  // Compound, so `tlr-site-name-text` (also an e2e hook) still names a real rule (GUARD-01).
+  .tlr-site-header[data-editor] .tlr-site-name-text.tlr-site-crumb-title {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    // ~140px reserves the icon + the "‹ All pages" link; the remainder is the title's room
+    // up to where the tabs begin.
+    max-width: calc(var(--tlr-workbench-tab-left) - 140px);
+    // BACKLOG-0297 (John, 2026-10-01): the header headline at 80% of the wordmark's 1.4rem, at
+    // the heaviest Workbench cut, its line box kept: the 0.28rem × 1.6 (body line-height) it
+    // gives up returns as equal padding, so the 50px band and the tabs beside it do not move.
+    font-size: 1.12rem;
+    font-weight: 600;
+    padding-block: calc(0.28rem * 1.6 / 2);
+  }
+  // The lockup in the workbench band. It keeps the SAME room the crumb gets — the tabs are
+  // the hard edge either way — but it spends it on two lines instead of one. Its size is not
+  // set here: `.tlr-site-name:has(.tlr-lockup__sub)` already fits the unit to the 50px band,
+  // and the editor band is that same 50px by the 2026-06-27 match, so nothing is restated.
+  // Each line ellipsises on its own; the unit does not, or the second line would vanish.
+  .tlr-site-header[data-editor] .tlr-lockup {
+    max-width: calc(var(--tlr-workbench-tab-left) - 140px);
+  }
+  .tlr-site-header[data-editor] .tlr-lockup .tlr-lockup__name,
+  .tlr-site-header[data-editor] .tlr-lockup .tlr-lockup__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  // Edge-to-edge rule along the top of the content panel — WIDE-SCREEN ONLY (John,
+  // 2026-06-30): with the tabs lifted into the header, this is the divider under them.
+  // On small screens the tab bar (below the header) carries its own border, so this
+  // would be duplicative — hence scoped here, not on the base panel.
+  body[data-editor] .tlr-admin-tabpanel {
+    border-top: 1px solid var(--tlr-color-border, #ddd);
+  }
+}
+
+// Editor footer — a minimal, ALWAYS-VISIBLE bar (the public site has its own footer).
+// Last flex child of body[data-editor] (flex column), so it pins to the bottom while the
+// tabpanel scrolls above it; content reaches its stitched top edge. FIXED Tailor brand
+// fonts (the vendored display face + Roboto Condensed — the editor's own chrome).
+.tlr-workbench-footer {
+  position: relative;
+  flex: none;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--tlr-wb-gutter);
+  background-color: $tlr-color-editor-surface;
+  // Shadow ABOVE — mirrors the table header's shadow (John, 2026-06-30): content
+  // scrolling behind the footer gets the same depth cue.
+  box-shadow: 0 -5px 6px -3px rgba(0, 0, 0, 0.16);
+  // The saddle-stitch runs across the footer's VERTICAL CENTRE, interrupted in the
+  // middle by the centred text (the text's solid bg masks it).
+  background-image: repeating-linear-gradient(
+    var(--tlr-seam-lean),
+    var(--tlr-seam-thread) 0 var(--tlr-seam-mark),
+    transparent var(--tlr-seam-mark) var(--tlr-seam-pitch)
+  );
+  background-repeat: repeat-x;
+  background-position: left center;
+  background-size: auto var(--tlr-seam-gauge);
+}
+.tlr-workbench-footer-text {
+  position: relative;
+  z-index: 1;
+  // Solid bg + side padding INTERRUPT the stitch behind the centred text.
+  background-color: $tlr-color-editor-surface;
+  padding-inline: 0.9rem;
+  // Utility Roboto, grey, LIGHT (John, 2026-07-08): the version + copyright are chrome, not
+  // an action — the utility voice at its quietest, recessed weight. Roboto Condensed 300 is
+  // vendored (RC light). The "Tailor" wordmark sits in the same utility voice.
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}
+// The client's own name — the one weighted atom in an otherwise light run (John, 2026-07-27).
+// It stays in the UTILITY face and the same grey: this is emphasis within the chrome voice,
+// not a promotion out of it. RC 700 is vendored (the util-strong weight, PQ-11's "projects").
+.tlr-workbench-footer-site {
+  font-weight: $tlr-wb-weight-strong;
+}
+
+.tlr-workbench-footer-brand {
+  // OUR wordmark, so it wears the FIXED utility face — not the client's display face
+  // (John, 2026-08-04). It used to read $tlr-font-display, which was harmless only while
+  // every instance shared one display family; per-site fonts (ADR-0062) would have put
+  // the Tailor wordmark in the client's brand and quietly contradicted the comment above
+  // this footer in root.tsx, which promises "FIXED Tailor brand fonts (not the client
+  // brand)". It now matches `.tlr-workbench-footer-site` beside it: same face, same
+  // strong cut, same grey — it names, it doesn't act (John, 2026-07-08).
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  color: $tlr-color-text-muted;
+}
+// The Tailor mark before the word (ADR-0010 Implementation 4): the saddle-stitch segment,
+// 3 stitches, in the word's own ink (currentColor — the mark never carries a colour of its own).
+// Painted height 0.7em: at the footer's 13px that is 9.1px, and the floor holds it at 9px so
+// the gap between stitches stays ≥ 1.9px at 1× (below that the three close into a grey bar).
+// `vertical-align: middle` centres it on the x-height band. The width follows the viewBox
+// (the painted bounds, 2.807 : 1); aspect-ratio states it for engines that size an inline SVG
+// with no width attribute at 300px.
+.tlr-workbench-footer-mark {
+  display: inline-block;
+  height: max(9px, 0.7em);
+  width: auto;
+  aspect-ratio: 18.484 / 6.586;
+  margin-inline-end: 0.35em;
+  vertical-align: middle;
+  color: inherit;
+}
+.tlr-admin-stub {
+  max-width: 42rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+.tlr-admin-stub a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+  vertical-align: baseline;
+}
+
+// The sign-in form is a fixed 300px column — the established MINIMUM field width (John,
+// 2026-06-25); the inputs (max-width 300) fill it exactly so the form never collapses
+// narrower. Shrinks gracefully below 300 on a very narrow viewport rather than forcing a
+// horizontal scroll. The wide Stack gap leaves room for the absolute FieldError (PQ-12).
+.tlr-login-form {
+  width: 300px;
+  max-width: 100%;
+}
+
+// The password rules under the reset field (BACKLOG-0040 / password-reset feature).
+//
+// SHOWN BEFORE THEY ARE BROKEN. The alternative is a form that stays silent until it
+// refuses you, which teaches a rule one rejection at a time — and two of these three are
+// unguessable from outside: nobody assumes a 72-BYTE ceiling, and nobody assumes a
+// password is disqualified for having appeared in someone else's breach.
+//
+// THE HEIGHT NEVER CHANGES. Every rule is present from the first paint and only its MARK
+// changes as the password is typed, so the submit below cannot move under the cursor
+// (PQ-12). That is also why the state word is written into the row rather than swapped in
+// and out — a row that gains a word gains a line at a narrow width.
+//
+// Utility voice at its lightest, the same register as an editor hint (PQ-20): the rules
+// assist, they are not the thing being asked for.
+.tlr-password-rules {
+  list-style: none;
+  margin: $tlr-space-3 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  font-family: $tlr-wb-font-util;
+  font-weight: 300;
+  font-size: $tlr-font-size-label;
+  line-height: 1.35;
+  color: $tlr-color-text-muted;
+
+  li {
+    display: grid;
+    grid-template-columns: 1rem 1fr; // the mark sits in its own column so the text of a
+    gap: $tlr-space-2;               // wrapped rule aligns under itself, not under the tick
+    align-items: start;
+  }
+
+  // MET is the only state that earns colour, and it is the success hue rather than the
+  // brand — this is a status, and PQ-11's rule is that meaning carries the emphasis.
+  li[data-state="met"] {
+    color: $tlr-color-text;
+  }
+}
+
+.tlr-password-rule-mark {
+  text-align: center;
+  // The tick must not be the only signal (WCAG 1.4.1 — colour and glyph are both
+  // decoration to a screen reader); the state WORD beside it is the accessible answer.
+  li[data-state="met"] & {
+    color: $tlr-color-status-positive;
+  }
+}
+
+// The state word — "Met: " / "Not yet met: " / "Checked on submit: ". Visually redundant
+// beside the mark, and the ONLY way the state reaches a screen reader, so it is hidden
+// from the eye rather than from the accessibility tree. Never `display: none`.
+.tlr-password-rule-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Relative anchor for the form-LEVEL error. Reserves a fixed band above the form so the
+// message can sit OUT OF FLOW (absolute) — its appearance/clearing never reflows the
+// field stack below it (PQ-12 extended to the form level, John 2026-06-26). The band is
+// always present (occupied or empty), so the form holds one position either way.
+.tlr-login-form-wrap {
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  margin-inline: auto; // centre the fixed 300px form in the full-width .tlr-page-column
+  padding-top: 2rem; // reserved band for .tlr-login-error
+}
+.tlr-login-error {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  line-height: 1.3;
+}
+
+// ADR-0026/0027 self-serve reset link — small, muted, sits below the submit
+// button. Not a form field, so it lives outside the wide-gap Stack's rhythm.
+.tlr-login-forgot {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+
+.tlr-breadcrumb {
+  max-width: 60rem;
+  margin: 1rem auto 0;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  color: var(--tlr-color-text-muted, #5c5550);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tlr-breadcrumb a {
+  color: var(--tlr-color-text-muted, #5c5550);
+  text-decoration: underline;
+}
+.tlr-breadcrumb a:hover {
+  color: var(--tlr-color-text, #0f0d0b);
+}
+.tlr-breadcrumb-sep {
+  color: var(--tlr-color-border, rgba(0, 0, 0, 0.4));
+}
+.tlr-breadcrumb [aria-current="page"] {
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+// --- Editor (admin) ----------------------------------------------------------
+// The Editor is a TOOL, not a reading surface: it drops the client-facing
+// reading measure + centered column and uses the full viewport width (density
+// over editorial whitespace — Tufte data-ink). Scoped to .tlr-admin so the
+// public client pages keep their measure + heading rhythm.
+.tlr-admin {
+  position: relative; // anchor for the floating save-error toast (.tlr-admin-error-float)
+  max-width: none;
+  // THE EDGE-TO-EDGE MECHANISM (ADR-0106 §2; mixins/_workbench.scss). The gutter is the TEXT
+  // inset — narrower on a phone (reclaim width), wider on desktop — and John called that
+  // distance correct. The bleed says how far this container pads inside its visible edge, so
+  // anything that carries a rule (the tab bar's baseline, a table's row rules and header
+  // border, a group-divider band, the meta footer) reaches out by exactly that much with
+  // `tlr-wb-bleed` (mixins/_workbench.scss) and puts it back as padding: the rule runs edge to
+  // edge, the text stays put. A container that does not pad resets the bleed to 0.
+  --tlr-wb-gutter: #{$tlr-space-3}; // 0.75rem — phone
+  --tlr-wb-bleed: var(--tlr-wb-gutter);
+  @include tlr-desktop {
+    --tlr-wb-gutter: #{$tlr-space-6}; // 1.5rem — desktop
+  }
+  // Less above the title block, more below it (balanced rhythm — the title sits
+  // close to the top chrome; the work below gets the room).
+  margin: $tlr-space-3 0 $tlr-space-8;
+  padding: 0 var(--tlr-wb-gutter);
+}
+
+// A `.tlr-admin` rendered INSIDE a tab panel (Site Feeds, Galleries, Fine Print wrap their
+// forms in one) must not pad again: the panel already insets its content by the gutter, and a
+// second gutter put those tabs' text at twice the distance from the edge every other tab uses —
+// John's "distance from left edge of display is correct" is the single gutter. Its lists still
+// bleed by the gutter, which is now exactly the distance to the panel's edge (ADR-0106 §2).
+.tlr-admin-tabpanel .tlr-admin {
+  padding-inline: 0;
+  // Nor open with its own top margin: the space above a tab's first title is the one tab gap,
+  // and the layout that owns the bar gives it (--tlr-wb-tab-gap, ADR-0105 canon 2026-09-30).
+  margin-block-start: 0;
+}
+
+// The top-level Editor leads with the tab bar (no title above it), so it docks the
+// tabs right up under the site header — no top margin (John, 2026-06-10). Title-led
+// admin surfaces (page editor, /ops) keep `.tlr-admin`'s default top rhythm.
+.tlr-admin-tabbed {
+  margin-top: 0;
+}
+
+// The top-level /workbench list (Pages/Users/Site/Feeds/Galleries/etc — routes/workbench.tsx)
+// only, not every `.tlr-admin` surface (John, 2026-09-01): at desktop, where its content no
+// longer stacks into a single column, the right gutter was reserved space nothing sat
+// against — a tabpanel's own pane (e.g. Site's settings+export split) already manages its
+// own right edge. Scoped to `--tlr-wb-gutter`'s SAME desktop breakpoint (`tlr-desktop`)
+// so phone/narrow keeps the symmetric gutter every stacked, single-column layout still needs.
+// Left gutter stays — this removes the right side only, not the property both sides read.
+.tlr-workbench-list {
+  @include tlr-desktop {
+    padding-right: 0;
+  }
+}
+
+// Remove the browser's default heading margins inside the Editor. Admin spacing
+// is composed deliberately via the layout primitives (Stack/Cluster gaps), not
+// inherited from UA heading rhythm — so headings sit flush and don't push the
+// dense tool around.
+.tlr-admin h1,
+.tlr-admin h2,
+.tlr-admin h3,
+.tlr-admin h4,
+.tlr-admin h5,
+.tlr-admin h6 {
+  margin: 0;
+}
+
+// The Editor page title is a tool headline, sized well below the client h1
+// (0.64 = two 20% steps down from the base h1 clamp; stays fluid).
+.tlr-admin h1 {
+  font-size: calc(#{$tlr-font-size-h1} * 0.64);
+}
+
+// All-pages breadcrumb chrome for the single-page editor (editor second pass): the
+// back chevron + "{Site} EDITOR · All pages" is one link to the page list, then the
+// current page title as the terminus. UI face (Roboto Condensed) like the rest of
+// the admin chrome; the chevron is the same back signifier as the site header.
+// Status badges + page actions share one header row (actions moved inline from the
+// old bottom bar, 2026-06-18): badges read on the left, Publish/Unpublish + View sit
+// on the right (`.tlr-admin-actions`). Wraps on narrow widths so the actions drop
+// below the badges instead of crushing them. The page title is in the breadcrumb above.
+// The page actions (Publish/Unpublish/View) float at the top-right of the editor
+// rather than sitting in a row above the tabs — so the tab bar is the first in-flow
+// element and lines up with the /workbench list tabs across navigation (no flicker,
+// John 2026-06-23). Empty (home page) → nothing renders, no reserved space.
+.tlr-admin-editor-head {
+  position: absolute;
+  top: $tlr-space-2;
+  right: var(--tlr-wb-gutter);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $tlr-space-3 $tlr-space-4;
+}
+// Tab content sits below the bar with a default rhythm gap — the panel breathes,
+// content doesn't crowd the tabs. Both Editor tab levels share this container.
+// Its background is the white card (same token as the active tab) so the active
+// tab connects visually into the content panel against the gray editor surface.
+.tlr-admin-tabpanel {
+  // Full-bleed white card: break out to the screen edges (like the tab bar) so the
+  // content's L/R padding is the card's white, not the gray surface — then re-inset
+  // the content by the gutter.
+  margin-inline: calc(-1 * var(--tlr-wb-bleed, 0px));
+  padding: $tlr-space-6 var(--tlr-wb-gutter) $tlr-space-8;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  // Its content is inset by the gutter, so that is how far a rule inside must reach.
+  --tlr-wb-bleed: var(--tlr-wb-gutter);
+}
+// Only the BLOCKS tab (the one containing a block stack) fills the frame — so the width
+// rail runs top-to-bottom. Other tabs (Page/Images/Feeds) stay content-height (John,
+// 2026-07-03). Code mode fills via its own absolute .tlr-code-fill, untouched here.
+body[data-editor] .tlr-admin-tabpanel:has(.tlr-blockstack) > * {
+  flex: 1 0 auto;
+  min-height: 0;
+  // Drop the Stack's medium gap ONLY here (the Content tab): the block-stack owns its own
+  // vertical rhythm (the +Panel seams), so the wrapper's 1rem gap is redundant. Scoped to this
+  // context — the Stack primitive's medium gap is untouched everywhere else (John, 2026-07-10).
+  // Not on a section's tab row (Site → Fine Print also holds a block stack): the gap under
+  // that row is the tab gap (ADR-0105 canon, 2026-09-30), and zeroing it put Fine Print's
+  // first line 4px under the tabs.
+  &:not(.tlr-site-tabs) {
+    gap: 0;
+  }
+  // The route clips this frame (inline `overflow: hidden`, so Blocks scrolls inside it), and a
+  // clip stops any rule inside at the frame's edge — the page header's border stopped one
+  // gutter short of the screen. So the FRAME bleeds instead and puts the gutter back as its own
+  // padding: everything inside sits where it did, and the header rule reaches the edge
+  // (ADR-0106 §2).
+  @include tlr-wb-bleed;
+}
+// (The Images tab's fixed-height, no-scroll panel rule — `.tlr-media-split--bleed` — retired
+// 2026-09-20 with the seam layout; the tab is one pane again and scrolls in the panel.)
+
+.tlr-blocks-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.tlr-blocks-fill > .tlr-blockstack {
+  flex: 1 0 auto; // the stack fills the tab so its right-edge rail spans the full height
+}
+
+// Standalone seam element. Decorative chrome (aria-hidden at the call site — the
+// flanking regions already carry their own headings). Horizontal by default.
+.tlr-seam {
+  @include tlr-seam-thread;
+  border: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: var(--tlr-seam-gauge);
+}
+.tlr-seam--vertical {
+  inline-size: var(--tlr-seam-gauge);
+  block-size: 100%;
+  align-self: stretch;
+  // The same hand turned 90°: 28° = 118° − 90°, so the '/' stays rising-right.
+  --tlr-seam-lean: 28deg;
+}
+
+// Sub-section divider within a tab panel: when one tab holds two distinct surfaces —
+// the Images tab's library + galleries, the Feeds tab's bindings + composer —
+// the saddle-stitch seam marks the boundary so the two read as separate work rather
+// than one long scroll. Drawn as a ::before strip so no JSX change is needed at the
+// call sites (supersedes the old #ddd hairline rule).
+.tlr-admin-subsection {
+  margin-top: $tlr-space-8;
+  padding-top: $tlr-space-6;
+  position: relative;
+}
+.tlr-admin-subsection::before {
+  @include tlr-seam-thread;
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--tlr-seam-gauge);
+}
+
+// FORM MESSAGING RULE (John, 2026-06-09): every message a form speaks to the
+// user — field errors (FieldError), form-level errors, success/status, and
+// hints — uses the UI face (Roboto Condensed), NEVER the body face. The body face
+// is for editorial prose; status/state/generic messaging is UI chrome. FieldError
+// already follows this; these are its form-LEVEL counterparts so the two read as
+// one system. Set the family once here for all the message classes.
+.tlr-admin-error,
+.tlr-admin-ok,
+.tlr-admin-hint {
+  // Editor informational messages (hints, empty/status) speak in the utility voice at its
+  // LIGHTEST — Roboto Condensed 300 (John, 2026-07-09 policy; weight on the block rule
+  // below). Family here: RC has a vendored 300 cut and the body face may not — so 300 only renders
+  // as true light on the utility face.
+  font-family: $tlr-wb-font;
+  letter-spacing: 0.02em;
+}
+// A hint that OPENS its container has nothing above it to step away from: its top margin is
+// the space under a field, and at the head of a tab it would push the first line off the one
+// tab gap (ADR-0105 canon, 2026-09-30 — Site → Fine Print opens with one).
+.tlr-admin-hint:first-child {
+  margin-top: 0;
+}
+
+// A setting OF the checkbox above it (BACKLOG-0503: the cover lightbox under the feature layout)
+// sets in by the box and its gap, so its box aligns under the parent's label: it reads as part
+// of that choice, not a sibling of it. The numbers are the Checkbox primitive's own (1.15rem box,
+// `$tlr-space-2` gap, Checkbox.module.scss).
+.tlr-admin-subsetting {
+  padding-inline-start: calc(1.15rem + #{$tlr-space-2});
+}
+
+// A DATE IN THE EDITOR IS UTILITY (John, 2026-08-12: "dates are utility and so can use roboto
+// everywhere" — stated as a convention, not a one-off, so it gets a class rather than a rule on
+// one table's cell). It is metadata about a record, never the record's own words, so it takes
+// the same voice as the column caption above it and recedes from the title beside it (PQ-20's
+// reasoning, applied to data rather than to messages).
+//
+// NOT the lightest cut. A hint assists and may fade; a date is a VALUE, and the Alterations
+// ledger's dates exist to be compared by eye against another instance's. 400 keeps them legible
+// at a glance where 300 would ask the reader to lean in.
+.tlr-admin-date {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; // two ledgers compared column-to-column need aligned digits
+}
+
+// A SidePanel's leading explanatory sentence (e.g. Authors "New users log in
+// at .../workbench…") — distinct from `.tlr-admin-hint`, which is an inline,
+// field-adjacent caption (margin-top only, no margin-bottom; wrong shape for
+// a standalone lead paragraph). Zero top margin so it starts flush with the
+// panel body's own top padding (SidePanel.module.scss's `.body` — calibrated
+// to align with the tabs line, PQ-9); generous bottom margin separates it
+// from the form that follows. One line at the panel's 440px width for the
+// copy this was written for — genuinely long copy still wraps rather than
+// overflowing (never force nowrap on user-facing text).
+.tlr-panel-intro {
+  margin: 0 0 $tlr-space-6;
+  font-family: $tlr-wb-font; // the Workbench face, IBM Plex Sans (ADR-0106)
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+.tlr-admin-error {
+  color: $tlr-color-status-error;
+  font-weight: $tlr-font-weight-readonly; // 500 — reads as a state, not prose
+}
+.tlr-admin-ok {
+  color: $tlr-color-status-positive;
+  font-weight: $tlr-font-weight-readonly;
+}
+// Error and status messages are two of the five Roboto roles (ADR-0106). Scoped to the
+// Workbench: the sign-in page shares these classes and wears the site's own chrome.
+body[data-editor] .tlr-admin-error,
+body[data-editor] .tlr-admin-ok {
+  font-family: $tlr-wb-font-util;
+}
+// The save-failure alert FLOATS over the editor rather than reflowing the tabs/
+// content below it (John, 2026-06-23). Absolute within .tlr-admin, pinned top-right
+// as a transient white toast with a shadow; role="alert" still announces it to AT —
+// this only changes how it sits, not that it speaks.
+.tlr-admin-error-float {
+  position: absolute;
+  z-index: 20;
+  top: 3rem; // sits clear below the floated Publish/View action row (top-right)
+  right: var(--tlr-wb-gutter);
+  max-width: min(28rem, calc(100% - 2 * var(--tlr-wb-gutter)));
+  margin: 0;
+  padding: $tlr-space-2 $tlr-space-3;
+  background: #fff; // opaque so editor content doesn't bleed through
+  border: 1px solid $tlr-color-status-error;
+  border-radius: $tlr-radius-sm;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+// The mode toggle row: the Code|Blocks segmented on the left, the live save status
+// INLINE after it, pushed to the right (John, 2026-06-25). In-flow, not a floating
+// toast — so it never overlaps the composition.
+// The Content-tab page header (John's snap, 2026-07-04). With the Code|Blocks toggle moved
+// to the Page tab, the centred page title RISES to the top (top-of-screen is content, PQ-9),
+// and the transient save status + the View link sit on ONE centred row directly beneath it.
+.tlr-workbench-page-header {
+  // Title + View on ONE centred line; the save status floats out of flow to the right so it
+  // never shifts the centred unit (John's devtools, 2026-07-10).
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  // The title sits at the TOP of the band, one tab gap under the tab bar like every other
+  // tab's first title (ADR-0105 canon, John 2026-09-30: "make the white space above title
+  // below tabs consistent on every tab"), and the band gives the same gap back beneath it,
+  // above its rule. It used to be vertically centred in a 3.5rem min-height (John,
+  // 2026-08-16), which put the title 10–17px lower than the gap and made it vary with the
+  // h1 clamp; View is still positioned against the title (`.tlr-page-title-view`).
+  align-items: flex-start;
+  padding-block-end: var(--tlr-wb-tab-gap);
+  border-bottom: 1px solid $tlr-color-border;
+  @include tlr-wb-bleed; // the header rule runs edge to edge (ADR-0106 §2)
+
+  // Spacing is owned by the title row / substatus below (not the title's usual space-6).
+  .tlr-page-title-display {
+    margin: 0;
+  }
+}
+// BACKLOG-0090 (John, 2026-08-13): the title row and the optional subtitle beneath it,
+// stacked and centred as one unit. `.tlr-workbench-page-header` above stays the single-child
+// flex row it already was (John, 2026-07-04's layout) — this wrapper is what lets the
+// subtitle stack under the title without touching that.
+.tlr-workbench-page-heading-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+
+  // The title WRAPS at the content column's width (John, 2026-10-01: "the page title should
+  // wrap to content width"); it was an inline-block that sized to its whole text and ran past
+  // the panel on a long title ("The Apothecary in Your Yard | Going Rogue with April Hunter |
+  // GenX Hits Meno…", clipped). `--tlr-title-measure` is the editor's live column width, set
+  // by the route that owns it, so the title and the blocks below share one measure.
+  .tlr-page-title-display {
+    max-width: min(100%, var(--tlr-title-measure, 100%));
+    overflow-wrap: break-word;
+    text-wrap: balance;
+    font-size: calc(#{$tlr-font-size-h1} * 0.42); // 0.7 × 0.6 (BACKLOG-0090, was on the anchor)
+  }
+}
+// BACKLOG-0090: the page subtitle, shown only when set — a plain paragraph in the ordinary
+// body voice (inherits `body`'s font-family/size/colour), not the h1 treatment and not the
+// muted/italic public `.tlr-page-subtitle` deck (app.scss:273): admin chrome identifying the
+// page, not a second heading competing with it.
+//
+// CENTERED (John, 2026-08-17) — the title directly above it already is
+// (`.tlr-workbench-page-heading-block`), and the public page's own subtitle is too
+// (`.tlr-page-subtitle`, text-align: center). Left-aligned here was the one thing BACKLOG-0090
+// never actually decided; it fell out by default from a plain `<p>` with no rule of its own.
+.tlr-page-subtitle-display {
+  margin: 0.25rem 0 0;
+  text-align: center;
+}
+// View — centred UNDERNEATH the title, in flow (John, 2026-10-01: "the 'view' link should ALWAYS
+// be visible - maybe center underneath page title"). It hung absolutely off the title's right
+// edge (2026-07-04), which kept the title centred but pushed View off the panel whenever the
+// title was long. Doubled class: outranks the Button text variant (same tie as .tlr-view-link).
+.tlr-page-title-view.tlr-page-title-view {
+  margin-top: $tlr-space-1;
+  white-space: nowrap;
+}
+// The status + View cluster, centred under the title. `min-height` reserves the row so the
+// transient status appearing / changing / fading never reflows the content below (PQ-12) —
+// the title above never shifts either.
+.tlr-workbench-page-substatus {
+  // Pulled OUT of flow to the RIGHT so the centred title+View unit is unaffected by the
+  // status width (John, 2026-07-10); vertically centred on the header line.
+  position: absolute;
+  right: $tlr-space-6;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+  min-height: 1.5rem;
+}
+// The View control, forced to the fixed accessible link-blue (John, 2026-07-04) — same
+// voice as the section add-cluster. Double class to out-specify the Button text variant.
+.tlr-view-link.tlr-view-link {
+  @include tlr-util-link; // canon util link (PQ-22)
+}
+.tlr-view-link .tlr-view-pointer {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: -0.45em; // pull the glyph tight to the word (John's devtools value)
+}
+
+// The inline autosave status (.tlr-admin-savestatus / -state / .tlr-savestatus-transient)
+// is removed — save feedback is now the floating save Toast (John, 2026-07-20). Only the
+// section-heading wrapper survives (it now just holds the h2).
+.tlr-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: $tlr-space-4;
+  // ADR-0105 canon rule 6 (John, 2026-10-01: "never let wayfinding (titles) … scroll out of
+  // sight"): EVERY panel title pins, not only a two-column grid's (whose own rule, below, refines
+  // this one: its top, its band, its z). Under the section row where there is one, else at the
+  // top of the scroller; on the panel's ground so nothing reads through it. At every width:
+  // "yes house style should broadly translate to phones" (John, 2026-10-01; BACKLOG-0302).
+  position: sticky;
+  top: var(--tlr-site-tabs-bar-h, 0px);
+  z-index: 4;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+
+  h2 {
+    margin: 0;
+    // BACKLOG-0091 (John, 2026-08-13): -20% — a panel title ("Brand", "Export",
+    // "Contact"...) read too large against the dense workbench it sits atop
+    // (PQ-13). Scoped to this wrapper alone, not the bare `h2` element rule, so the
+    // /ops/design type-scale reference and every public-page h2 stay untouched.
+    //
+    // BACKLOG-0297 (John, 2026-10-01): another -20% (0.8 → 0.64 of h2), at the heaviest
+    // Workbench cut (600; 400/500/600 ship, ADR-0106), and the BOX KEEPS ITS HEIGHT: the line
+    // box the smaller size gives up (0.16 × h2 × the heading line-height) goes back as equal
+    // padding above and below, so nothing under a panel title moves.
+    font-size: calc(#{$tlr-font-size-h2} * 0.64);
+    font-weight: 600;
+    padding-block: calc(#{$tlr-font-size-h2} * 0.08 * #{$tlr-line-height-heading});
+  }
+}
+
+// The Alterations trigger beside the Brand heading, and the Social row's "+Social"
+// beside its own heading (John, 2026-09-02, the latter added same day) — a blue text
+// link, not the bold adaptive-brand-colour voice Button variant="text" carries by
+// default: both are workbench CHROME (an "open a panel" / "add a row" action), not a
+// site-identity value, so they take the FIXED accessible link-blue instead — the same
+// distinction PQ-19 draws for reset/clear controls. Each doubled for the same reason
+// `.tlr-view-link.tlr-view-link`/`.tlr-sec-keep-narrow-toggle.tlr-sec-keep-narrow-toggle`
+// are: the class and Button's own `.text` share specificity as plain siblings, so which
+// wins would otherwise depend on import order rather than intent.
+.tlr-alterations-trigger.tlr-alterations-trigger,
+// Alterations' "Compare" — the view's action, in line with its title (John, 2026-10-02).
+.tlr-alt-compare-trigger.tlr-alt-compare-trigger {
+  @include tlr-util-link; // canon util link (PQ-22) — RC 400, 15px, fixed link-blue
+  white-space: nowrap;
+}
+.tlr-social-add-trigger.tlr-social-add-trigger {
+  @include tlr-util-link; // canon util link (PQ-22) — RC 400, 15px, fixed link-blue
+  white-space: nowrap;
+}
+
+// The Focus Phrase field fills the primitive's own 300px cap (John, 2026-07-28). TextInput
+// sets `max-width: 300px` and deliberately does NOT set a width — its comment says a container
+// that stretches it makes it fill up to that cap — so on its own in a Stack it sized to its
+// content and read as a stubby box next to the full-width meta textarea. This supplies the
+// stretch; the cap still owns the number, so the two cannot drift apart.
+.tlr-focus-phrase-field input {
+  width: 100%;
+}
+
+// ── HERO-02 · the Hero Text field groups (John, 2026-07-29) ───────────────────
+//
+// Two groups, ONE rule: side by side when there is room, stacked when there is not.
+// Both use flex-wrap rather than a media query, so the break happens when the CONTENT
+// stops fitting rather than at a number picked for a device — and the Page tab lives in
+// a config column whose width already varies with the viewport.
+//
+// PQ-13: `flex-start`, and no `space-between`. The second item sits beside the first
+// because the first is sized, not because the row is spreading them to its edges.
+// PQ-16: these are container widths, so px — not rem, which drifts with root font-size.
+
+$hero-field-gap: 24px;
+$hero-button-col: 300px; // matches TextInput's own 300px cap — the group IS one input wide
+
+// Rhythm between the Hero Text groups. They are three separate objects — copy, image +
+// buttons, panel code — and at the Stack's medium gap they read as one long form. The
+// same value opens the set below the Style/Design toggles, so the fields start as a
+// distinct block rather than continuing the row above them. px — container geometry (PQ-16).
+// 40px → 32px, 20% tighter (John, 2026-08-16) — reduced once, here, so every place that
+// reads this value (the rule's margin AND padding below the toggles, the copy/image/code
+// group rhythm) comes down together and stays the same rhythm, just tighter.
+$hero-group-gap: 32px;
+
+// THE COMPOSITION BLOCK — the hero fields, ruled off from the basics above (John,
+// 2026-08-04). Shown only for a hero layout; see the route.
+//
+// THE RULE MEASURES ITSELF. It is this element's own `border-block-start`, and `fit-content`
+// sizes the element to its contents — so the line is exactly as wide as what sits under it
+// and can never drift from it. Hero Text ends at the Body textarea's right edge (the derived
+// $hero-row-max), Hero Image at its two previews; both come out right without either width
+// being named here. An explicit width, or an <hr> beside the fields, would be a second copy
+// of a number that already exists — and the copy is the one that goes stale (PQ-4).
+//
+// `max-width: 100%` is the floor under `fit-content`: it keeps the block inside the column on
+// a narrow viewport instead of letting max-content push the config grid wider (PQ-15).
+.tlr-pattern-composition {
+  width: fit-content;
+  max-width: 100%;
+  margin-block-start: $hero-group-gap;
+  border-block-start: 1px solid $tlr-color-border;
+  // The WRAPPER owns the air beneath the rule, so both layouts clear it by the same 40px —
+  // Hero Image is a bare control with no margin of its own, and asking the shared
+  // ImageControl primitive to carry spacing that belongs to this block would be the wrong
+  // place for it.
+  padding-block-start: $hero-group-gap;
+
+  // Which means the field group drops the top margin it used to need: the wrapper's padding
+  // already spaces it, and the two together would read as 80px.
+  > .tlr-hero-text-fields {
+    margin-top: 0;
+  }
+}
+
+.tlr-hero-text-fields {
+  display: flex;
+  flex-direction: column;
+  gap: $hero-group-gap;
+  margin-top: $hero-group-gap;
+}
+
+// The Panel-code editor renders at an assumed 1024px until its ResizeObserver measures,
+// so it must be allowed to shrink or that assumption becomes the column's floor.
+.tlr-hero-panel-code {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+// Eyebrow, headline and body all at ONE width (John, 2026-08-16) — supersedes the
+// 2026-07-29 "lines beside body" row (eyebrow/headline at the 300px TextInput default,
+// body capped at 500px): three fields of one composition reading at two different
+// measures looked like two unrelated groups, and the mismatch was the field the widest
+// input (body) had settled at, not a considered width for the set. One named width,
+// applied to all three, replaces both the old 300px TextInput default and the old
+// 500px textarea cap for this composition specifically.
+$hero-field-width: 600px;
+
+// The two rows share ONE right edge, and it is derived rather than eyeballed: the CTA
+// group's right edge lands exactly on the Body textarea's above it, whatever the previews
+// measure. That cap is what lets the image row take a WIDER gap (John's +15px, 2026-07-29)
+// without the button block sliding past the textarea: the extra space comes out of the
+// previews, which are content-sized and can give it, not out of the row's total.
+$hero-row-max: $hero-field-width; // 600px — was lines + gap + body (824px) before the copy
+                                   // group went from a row to a stack, below
+
+.tlr-hero-image-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $hero-field-gap + 15px;
+  max-width: $hero-row-max;
+}
+
+// STACKED, not beside the body any more (John, 2026-08-16) — eyebrow, headline and body now
+// read top to bottom as one composition at one width, rather than a narrow pair beside a
+// wider textarea.
+.tlr-hero-copy-group {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+  // WIDTH, not max-width (John, 2026-08-16, caught in DevTools: rendered 436.6px, neither
+  // the old 300px default nor the new 600px target). `.tlr-pattern-composition` (the
+  // ancestor) is `width: fit-content` — it measures its OWN size from its content's
+  // INTRINSIC width. The old row gave it something real to measure (a 300px input + gap +
+  // 500px textarea, side by side, summing to a definite number); the new stacked column had
+  // nothing but `max-width` caps at every level — a cap constrains an otherwise-auto size,
+  // it does not CREATE one — so fit-content had no definite width to find and the browser's
+  // own stretch/shrink resolution produced an arbitrary number instead. A real `width` here
+  // is that definite number: `.tlr-pattern-composition` measures it directly, and every
+  // descendant (`.tlr-hero-copy-lines`, `.field`, the input itself) flex-stretches to fill
+  // it, the same way they always would have if anything in the chain had stated a width.
+  width: $hero-field-width;
+  max-width: 100%; // still shrinks on a narrow column (PQ-15) — a real width, not a fixed one
+}
+
+// The eyebrow/headline pair. `min-width: 0` because a flex item's automatic minimum is its
+// min-content size — without it a long placeholder refuses to shrink (the same trap the
+// video form hit on 2026-07-27); harmless to keep now the group is a column, cheap
+// insurance if a future edit puts these back in a row.
+.tlr-hero-copy-lines {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+
+  // Overrides TextInput's own 300px default cap (TextInput.module.scss — "a caller that
+  // genuinely needs a wider field overrides locally," which this is). Targets the raw
+  // `input` element rather than a module class: TextInput.module.scss's classes are
+  // CSS-module-hashed and unreachable from here, but the element itself is not — the same
+  // reach-past-the-module trick `.tlr-hero-copy-body textarea` already uses below.
+  input {
+    max-width: $hero-field-width;
+  }
+}
+
+// No longer floats right of the lines — stacks beneath them, same width.
+.tlr-hero-copy-body {
+  min-width: 0;
+  max-width: $hero-field-width;
+
+  textarea {
+    width: 100%;
+    max-width: $hero-field-width;
+    // Match the input above it. `.tlr-admin .input` drops a config text input to
+    // 0.875rem so a field and the toggle next to it read as ONE control band
+    // (TextInput.module.scss); Textarea never got that override, so it sat at the
+    // 1.03125rem value size — 16.5px of body copy next to a 14px headline field, in the
+    // same group (John, 2026-07-29).
+    //
+    // Scoped here rather than fixed on the primitive: adding the `.tlr-admin` rule to
+    // Textarea would also resize the meta description and every other admin textarea,
+    // which is probably right and is definitely not this story. Flagged, not smuggled.
+    font-size: 0.875rem;
+  }
+}
+
+// The previews size to their CONTENT and the button group follows immediately after them
+// (PQ-13 — items flow from the start; pushing to the edge is an explicit override, never
+// the default). `flex: 1 1 auto` here handed the previews all the slack, which shoved the
+// buttons against the right edge with a canyon between (John, 2026-07-29). `0 1 auto`
+// takes only what the frames need; the leftover becomes empty space on the right, which is
+// what slack is supposed to look like.
+.tlr-hero-image-group__image {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+// WITH NO IMAGE the image slot is just an "Add background image" link, so the CTA group
+// would sit immediately after it — hard left, under the eyebrow/headline column, in a row
+// that otherwise reads as a second column (John, 2026-07-29).
+//
+// So when there is no image the slot claims the width of the copy column above it. The
+// flex gap then supplies the same 24px the copy group uses, and the CTA group's left edge
+// lands exactly where the Body textarea's does — the two right-hand items line up down the
+// tab. The moment an image IS chosen the rule stops applying and the group slides back
+// against the previews, which is the behaviour it already had.
+.tlr-hero-image-group--noimage .tlr-hero-image-group__image {
+  flex: 0 0 $hero-button-col;
+}
+
+// The link-only state is the CTA group at rest: no input to size it, so it would collapse
+// to the link's own width and stop aligning with anything. Holding the column keeps the
+// "Add CTA button" link on the same left edge the fields will appear on.
+.tlr-hero-button-group--empty {
+  flex: 0 1 $hero-button-col;
+}
+
+// One 300px form group — label, link, and the both-halves hint as one object.
+.tlr-hero-button-group {
+  flex: 0 1 $hero-button-col;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+
+  input {
+    width: 100%;
+  }
+  .tlr-admin-hint {
+    margin: 0;
+  }
+}
+
+// The read-only authorship meta, now a full-width footer beneath the two config blocks
+// (John, 2026-07-04) — Created / Last updated / Author / Last edited by. Quiet utility
+// chrome that recedes below the form; a top hairline separates it from the fields above.
+.tlr-admin-page-meta-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // the meta row sits at the TOP of the band, just under the border
+  align-content: flex-start;
+  gap: 0.25rem 1.5rem;
+  margin-top: $tlr-space-6;
+  // Full-bleed: negate the tabpanel's L/R gutter so the border + band reach the SCREEN
+  // edges, then re-inset the meta content by the same gutter (the tabpanel's own bleed
+  // idiom, not a brittle one-off). Grows to fill the rest of the tab so the footer-coloured
+  // zone runs from the border down to the editor footer (John, 2026-07-04).
+  flex: 1 1 auto;
+  @include tlr-wb-bleed; // ADR-0106 §2 — the one edge-to-edge mechanism
+  padding-block: $tlr-space-4 $tlr-space-8;
+  border-top: 1px solid var(--tlr-color-border, #{$tlr-color-border});
+  // Soft shadow just BELOW the border line (inset, so it reads under the top edge inside
+  // the band) — the depth cue mirrors the editor footer's own hairline shadow.
+  box-shadow: inset 0 6px 8px -6px rgba(0, 0, 0, 0.16);
+  // The zone below the border matches the editor footer's surface (John, 2026-07-04).
+  background-color: $tlr-color-editor-surface;
+
+  .tlr-admin-field-stack {
+    gap: 1px;
+  }
+}
+// Every caption + value in the footer 15% smaller (John, 2026-07-04). The Label/Value
+// primitives size in rem (root-relative), so a container font-size won't cascade — scale
+// each by structural role: label = first child (0.8rem), value = last child (readonly).
+.tlr-admin-page-meta-footer > * > :first-child {
+  font-size: calc(0.8rem * 0.85);
+}
+.tlr-admin-page-meta-footer > * > :last-child {
+  font-size: calc(#{$tlr-font-size-value-readonly} * 0.85);
+}
+// The Page tab's content column fills the tab height so the meta band can grow to the
+// bottom (scoped by :has to the Page tab — the only tab with the meta footer).
+// BACKLOG-0449: NOT a module tab. A module pillar's Page settings side panel carries the same
+// footer, so `:has` matched the Blog console too and made its module box `1 0 auto`: it could
+// not shrink to the frame, and the panel scrolled 76px past the Table's own scroller (measured
+// at 1440×900 on 75 posts: module 882px in an 821px frame).
+body[data-editor] .tlr-admin-tabpanel:has(.tlr-admin-page-meta-footer):not(:has(.tlr-admin-module)) > * {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+
+.tlr-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 2rem;
+}
+.tlr-admin-table th,
+.tlr-admin-table td {
+  text-align: left;
+  // Durable breathing space BETWEEN columns (John, 2026-07-12): content-sized columns
+  // otherwise butt together with only a hair of gap, leaving no room for the sort pointer
+  // or the eye to separate short headers (SOURCE·ITEMS·SHOW). 0.875rem each side → ~1.75rem
+  // between columns, always — independent of content.
+  padding: 0.5rem 0.875rem;
+  border-bottom: 1px solid var(--tlr-color-border, rgba(0, 0, 0, 0.1));
+  vertical-align: middle;
+}
+// The table primitive's own border, not the panel's — the LAST row never needs a
+// bottom rule (nothing below it to separate from); true for every table instance,
+// not a per-table choice (John, 2026-06-30).
+.tlr-admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.tlr-admin-row-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  // Policy (ADR-0031): row-action links (Edit) read in our link-blue, not the theme's
+  // brand-ink. The Button `.text` variant colours from `--tlr-btn-link-color`, which the
+  // generated theme sets to a dark brand tone (root.tsx) — override it back to the fixed
+  // accessible link-blue for the whole action cluster (same posture section-editor.scss
+  // takes for editor links). The icon delete opts out (it colours from --tlr-color-text).
+  --tlr-btn-link-color: #{$tlr-color-link};
+}
+
+// Policy (ADR-0031): a COUNT cell (e.g. Tags' "Pages", Feeds' "Items") shows the number
+// ALONE — no "pages"/"items" label in the cell (the column header carries the noun) — in
+// Plex medium with tabular figures, the same numeral voice as the toolbar count stat
+// (ADR-0106). Pair with the column's `align: "center"` so the value centres
+// under its (never-wrapping) header, which drives the column width.
+.tlr-table-count {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  font-variant-numeric: tabular-nums;
+  color: var(--tlr-color-heading, #000);
+}
+// Table-row delete (icon Button, TrashIcon) — quiet grey at rest, danger red only on
+// hover/focus. Same restraint as the block-stack trash (.tlr-blockstack-remove,
+// section-editor.scss): no resting tone="danger", so a list of rows doesn't read as a
+// row of warnings (John, 2026-06-30). Compound selector (not just `.tlr-admin-row-delete`)
+// is load-bearing: it must outrank Button.module.scss's `.icon` base color, which is the
+// same specificity (one class) and loads AFTER this global sheet — a bare single-class
+// rule here loses that tie and silently never applies.
+.tlr-admin-table .tlr-admin-row-delete {
+  color: $tlr-color-text-muted;
+}
+// The hover/focus pair needs an EXTRA specificity bump (repeated class, not just the
+// `.tlr-admin-table` ancestor): Button.module.scss's `.icon:not(:disabled):hover` is
+// ALSO (0,3,0) — same tie as above, one level deeper — and on this route's bundle it
+// loads after this sheet and wins, so the icon silently never reddens on hover without
+// this (John, 2026-06-30, found via live devtools — verify with a real cursor, not
+// dispatchEvent, which never sets :hover).
+.tlr-admin-table .tlr-admin-row-delete.tlr-admin-row-delete:hover,
+.tlr-admin-table .tlr-admin-row-delete.tlr-admin-row-delete:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+// Page title — the table's primary column. The Workbench speaks one family (ADR-0106), so
+// the title is Plex like everything around it; it leads by SIZE and a MEDIUM weight, not by
+// borrowing the site's display face. Medium, not semibold: in a list of eight titles the
+// name should state, not shout — the size already does the leading.
+.tlr-page-title {
+  font-family: $tlr-wb-font; // the Workbench face, IBM Plex Sans (ADR-0106)
+  font-weight: $tlr-wb-weight-medium; // Plex medium — a real vendored cut (ADR-0106)
+  font-size: 1.2263rem; // list-scale display size −10% (EDT-01 / ADR-0031): the primary
+  // value states rather than shouts, so a dense admin list stays calm for an overwhelmed
+  // author (was 1.3625rem, John 2026-07-01 devtools). Scoped to the first-col value only.
+  letter-spacing: 0;
+  color: var(--tlr-color-heading, #000);
+}
+// HOME/PILLAR tags beside a title now use the shared Badge primitive (same atom as
+// the Status column's PUBLISHED). This wrapper only carries the gap + vertical
+// centring the primitive itself doesn't set.
+.tlr-page-tag {
+  margin-left: 0.5rem;
+  position: relative;
+  top: -4px; // optical nudge onto the (now larger) title baseline (John, 2026-07-01 devtools)
+}
+
+// Read-only page metadata (created/updated/author/workbench) — a compact key/value
+// row. Low-chrome; the values carry the ink (Tufte).
+// Page status + metadata block at the top of the Page tab (moved here from the
+// editor header). A quiet recessed band that separates the page's own data from
+// the editable fields below it.
+// Label-over-control stack for a BARE control (e.g. the Layout Segmented) — the same
+// vertical rhythm the TextInput/Select `.field` wrappers give their label→input pairs, so a
+// hand-placed control lines up with the primitive fields around it (John, 2026-06-25).
+.tlr-admin-field-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+// (The legacy `.tlr-admin-form` raw-input/label skin was ripped out 2026-06-09:
+// every form now renders through the TextInput/Select primitives — controlled
+// for the engine forms, uncontrolled for plain-Form POSTs — so there is ONE input
+// look with no skin to override it. Layout comes from <Stack>; messages from
+// `.tlr-admin-hint`; the action row keeps `.tlr-admin-actions` below.)
+.tlr-admin-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  // ADR-0105 canon rule 6 (John, 2026-10-01: "never let wayfinding (titles) and actions (buttons)
+  // scroll out of sight"). The row FOLLOWS its fields and pins to the bottom of the scroller only
+  // when it would otherwise fall off screen: a short form keeps its button right under the last
+  // field, with no gulf down to the window's edge on a large screen ("weird in large screens with
+  // huge white space below 'short' form"), and a long one keeps it on the bottom edge with the
+  // fields scrolling behind ("nice - thats what I want").
+  position: sticky;
+  // A sticky child pins inside its scroller's padding; the scroller publishes that bottom inset
+  // (`--tlr-scroll-pad-end`, SidePanel's body) and the row sits past it, flush on the edge, so no
+  // field can scroll through a strip beneath the buttons. 0 where the scroller has none (the
+  // editor tab panel). Not a band painted downward: at rest that would cover what follows the row.
+  bottom: calc(-1 * var(--tlr-scroll-pad-end, 0px));
+  z-index: 3;
+  padding-block: $tlr-space-2;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+}
+// An action row INSIDE a card in a list (a review's Approve / Reject) is not the view's closing
+// row, so it stays in flow (DOD-3 L-3): pinned, a card's buttons covered the end of its own text
+// as the card crossed the bottom edge. The list's own head holds the view's actions.
+.tlr-admin-actions.tlr-admin-actions--inline {
+  position: static;
+  padding-block: 0;
+  background: none;
+}
+
+// Two Badges sharing one table cell (Users' Status column: "Inactive" +
+// "Reset email failed", BACKLOG-0094 item 3) — a plain inline-flex row with a
+// small gap, no baseline nudge needed since both children are the same Badge
+// primitive at the same height (unlike `.tlr-page-tag`, which offsets a badge
+// against a much taller title).
+.tlr-status-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+}
+
+// (The global raw-`button{}` skin was ripped out 2026-06-09. There is no generic
+// element-level button style any more: every button is the <Button> primitive or
+// a self-contained component control with its own scoped style — Table's sort +
+// pager buttons, the ops/design disclosure. A bare <button> is no longer a thing.)
+
+.tlr-admin-upload {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--tlr-color-border, rgba(0, 0, 0, 0.1));
+  @include tlr-wb-bleed; // ADR-0106 §2
+}
+.tlr-admin-uploaded {
+  margin-top: 1rem;
+}
+.tlr-admin-uploaded pre {
+  background: var(--tlr-color-surface, rgba(0, 0, 0, 0.05));
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+// HERO-01 Part B — dual hero preview (Pattern tab). Two true-to-final crops sit side by
+// side: WIDESCREEN (16:9, the desktop hero) and MOBILE (9:16), each labelled. Both paint
+// with the SAME `background-size: cover; background-position: center` the live ImageHero
+// uses (image-hero.scss), so the author previews the ACTUAL framing per viewport, not an
+// approximation (John, 2026-07-04). "Change image" sits beneath (in the JSX Stack).
+.tlr-hero-previews {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: $tlr-space-6;
+}
+.tlr-hero-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px; // label sits tight to its frame — one rhythm with the form fields
+}
+// Both frames share a fixed height so their tops and bottoms line up; the aspect-ratio
+// derives each width (widescreen 320px, mobile 101px). px for the frame box — container
+// geometry (PQ-16). The grey fill shows behind the image while it loads.
+.tlr-hero-preview-frame {
+  height: 180px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: $tlr-color-surface;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+}
+.tlr-hero-preview-frame--wide {
+  aspect-ratio: 16 / 9;
+}
+.tlr-hero-preview-frame--tall {
+  aspect-ratio: 4 / 5; // matches the D-08 mobile rendition (true-to-final preview)
+}
+// The pillar card's OWN crop (ALBUM-03/04), forked off `--tall` on 2026-08-16. It used to
+// share `--tall` — a card was 4:5 too, until `.tlr-page-card-media` widened to 4:3
+// (2026-08-15) and the two stopped being the same shape. Sharing the class after that
+// would have shown the cover author a 4:5 preview for an image the public card now serves
+// at 4:3 (see the `.tlr-page-card-media` comment below for the full story).
+.tlr-hero-preview-frame--card {
+  aspect-ratio: 4 / 3;
+}
+// BACKLOG-0511 — the footer image's preview: the footer's band, under the scrim the public footer
+// paints (`--tlr-quote-overlay` at `--tlr-footer-scrim`, which the Brand field sets from
+// lib/footer-image.ts). Width-led, not the fixed 180px height: a band is wide and short, and at
+// 180px tall it would be 576px wide, past a phone. 320px, the same as the wide frame, and never
+// wider than the field. Two classes, so it outranks `.tlr-image-control-frame { width: auto }`
+// below (which lets the other frames derive their width from the shared 180px height): this
+// frame is the one that derives its HEIGHT from its width instead.
+.tlr-image-control-frame.tlr-hero-preview-frame--footer {
+  position: relative;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 5;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(
+      in srgb,
+      var(--tlr-quote-overlay, #{$tlr-default-brand-primary}) var(--tlr-footer-scrim, 60%),
+      transparent
+    );
+  }
+}
+.tlr-footer-image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+  .tlr-admin-hint {
+    margin: 0;
+    max-inline-size: 48ch;
+  }
+}
+// D-08 focal picker — the Mobile preview is a clickable button; a crosshair invites the
+// click and a dot marks the chosen focal point. Button reset so it reads as the frame.
+.tlr-hero-focal {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: crosshair;
+}
+.tlr-hero-focal-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+// ALBUM-04 — the page cover preview. ONE frame (a card is only ever one shape), reusing
+// the hero's base frame + focal-dot rules (`.tlr-hero-preview-frame`, `.tlr-hero-focal`,
+// `.tlr-hero-focal-dot`) rather than forking a second set of nearly-identical geometry
+// (PQ-4) — only the aspect-ratio modifier is its own (`--card`, 4:3, see above), forked
+// from the hero's `--tall` (4:5) on 2026-08-16 when the two crops diverged. The wrapper
+// exists only to stop the frame stretching to the Stack's width — the frame's height
+// drives its width via the aspect ratio, and content flows from the start (PQ-13).
+// The cover is its own block in the Fitting column, and it needs to read as one: real air
+// separating it from the meta description above and Tags below, and almost none between
+// its label and the frame that label names (John, 2026-07-29). The Stack's uniform gap
+// gave it the opposite — evenly spaced from its neighbours AND from its own label, so the
+// label read as a sibling field rather than as this control's name.
+// What the page shares, and why (BACKLOG-0487): the picture, then the sentence.
+.tlr-share-note {
+  display: flex;
+  align-items: flex-start;
+  gap: $tlr-space-2;
+  margin-block-start: $tlr-space-2;
+
+  img {
+    flex: none;
+    border-radius: $tlr-radius-sm;
+    object-fit: cover;
+  }
+}
+.tlr-cover-block {
+  margin-block: 28px;
+}
+
+// The COMPACT cover — the one that opens the Pattern column (John, 2026-08-04). Same frame,
+// same 4:3 crop (2026-08-16 — was 4:5 when this rule was written), 30% less of it:
+// 180px → 126px, which the aspect ratio turns into a 168px box. Only the HEIGHT is stated,
+// exactly as the full-size rule does, because the width is
+// `auto` and the ratio derives it — stating both would make the ratio inert (the bug written
+// up at .tlr-image-control-frame below, which cost this frame its crop once already).
+//
+// ITS MARGINS ARE THE ROW'S, NOT THE STACK'S (John, 2026-08-04, measured in the browser).
+// -8px on top, 0 beneath. The negative top is an OPTICAL correction, not a nudge: this block
+// is `display: block`, so its <Label> renders inline and carries half-leading, while the
+// "Design" label beside it is a flex item with none — 8px is what that costs, and lifting the
+// block puts the two label baselines on one line. (Same cause as the `display: flex` fix on
+// the item column's first cover block, further down; there the container could be changed,
+// here it cannot without re-flowing the picture.)
+// Nothing beneath: the actions already close the block, and 28px under them only pushed the
+// row's bottom past the toggles' for no gain.
+.tlr-cover-block--compact {
+  margin-block: -8px 0;
+
+  .tlr-image-control-frame {
+    height: 126px;
+  }
+}
+
+// The Pattern column's head: the cover on the left, the two toggles beside it (John,
+// 2026-08-04). Top-aligned, so the "Cover image" and "Design" labels sit on one line and the
+// column opens with a single horizontal read instead of a tall stack.
+//
+// It WRAPS, and the cover is the item that gets to keep its size: at a narrow column the
+// toggles drop beneath the picture rather than squeezing a three-option Segmented into a
+// space that would force it to scroll (PQ-15).
+.tlr-pattern-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: $tlr-space-5;
+}
+
+// Design and Style side by side when the column has room, wrapping to stacked when it does
+// not (John, 2026-08-16) — supersedes the 2026-08-04 "F" (always-stacked, sharing a left
+// edge): on a wide Pattern column two short Segmented controls sitting one atop the other
+// left the row looking unfinished, and there was width going begging beside Design's row
+// the whole time. `flex-wrap: wrap` is what keeps the narrow case working exactly as before
+// — Style still drops beneath Design the moment the column can't hold both.
+.tlr-pattern-toggles {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $tlr-space-4 $tlr-space-6;
+}
+
+// The cover frame keeps its own size (the card's 4:3 at the column's width); the
+// composition around it — frames beside actions, the trash's danger hover — moved to the
+// ImageControl primitive when the third copy of it appeared (John, 2026-07-29).
+
+// TRUE TO THE DESTINATION (John, 2026-07-28). The cover preview must show the author the
+// actual card crop — what this image BECOMES in the child-page album card — rather than
+// the wide letterbox it was. The rendition was already correct (`?w=400&ar=` + the focal
+// point, the card's exact 1x request — page-cover.ts); only the box it was poured into was
+// wrong, and for a non-obvious reason.
+//
+// ONE declaration does it, and the whole bug lives in this line. `.tlr-hero-focal` sets
+// `width: 100%`, which resolved against the full Stack; `.tlr-hero-preview-frame` sets
+// `height: 180px`. With BOTH a width and a height specified, `aspect-ratio` is ignored
+// entirely — a ratio only gets to derive a dimension when the OTHER one is auto. So the
+// variant class was never wrong, it was INERT, and the frame rendered full-width at a
+// fixed 180px. Returning the width to `auto` lets the ratio do its job again — this held
+// for `--tall` (4:5, deriving 144px) when written 2026-07-28, and holds unchanged for
+// `--card` (4:3, deriving 240px) after the 2026-08-16 fork; the fix is in the shared base
+// rule, not the variant, so neither crop can regress into the inert state on its own.
+//
+// The cover's 240x180 no longer matches the hero's Mobile 4:5 preview at 144x180 — that
+// pairing held only while the two crops were the same shape (both 4:5) and broke the
+// moment the card diverged to 4:3. The two frames still share a HEIGHT (both 180px, from
+// the common base rule), so their tops and bottoms still line up on this screen; only the
+// width differs now, which is correct — they are different crops and should read as such.
+// The original pairing rationale — one height, the author judging the CROP, not measuring
+// the card (John's call, on the rendered page) — still holds; only the WIDTH now differs,
+// because each frame shows the crop it actually serves, and the two crops are no longer
+// the same one.
+//
+// Single class, placed AFTER the rule it corrects, so it wins on source order.
+// Applies to EVERY ImageControl frame now, not just the cover's — the primitive made the
+// three controls one, and this correction was always about the frame rather than about
+// which screen it sat on.
+.tlr-image-control-frame {
+  flex: 0 0 auto; // the flex wrapper must not shrink the frame back down
+  width: auto;
+}
+// The focal frame needs its ring INSIDE its own border, not floating 3px outside it:
+// the frame is a filled image box, and the global ring's `outline-offset: 3px` reads as
+// a halo detached from the control. Offset only — the colour deliberately stays the
+// global `--tlr-color-link` custom property (which the theme can override at runtime),
+// NOT the SCSS variable, so this cannot drift from every other focus ring in the app.
+.tlr-image-control-frame:focus-visible {
+  outline-offset: -2px;
+}
+// The hero CTAs ("Add hero image" empty state, "Change image" beneath the previews) flow
+// from the START (PQ-13): flex-start stops the Stack/column from stretching the text button
+// full-width and drifting its label to the far edge (John, 2026-07-04).
+.tlr-hero-cta {
+  align-self: flex-start;
+}
+
+// Library header — the section title and its quiet "Upload image" text CTA sit on
+// one line, flowing from the START (PQ-13): the action reads as a peer of the
+// heading, next to it with a gap, never flung to the far edge. Shown only when the
+// library is POPULATED; the empty state's invite is the standalone block below.
+.tlr-admin-library-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  h3 {
+    margin: 0; // Stack owns the vertical rhythm; drop the heading's own margin
+  }
+}
+
+// Empty-state invite — a centered standalone block that OWNS the empty library
+// space (classic drop-zone feel, John 2026-06-27): the loud solid CTA sits in the
+// middle of the dashed frame rather than baseline-aligned beside the heading.
+.tlr-admin-library-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  margin-top: 1rem;
+  border: 1px dashed $tlr-color-border;
+  border-radius: $tlr-radius-md;
+}
+
+// One Images-tab accent: the primary invite paints LINK-BLUE — the same accessible
+// action color the active Segmented segment and the quiet text CTA already use —
+// not the runtime brand fill. Overrides the Button solid vars with the link token
+// (white on #0066cc clears WCAG AA; the brand-purple fill would be the only second
+// accent on the tab otherwise).
+.tlr-admin-invite-cta {
+  --tlr-btn-solid-bg: #{$tlr-color-link};
+  --tlr-btn-solid-text: #{$tlr-color-text-on-link};
+}
+
+// --- Image library (editor): simple split — on-this-page / all-images --------
+// Functional shape for the multi-image + reuse feature; richer picker is the
+// next UI iteration. Metadata inside each card uses the Label/Value/Date primitives.
+.tlr-admin-images-split {
+  display: grid;
+  // auto-fit so the split responds to its PANE width, not the viewport: the library now
+  // lives in MediaSplit's resizable left pane, so it must collapse to one column when the
+  // pane is narrow (Galleries drawn wide) even on a wide screen.
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+.tlr-admin-image-grid {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); // room for the 180px-tall box
+  gap: 1rem;
+}
+// BACKLOG-0198 — the one action a library card carries again: Delete where nothing names
+// the upload, "In use: N" where something does. A short row under the card, flush left
+// (PQ-13); the DeleteButton primitive owns its own colour and shape.
+.tlr-media-card-foot {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 4px;
+}
+.tlr-media-card-uses {
+  min-width: 0;
+  > summary {
+    cursor: pointer;
+  }
+  > ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+}
+// .tlr-admin-image-card, its thumb override, the footer, and the info-popover rules that
+// used to live here were all removed 2026-09-01 — the page Images tab's card is now the
+// shared MediaCard primitive (MediaCard.module.scss), and the attach/detach action + its
+// "i" info popover are gone (see workbench.$slug.media.tsx's header comment). DOD-4.
+.tlr-admin-image-snippet {
+  margin: 0;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.7rem;
+  background: var(--tlr-color-surface, #f7f7f8);
+  border-radius: 3px;
+  overflow-x: auto;
+}
+
+// Brand-colour editor (Site tab, HERO-01): a vertical stack of ColorInput
+// primitives — each owns its swatch + hex field + status line. Layout only here.
+.tlr-brand-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// Logo previews — row flows from the start (the default); the swatch sits on a checkerboard so
+// the transparent square padding is visible (proof: pad-to-square, never crop).
+.tlr-admin-logo-previews {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.tlr-admin-logo-previews figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+}
+.tlr-admin-logo-swatch {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border: 1px solid var(--tlr-color-border, rgba(0, 0, 0, 0.12));
+  border-radius: 4px;
+  // 8px checkerboard so transparent padding reads against either page tint.
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 0, 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(0, 0, 0, 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.08) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+// --- UPM-04: hierarchy, reorder, parent picker, tags -------------------------
+
+// Indented child page in the grouped pages table — applied to the Title cell's
+// span on a child row (depth > 0), in the grouped view only. The indent + a
+// leading └ branch is the visual cue; the "pillar" badge on the parent is the
+// explicit, non-colour signal that a page has children. Standalone (not row-
+// scoped) so it works inside the Table primitive's own <tr>.
+.tlr-admin-indent {
+  display: inline-block;
+  padding-left: 1.5rem;
+  position: relative;
+}
+.tlr-admin-indent::before {
+  content: "└";
+  position: absolute;
+  left: 0.25rem;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+
+// Pillar disclosure (BACKLOG-0032) — the control that opens a pillar's children in place.
+// A real <button>, so it is keyboard-operable and carries aria-expanded; the Pointer inside
+// it is decorative and rotates rather than swapping glyph (ADR-0019: right = closed/open it,
+// down = open/close it).
+//
+// 44px is the pointer-target floor (ADR-0065) and it is met by the padding, not by the
+// visible mark — a 44px ink blob beside every pillar title would dominate a list whose whole
+// job is to be scannable. The negative margin pulls the enlarged box back so the title still
+// sits on the same left edge it did before this control existed (PQ-15: the row's geometry
+// is unchanged; only the affordance is new).
+.tlr-page-disclosure {
+  appearance: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -14px 0 -14px -14px;
+  vertical-align: middle;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+.tlr-page-disclosure:hover {
+  // Depth through contrast (PQ-11): the resting control is recessed, hover brings it forward.
+  color: var(--tlr-color-heading, #000);
+}
+
+// The number of pages behind a SHUT pillar. Deliberately not a Badge: the two Badges on this
+// row (home, module) state a page's KIND, and a count is a different kind of fact — giving it
+// the same chrome would say the three are peers when only two are (PQ-2).
+.tlr-page-childcount {
+  margin-left: 0.5rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tlr-color-text-muted, #5c5550);
+}
+
+// Move-up/down controls: real buttons, keyboard-operable (AC-UPM04.04). Side by
+// side, generous hit target. Disabled at the ends of a group.
+.tlr-admin-reorder {
+  display: flex;
+  gap: 0.25rem;
+}
+// Overridden state (John, 2026-07-01): when a column sort/filter is active, manual
+// sequencing is overridden — the controls STAY in place (no reflow / table redraw) but go
+// non-interactive and dim an extra 15% to read as "overridden, not gone".
+.tlr-admin-reorder--overridden {
+  opacity: 0.85;
+  pointer-events: none;
+}
+.tlr-admin-reorder form {
+  margin: 0;
+}
+.tlr-admin-hint {
+  display: block;
+  font-weight: $tlr-wb-weight; // Plex regular (no 300 cut; the muted colour keeps it quiet)
+  font-size: 0.8rem;
+  color: var(--tlr-color-text-muted, #5c5550);
+  margin-top: 0.25rem;
+}
+
+// Tag assignment on the page editor.
+// Page-tab body below the status row: the page's own fields, then the Tags block beside
+// them — both flowing from the START (left), never spread to the screen edges (PQ-13). On a
+// narrow tab the row wraps so Tags drop BELOW the fields (John, 2026-06-25). Tags are
+// secondary categorisation — they sit aside, after the fields, not pushed to the far edge.
+.tlr-admin-page-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-start; // flow-start default (PQ-13) — content reads left→right
+  gap: $tlr-space-6 $tlr-space-8; // row gap when wrapped / column gap between fields ↔ tags
+}
+.tlr-admin-page-fields {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4; // the medium field rhythm the parent Stack used to give these
+  // Do NOT grow (PQ-13): the field column keeps its natural width so the Tags sit right
+  // after it, left-to-right — growing it would shove Tags to the far screen edge.
+  flex: 0 1 320px;
+  min-width: 0;
+}
+
+// Tags field (John, 2026-07-04) — NO bordered block; it reads like any other labelled field
+// (the Label primitive above, chips + the +Tag affordance below, flowing from the start).
+.tlr-admin-tags-field {
+  gap: $tlr-space-2; // a touch more room than the default field-stack (chips + button)
+}
+.tlr-admin-tags-field .tlr-tags-block-chips {
+  justify-content: flex-start; // flow-start (PQ-13), not centred like the public block
+}
+// Accent swatch — decorative only (aria-hidden); the tag name is the real label
+// (color discipline / PQ-6: color is never the sole signal). A thin border keeps
+// a near-white swatch visible against the page.
+.tlr-admin-tag-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid var(--tlr-color-border, rgba(0, 0, 0, 0.3));
+  flex: 0 0 auto;
+}
+
+// The Tags first-column cell (EDT-01 / ADR-0031): the accent swatch beside the tag name
+// in the display face (.tlr-page-title), at rest. Inline-flex so the swatch and
+// the name centre on one line. (The old in-row `.tlr-admin-tag-edit` inline editor was
+// retired here — editing moved to the SidePanel, the shared admin-list edit gesture.)
+.tlr-admin-tag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// --- Galleries tab (editor chrome) — functional first floor -------------------
+.tlr-admin-gallery {
+  margin-top: $tlr-space-6;
+  padding: $tlr-space-4;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+}
+// The image count as a STAT — a display-face numeral over a small utility label (the brand's
+// numeral voice). The gallery-overview head now uses the GallerySummary primitive (which owns
+// its own count); this global remains for the Image-block gallery preview (BLOCKS-05, #2).
+.tlr-admin-gallery-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // stat sits right after the name — numeral centred over its label
+  line-height: 1;
+  gap: 2px;
+}
+.tlr-admin-gallery-count-num {
+  font-family: $tlr-wb-font; // the Workbench face, IBM Plex Sans (ADR-0106)
+  font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+.tlr-admin-gallery-count-label {
+  font-family: $tlr-wb-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+// The body's action row: "+Images" (link-blue utility, the .tlr-media-panel-add skin) on the
+// left, the quiet/red-hover remove trash pushed to the far right (John, 2026-07-09).
+.tlr-admin-gallery-actions {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-3;
+}
+.tlr-admin-gallery-body {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+  margin-top: $tlr-space-4;
+}
+// Row 1 of the expanded body: the two text inputs fill the line — 40% name / 60% display
+// title (2fr : 3fr) — so the pair reads as one full row (John, 2026-07-10). The inputs drop
+// their default 300px cap here and fill their cell.
+.tlr-admin-gallery-fields {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: $tlr-space-4;
+}
+.tlr-admin-gallery-fields input {
+  max-width: none;
+  width: 100%;
+}
+// Row 2: the two toggles on their own line, each at its natural size, flowing from the left
+// (an F-shape scan for the reader). A comfortable gap sets them apart without stretching.
+.tlr-admin-gallery-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-6;
+  align-items: start;
+}
+// The gallery image grid is the MediaTileGrid primitive (BACKLOG-0434), shared with the video
+// gallery's films; its rules live in MediaTileGrid.module.scss. What stays here is the image
+// gallery's own: the empty tile and the panel's preview.
+.tlr-admin-gallery-tile-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  font-family: $tlr-wb-font;
+  font-size: 0.6875rem;
+  color: $tlr-color-text-muted;
+}
+// The image as it publishes, at the top of its item panel: the published 4:3 crop (ItemPanel caps
+// the height).
+.tlr-admin-gallery-item-preview {
+  display: flex; // centres the "No image" line; an <img> is unaffected
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-surface;
+}
+
+// ── Gallery overview: a stacked ROW per gallery ────────────────────────────────
+// Each gallery is a row that LEADS with its cover (the first placed image, cropped 4:3
+// exactly as the published gallery shows it, sized to read), then the name, the count stat,
+// and the disclosure arrow. Click the row → the Pointer branded-rotates (down→up) and the
+// box EXPANDS in place to the full detail below (John, 2026-07-10). Each row/box caps at
+// 650px so the panel reads at a comfortable measure.
+.tlr-admin-gallery-overview {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+  // Match the left library grid's top inset (.tlr-admin-image-grid margin-top: 0.5rem) so
+  // both panes of the Images tab carry the SAME top-padding under their sticky headers.
+  margin-top: 0.5rem;
+}
+.tlr-admin-gallery-overview > .tlr-admin-gallery {
+  margin-top: 0;    // the container gap owns the vertical rhythm
+  max-width: 650px; // cap each row — and so the panel — at a comfortable measure
+}
+// The collapsed row (cover · name+caret · count+badge · remove) is the GallerySummary
+// primitive; its styles live in GallerySummary.module.scss.
+// Per-item image control: the thumbnail + its "Change / Choose image" trigger, flowing
+// from the start (PQ-13). The image is chosen via the shared picker (John, 2026-07-08).
+.tlr-admin-gallery-item-image {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+}
+// --- Site tab: Brand | Contact two-column + the clickable icon tiles (ICON-01) ------
+// Two-column "config page" template (John, 2026-06-29) — the Brand | Contact layout
+// generalised for config-style editor tabs: two equal columns split by a vertical
+// saddle-stitch seam. Reusable — a config tab renders two column children with an
+// <hr class="tlr-seam tlr-seam--vertical"> between them. The middle track is exactly
+// the seam gauge; align-items: stretch lets the seam run the full column height.
+.tlr-config-grid {
+  display: grid;
+  // (Its own 15px top margin — "extra breathing room above the section headings", John
+  // 2026-06-30 — retired 2026-09-30: the tab gap above every tab's first title is now one
+  // token owned by the layout, --tlr-wb-tab-gap, and a grid adding its own fought it.)
+  // The Brand column sizes to its CONTENT (max-content), so the seam pulls LEFT to hug
+  // it rather than sitting mid-grid with dead space (John, 2026-06-29). The Contact
+  // column takes the rest, and gets extra padding so the form does not hug the stitch —
+  // a small gap left of the seam, a generous one to its right.
+  // `minmax(0, 1fr)`, not `1fr`. A bare `1fr` is `minmax(auto, 1fr)`, and that `auto`
+  // minimum is the track's MIN-CONTENT width — so a single wide child (the Panel-code
+  // editor, which paints at its 1024px assumed width before it measures) ratchets the
+  // column past the grid's own box and every field in it stops reflowing. Measured:
+  // a 652px grid reporting a 1023.98px column (John, 2026-07-29). The 0 floor lets the
+  // track shrink and hands the overflow back to the child, where it belongs.
+  grid-template-columns: max-content var(--tlr-seam-gauge) minmax(0, 1fr);
+  column-gap: $tlr-space-6;
+  align-items: stretch;
+  // A column pads nothing, so a list inside one runs its rules to the COLUMN's edges and no
+  // further — never across the stitched seam into its neighbour (ADR-0106 §2).
+  > * {
+    --tlr-wb-bleed: 0px;
+  }
+
+  // Whitespace around the stitched border (John, 2026-06-30): the vertical seam starts
+  // DOWN level with the section-heading text (≈10px) and keeps breathing room at the
+  // bottom, so the stitch never runs hard into the container edges (px, not rem — PQ-16).
+  > .tlr-seam--vertical {
+    margin-block: 10px 16px;
+  }
+
+  // EACH COLUMN'S TITLE HOLDS ITS PLACE while the column scrolls beneath it (John,
+  // 2026-08-04). Scrolled a screen into a long form, both headings had gone — the two
+  // columns became two anonymous stacks of fields and the only way to tell Fitting from
+  // Pattern was to scroll back up. The heading is the answer to "where am I", so it stays
+  // on screen (PQ-9: the top of the screen is content and orientation, not chrome).
+  //
+  // WHY THIS BELONGS TO THE TEMPLATE, not to the Page tab: every screen built on the
+  // vertical-seam grid has the same two-heading shape — Fitting|Pattern, Brand|Contact,
+  // Email·Social|Payments — so it is one rule here rather than three copies that drift.
+  //
+  // It sticks to `.tlr-admin-tabpanel`, which is THE editor scroll frame (it declares
+  // itself so, above): `top: 0` therefore pins the heading at the top of the panel, right
+  // under the lifted tab bar. The background is written EXACTLY as the panel declares its
+  // own, so the two can never resolve to different colours and content can never be seen
+  // ghosting through a pinned title.
+  //
+  // AT EVERY WIDTH (BACKLOG-0302, John 2026-10-01: "yes house style should broadly translate to
+  // phones"). It was desktop only (2026-08-04: "a band of chrome eating a screen that has none to
+  // spare"); canon rule 6 outranks that. Stacked into one column below 1024px, each column's
+  // title pins while ITS column is in view, so the reader always knows which one they're in.
+  > * > .tlr-section-head {
+    position: sticky;
+    top: 0;
+    // Above everything in its own column. The lifted tab bar is `position: fixed` at
+    // z-index 6 and stays above this deliberately — the heading pins UNDER the chrome
+    // line, it does not cover it.
+    z-index: 5;
+    background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+    // Air BENEATH the title: the fields sliding under it stop short of the type rather
+    // than touching it.
+    padding-block-end: $tlr-space-3;
+
+    // THE BAND PAINTS ABOVE THE TITLE TOO (John, 2026-08-04 — a field was visible in the
+    // strip over the pinned heading). A sticky element only paints its own box, and above
+    // that box sits the scroll frame's own top padding and this grid's top margin — 39px
+    // of transparent strip that a scrolled field slides up into and is seen through.
+    // Extending the same background upward closes it. It costs nothing when the heading
+    // is at rest or already flush: anything above the scrollport is clipped by the frame.
+    // `background: inherit` rather than a second copy of the token — one declaration, so
+    // the band and the heading can never resolve to different colours.
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      bottom: 100%;
+      height: 60px; // covers the panel's 24px top padding + the grid's 15px, with margin
+      background: inherit;
+    }
+  }
+
+  // Equal whitespace on BOTH sides of every seam, at the larger (right-hand) value
+  // (John, 2026-06-29). Generalised to N columns (John, 2026-09-02, when the Site tab
+  // grew a third): a `:first-child`/`:last-child` pair only ever describes a TWO-column
+  // grid correctly — a middle column (Contact, once the third landed) is neither, so it
+  // silently lost its padding on both sides and sat flush against both seams. Every
+  // column (not a seam) gets end-padding unless it IS the last, and start-padding unless
+  // it IS the first — for two columns that reduces to exactly the original rule; for
+  // three, the middle one now correctly carries both.
+  > :not(.tlr-seam--vertical):not(:last-child) {
+    padding-inline-end: $tlr-space-8;
+  }
+  > :not(.tlr-seam--vertical):not(:first-child) {
+    padding-inline-start: $tlr-space-8;
+  }
+
+  // Stack to a single column BELOW 1024px (John, 2026-06-29): the two-column config
+  // layout needs real width to breathe, so it wraps at the desktop breakpoint, not the
+  // narrow mobile one.
+  @media (max-width: ($tlr-breakpoint-desktop - 0.02px)) {
+    // Stack the columns; every seam between them turns horizontal.
+    grid-template-columns: minmax(0, 1fr); // same min-content trap as above
+    row-gap: $tlr-space-6;
+
+    // Stacked, a column after the first starts mid-page, so the band its title paints UPWARD
+    // (above) would cover the previous column's last fields while the title is at rest
+    // (BACKLOG-0302). Only the first column, whose title opens the grid, keeps it.
+    > * + * > .tlr-section-head::before {
+      content: none;
+    }
+
+    // No side padding once stacked — EVERY column, not just the outer two (same N-column
+    // generalisation as above; a middle column stacked to full width still wants zero
+    // inline padding, not the desktop gap it carried beside a seam it no longer has).
+    //
+    // SPECIFICITY (BACKLOG-0303): the desktop rule above is `> :not(.seam):not(:last-child)` /
+    // `:not(:first-child)`, (0,3,0); this one alone was `> :not(.seam)`, (0,2,0), so it lost on
+    // every phone and a stacked second column kept its 32px inset (Pattern sat 32px right of
+    // Fitting). Matching both selectors, later in the source, it wins as it was meant to.
+    > :not(.tlr-seam--vertical),
+    > :not(.tlr-seam--vertical):not(:last-child),
+    > :not(.tlr-seam--vertical):not(:first-child) {
+      padding-inline: 0;
+    }
+
+    .tlr-seam--vertical {
+      inline-size: 100%;
+      block-size: var(--tlr-seam-gauge);
+      --tlr-seam-lean: 118deg; // back to the horizontal '/'
+    }
+  }
+}
+// Page tab only (NOT the Site tab, which keeps its content-sized Brand column): the
+// FITTING identity form caps at 450px so the page's fields stay a calm, readable column
+// rather than sprawling the full width (John, 2026-07-04). Desktop-only override — at the
+// narrow breakpoint the base grid collapses to one column, which we leave alone. px, not
+// rem — container geometry (PQ-16).
+//
+// BACKLOG-0297 (John, 2026-10-01) replaces the 450px cap: the column is as wide as the Page
+// Title field, and the field is as wide as 60 characters, the recommended title length (what a
+// search result shows; the title suffix's cap, 0270). `min-content` lets the field's own width
+// set the track; `overflow-wrap: anywhere` on the column keeps a long unbroken word (a slug in
+// the address note) from claiming the track instead.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-config-grid--page {
+    grid-template-columns: min-content var(--tlr-seam-gauge) minmax(0, 1fr);
+  }
+}
+// SITE tab (John, 2026-09-18): a SECONDARY TAB ROW — Audience · Brand · Contact · Fine
+// Print · Export — replaced the three saddle-stitched columns (Brand | Contact |
+// Email·Analytics·Social, 2026-09-02) and the Export SeamBand. `.tlr-site-pane--*` are the
+// per-section wrappers (the bare `.tlr-site-pane` retired with its margin, 2026-09-30) — NOT `.tlr-site-section`, which is the site header's
+// section LABEL (uppercase, tracked, util face, above) and which the first cut of these
+// rules collided with, uppercasing every title and hint on the tab for an afternoon.
+// The measures the old columns held move onto the panes:
+//   - Contact keeps its 400px MEASURE (John, 2026-08-03) — held by every row, the full-width
+//     fields and the paired rows alike. The cap lives on the rows rather than on the inputs
+//     because a pair row is a flex container: capping only its inputs let the ROW keep the
+//     column's full width, so City stretched and State/region landed past the right edge
+//     every other field shares. Measured, not eyeballed.
+//   - Audience (Email · Analytics · Social) is the three in a ROW on a wide screen, seamed
+//     (John, 2026-09-18 pm: "spread the three items in a row, use vertical seam motif") —
+//     the same `.tlr-config-grid` the old Site form used, so the seams turn horizontal and
+//     the columns stack below the desktop breakpoint by the grid's own rule. Each column
+//     floors at 320px, the old third column's measure.
+//   - Brand is the form beside the Alterations ledger behind one seam (John, 2026-09-18 pm),
+//     the ledger taking the slack; the form column sizes to its content as it always did.
+//   - Export's own two 300px columns + gap fit in 700 (PORT-04's note); the cap keeps them
+//     side by side with air rather than drifting apart across the whole panel.
+// px, not rem — container geometry (PQ-16). (The pane's own 15px top margin retired
+// 2026-09-30: the gap under the Site row is the one tab gap, --tlr-wb-tab-gap, SectionTabs'.)
+.tlr-site-pane--contact > div {
+  max-width: 400px;
+}
+// The full-width fields fill that measure. The child combinator is LOAD-BEARING, not
+// stylistic: a blanket descendant `input` would out-specify `.tlr-states-field` and stretch
+// the State / region control off its content width. Only the direct Stack > field > input
+// fields are full-width; anything inside a pair row sits a level deeper and keeps its own
+// sizing. `max-width: none`, not `400px`: the row above already holds the measure; what has
+// to go is the PRIMITIVE's own 300px cap, which otherwise quietly returns every field to 300.
+.tlr-site-pane--contact > div > input {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-config-grid--audience.tlr-config-grid--3 {
+    grid-template-columns:
+      minmax(320px, 1fr)
+      var(--tlr-seam-gauge)
+      minmax(320px, 1fr)
+      var(--tlr-seam-gauge)
+      minmax(320px, 1fr);
+  }
+  .tlr-config-grid--audience.tlr-config-grid--2 {
+    grid-template-columns: minmax(320px, 1fr) var(--tlr-seam-gauge) minmax(320px, 1fr);
+  }
+  // The Brand column hugs its content, capped at 600px on a wide screen (John, 2026-10-02), so the
+  // Alterations ledger beside it gets the room to lay its rows out as cells (the Table stacks a
+  // list under 640px of its own width).
+  .tlr-config-grid--brand {
+    grid-template-columns: max-content var(--tlr-seam-gauge) minmax(0, 1fr);
+  }
+  // The FORM is at most 600px (content-box: the column's own padding toward the seam is extra),
+  // so the 300px names + the toggles, and the suffix/byline pair, sit side by side within it.
+  .tlr-config-grid--brand > :first-child {
+    box-sizing: content-box;
+    max-width: 600px;
+  }
+}
+.tlr-site-pane--export {
+  max-width: 700px;
+}
+
+// ── The Fine Print STAGE (John, 2026-09-18 pm) ──────────────────────────────────────────
+// Site → Fine Print renders the footer's fine print AS IT RENDERS, with a field where each
+// piece of text goes, inside the Content tab's width-rule frame (`.tlr-blockstack` gives it
+// the fixed right-hand rail and the `--tlr-col-width` contract). The surface is the site
+// footer's own — brand primary ground, the site background colour for text, the UI face —
+// so the author reads the fine print on the ground it will sit on. The stage is a CSS
+// container named `footer`, the same name `.tlr-site-footer-inner` carries, so the public
+// `@container footer (min-width: 720px)` rule decides when the columns sit side by side
+// here too. No breakpoint of its own.
+.tlr-fine-print-stage {
+  min-height: 240px;
+}
+.tlr-fine-print-surface {
+  box-sizing: border-box;
+  width: var(--tlr-col-width, 720px);
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 10px 16px 32px; // = .tlr-site-footer-inner
+  container: footer / inline-size;
+  background-color: var(--tlr-color-brand-primary, #1e2a38);
+  color: var(--tlr-color-bg, #f7f4ed);
+  // A live PREVIEW of the public footer (ADR-0106): the author reads the fine print on its own
+  // ground, in its own face — so this surface keeps the site's UI face, and is listed in
+  // $tlr-wb-preview-surfaces so the Workbench binding is undone inside it.
+  font-family: var(--tlr-font-ui); // wb-preview — the live preview keeps the site's face (ADR-0106)
+  text-align: center;
+  transition: width $tlr-motion-base $tlr-motion-ease;
+}
+// A field that IS the display: no box, no chrome, the text's own face/size/weight/colour
+// inherited from the public class it shares the element with (`.tlr-footer-fine-print__title`
+// sets the display face at 1.25rem/400; the columns and lines read the section's 0.8rem).
+// Only the bottom hairline says "you can type here", and only on hover/focus (PQ-11).
+.tlr-fine-print-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  resize: none;
+  outline: none;
+  &::placeholder {
+    color: inherit;
+    opacity: 0.45;
+  }
+  &:hover {
+    border-bottom-color: currentColor;
+  }
+  &:focus-visible {
+    border-bottom-color: currentColor;
+    outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+    outline-offset: 2px;
+  }
+}
+.tlr-fine-print-field--column {
+  field-sizing: content; // grows with the paragraphs where the browser can; `rows` elsewhere
+  text-align: start; // the public column reads left-justified (app.scss, John 2026-10-02)
+}
+// The public line caps at 70ch; the field sits IN that box, centred, so the same cap applies.
+.tlr-fine-print-stage .tlr-footer-fine-print__line {
+  margin-inline: auto;
+}
+// A full-width line WRAPS and GROWS as the public one does (John, 2026-10-02): the whole 70ch
+// measure, centred text, a row per wrap. `field-sizing: content` grows it where the browser can;
+// elsewhere the textarea scrolls inside its one row, which is no worse than the old input.
+.tlr-fine-print-field--line {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 70ch;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+// The +Column / +Line / Remove last line row, centred under the box at the box's own width.
+.tlr-fine-print-actions {
+  box-sizing: border-box;
+  width: var(--tlr-col-width, 720px);
+  max-width: 100%;
+  margin: $tlr-space-3 auto 0;
+  justify-content: center;
+}
+.tlr-fine-print-remove {
+  align-self: flex-start; // under a left-justified column, at its start
+
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-family: $tlr-wb-font;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+// A pair row's flexing member (City) — takes the width the content-sized field beside
+// it leaves, and fills it. `min-width: 0` so a long value shrinks the field instead of
+// ratcheting the row wider than the column (the same min-content trap the grid's own
+// `minmax(0, 1fr)` guards against).
+.tlr-contact-flex {
+  flex: 1 1 0;
+  min-width: 0;
+
+  > div > input {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+// Postal code and Country are sized to what they hold — five digits and a country code —
+// rather than stretched to fill the row (PQ-15). The slack lands to their right.
+.tlr-contact-short > div > input {
+  width: 140px;
+}
+
+// A module ITEM's Page tab (John, 2026-08-03). It used to be a single column with no seam;
+// it is now the same two-column config template every other config surface uses — the item's
+// WORDS on the left (title + status, subtitle, meta description), its PICTURE and LABELS on
+// the right (cover, tags), the saddle stitch between them. Below 1024px the base grid's own
+// media query stacks the columns and rotates the seam, which is the mobile wrap.
+//
+// The reverse of --page: the wide column is FIRST here. An item's left column holds two
+// textareas that want the room; Cover + Tags go in a narrow right-hand track.
+//
+// That track is a NUMBER, not `max-content`. `max-content` measured the TAGS block, whose
+// natural width is every chip on one unwrapped line — eleven tags took 873px and left the
+// words column 389px, exactly inverting the layout John asked for. A fixed track sizes to
+// the cover (the one thing here with a real width) and lets the chips wrap inside it, which
+// is what they are built to do. px, not rem — container geometry (PQ-16).
+// The left track sizes to its CONTENT so the seam pulls left and hugs the identity block —
+// the same reason the base grid sizes its Brand column `max-content`. At `1fr` the track was
+// 981px against 465px of content and the stitch stood 540px out in open space (measured).
+//
+// `max-content` is safe here even though two textareas span the block: a textarea's intrinsic
+// width comes from its `cols` default (~20 characters), NOT from the text inside it, so a long
+// subtitle cannot inflate the track. The 300px title + Status pair is what measures.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-config-grid--item {
+    grid-template-columns: max-content var(--tlr-seam-gauge) 280px;
+  }
+
+  // With a FOLD BAND (v0.9.83 item 2) the right column holds the cover AND the copy beside
+  // it, so it takes the rest of the row instead of the 280px that fitted a cover alone.
+  .tlr-config-grid--item:has(.tlr-item-fold) {
+    grid-template-columns: max-content var(--tlr-seam-gauge) minmax(0, 1fr);
+  }
+}
+
+// ── Images tab · secondary tabs (v0.9.83 item 4) ───────────────────────────────────────────
+// The Images | Galleries bar sticks to the top of the tab panel (the editor's scroll frame);
+// each view's own `.tlr-media-panel-header` sticks directly under it, so the two read as ONE
+// fixed bar and the list scrolls beneath. The header's `top` is the bar's height — measured
+// from the Tab primitive's geometry (tab height + the 1px baseline), so the two never gap or
+// overlap. px, container geometry (PQ-16).
+.tlr-media-tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  padding-block-start: 4px;
+}
+
+// ── Site tab · section row (John, 2026-09-21: "the columns float up over tab controls") ──
+// Same idiom as the Images bar above. The Audience pane's `.tlr-config-grid` pins its column
+// headings (z-index 5, with a band painted above them); this bar sits ABOVE that and the
+// headings' `top` becomes the bar's measured height, so they pin under it instead of over it.
+.tlr-site-tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  padding-block-start: 4px;
+  // The panel's own top padding sits ABOVE this bar's box (a sticky element paints only
+  // itself), so a scrolled field slid up into that strip and showed between the main tab
+  // bar and this one (John, 2026-09-21, rsb-986 — "Rockstar Blends Purchase" peeking out).
+  // The same band the pinned headings paint, one level up: extend the bar's background over
+  // the strip. `inherit`, not a second copy of the token, so the two never differ.
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: $tlr-space-6; // the panel's padding-block-start
+    background: inherit;
+  }
+}
+// At every width (BACKLOG-0302).
+.tlr-site-tabs .tlr-config-grid > * > .tlr-section-head {
+  top: var(--tlr-site-tabs-bar-h, 44px);
+  // The band above the heading (the 2026-08-04 rule) exists to close the transparent
+  // strip a scrolled field would show through. Here that strip is exactly the tab gap
+  // between the bar and the grid — not the 60px the rule sized for the old layout (John,
+  // 2026-09-21: "wtf is this for"). The bar covers everything above; the band covers only
+  // what is between the two.
+  &::before {
+    height: var(--tlr-wb-tab-gap);
+  }
+}
+
+.tlr-media-tabs .tlr-media-panel-header {
+  top: var(--tlr-media-tabs-bar-h, 44px);
+  // Its top padding is the tab gap: this band is the first thing under the Images row, and it
+  // pins there, so the gap travels with it (ADR-0105 canon, 2026-09-30).
+  padding-block-start: var(--tlr-wb-tab-gap);
+  // The bar is already edge to edge; the header keeps only its own block padding.
+  padding-inline: 0;
+}
+
+.tlr-media-tabs .tlr-media-panel-body {
+  padding-inline: 0;
+}
+
+// The fold band (v0.9.83 item 2, shaped by John on the first build, 2026-09-20): a grid —
+// the cover top-left at its own size with its actions UNDER the picture, the module's copy
+// beside it filling the rest, and a full-width row beneath for the module's gallery row.
+// Top-aligned so "Cover image" and the copy's first line share a baseline; the cover's own
+// 28px block margin is dropped here as it is for the plain right column above (the band is
+// the first thing in the column). px, container geometry (PQ-16).
+.tlr-item-fold {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-areas:
+    "cover beside"
+    "below below";
+  align-items: start;
+  column-gap: 24px;
+  row-gap: 28px;
+
+  > .tlr-cover-block {
+    grid-area: cover;
+    margin-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+// The module's wrapper dissolves so its children take the grid's areas by class.
+.tlr-item-fold-copy {
+  display: contents;
+}
+// The copy beside the cover is CAPPED at the width it will ever have on the public page:
+// the fold's detail column is ~550px at the wide layout (ECOM-PDP-01's arithmetic), so a box
+// wider than that in the editor would let an author judge line breaks that never ship
+// (John, 2026-09-20: "max width pitch box at 500px or so to reflect actual widest avail
+// space ever for that content"). The area still takes the grid track; the box inside stops.
+.tlr-item-fold-beside {
+  grid-area: beside;
+  min-width: 0;
+  max-width: 500px;
+}
+.tlr-item-fold-below {
+  grid-area: below;
+  min-width: 0;
+}
+
+// On a narrow column the copy drops under the picture rather than squeezing prose into a slot
+// narrower than a sentence (PQ-15).
+@media (max-width: ($tlr-compose-tablet - 1px)) {
+  .tlr-item-fold {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cover"
+      "beside"
+      "below";
+  }
+}
+
+// The fold's gallery preview: the chosen gallery's images IN ORDER as plain thumbnails — a
+// strip to read, not a gallery to click (John, 2026-09-20: "show all images in order as
+// thumbs, not preview clickable gallery"). 72px squares, the whole photo inside each
+// (`contain`), wrapping to the row. px, container geometry (PQ-16).
+.tlr-item-fold-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    width: 72px;
+    height: 72px;
+    border-radius: $tlr-radius-control;
+    background: $tlr-color-border;
+    overflow: hidden;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+
+// Both columns start at the TOP, so "Sellable title", "Status" and "Cover image" sit on one
+// line across the seam (John, 2026-08-03). The base grid is `align-items: stretch` — right
+// for the seam, which must run the full height, so the columns are aligned individually
+// rather than by flipping the container.
+.tlr-config-grid--item {
+  // 10px of air above the whole form (John, 2026-08-03), on top of the base grid's 15px.
+  padding-block-start: 10px;
+
+  // First and last child only — the SEAM between them keeps the base `stretch` so the stitch
+  // still runs the full height of the pair.
+  > :first-child,
+  > :last-child {
+    align-self: start;
+  }
+
+  // The cover block carries its own 28px top margin for the stacked page layout, where it
+  // follows the meta description. Here it is the FIRST thing in its column, so that margin
+  // goes — at the top of THIS column only, leaving the page layout untouched (PP-8).
+  //
+  // Dropping the margin still left its label 7px below "Sellable title" and "Status", and the
+  // reason is worth writing down: `.tlr-cover-block` is `display: block`, so its <Label>
+  // renders as an INLINE span and picks up half-leading (measured 15px tall against the
+  // block label's 12px). A field's label is a flex ITEM and so is block-level, with none.
+  // Matching the container fixes the alignment at its cause instead of nudging a number —
+  // and `gap: 3px` is the same label-to-control rhythm every field primitive uses.
+  > :last-child > .tlr-cover-block:first-child {
+    margin-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+// The item's identity block: a 300px title, Status beside it, and the two textareas spanning
+// BOTH so they finish exactly where Status finishes (John, 2026-08-03 — "same width as
+// combined title + status"). A grid rather than a flex row because that span is the whole
+// requirement, and a grid states it in one line instead of computing a width.
+//
+// `justify-content: start` keeps the pair sized to its content with the slack to the right
+// (PQ-13/PQ-15) — the block does not stretch to fill the column.
+.tlr-item-identity {
+  display: grid;
+  grid-template-columns: 300px auto;
+  justify-content: start;
+  column-gap: $tlr-space-6;
+  row-gap: $tlr-space-4;
+  // Labels on one line: the title field and Status both start at the top of the row.
+  align-items: start;
+
+  > .tlr-item-title-field {
+    grid-column: 1;
+
+    // Fill the 300px track. The primitive caps itself at 300px but sets no width, so it
+    // would otherwise size to its content and render short of the track.
+    input {
+      width: 100%;
+    }
+  }
+
+  > .tlr-item-status {
+    grid-column: 2;
+  }
+
+  // Everything else in the block — the two textareas — spans the pair.
+  > :not(.tlr-item-title-field):not(.tlr-item-status) {
+    grid-column: 1 / -1;
+  }
+}
+
+// EVIDENCE variant (John, 2026-08-04) — the payment-script report. What the site DECLARES on
+// the left (allowlist, exceptions, the downloadable artifact), what was actually SEEN on the
+// right. Both columns want real width: the left holds origins that must not wrap mid-URL, the
+// right holds a four-column table. So they share the space evenly rather than one sizing to its
+// content. Below 1024px the base grid stacks them and rotates the seam — the mobile wrap.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-config-grid--evidence {
+    grid-template-columns: minmax(0, 1fr) var(--tlr-seam-gauge) minmax(0, 1fr);
+  }
+}
+
+// The Title text input fills the FITTING form (overriding the primitive's 300px cap) so
+// its right edge lines up with the meta-description textarea below it (John, 2026-07-04).
+.tlr-config-grid--page > :first-child input[type="text"] {
+  max-width: none;
+  width: 100%;
+}
+// …and every other field in the column takes its full width too (0297 AC-5).
+.tlr-config-grid--page > :first-child textarea,
+.tlr-config-grid--page > :first-child select {
+  max-width: none;
+  width: 100%;
+}
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-config-grid--page > :first-child {
+    overflow-wrap: anywhere;
+  }
+  // The field that sets the column: 60ch is sixty of the WIDEST digit in the field's own font
+  // (600 weight), so sixty characters of title case (~404px) or capitals (~483px) show whole,
+  // no scroll and no cursor travel. Plus the field's own inline padding and border.
+  .tlr-config-grid--page .tlr-page-title-field input[type="text"] {
+    width: calc(60ch + 2 * #{$tlr-space-3} + 2px);
+  }
+}
+
+// Parent + Status stay on ONE row inside the 400px form (John, 2026-07-04). The Parent
+// Select would otherwise take its 300px cap and shove Status onto a second line; instead
+// it flexes to fill only the space left beside Status, so the two controls sit inline.
+.tlr-config-grid--page > :first-child .tlr-page-parent {
+  flex: 1 1 0;
+  min-width: 0;
+  // Placement fills what Status leaves, however wide the column is (0297 AC-5): the Select's
+  // own 300px cap is lifted through the knob the primitive exposes for it.
+  --tlr-select-max: none;
+}
+
+// The Brand column's top (John, 2026-10-02). THE IDENTITY BOX: the name's two halves as one
+// 300px group, the wordmark's settings stacked to its right under "Wordmark Config"; it wraps to one
+// column when the room runs out (a phone), so no breakpoint is needed. THE PAIR: Title suffix and
+// Default byline side by side on the next row, each the 300px a text field caps at.
+.tlr-brand-identity,
+.tlr-brand-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-4;
+  align-items: flex-start;
+}
+.tlr-brand-names {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+  width: 300px;
+  max-width: 100%;
+}
+// Two fields side by side in the 600px column: each takes half of it less the gap (292px), the
+// TextInput's own 300px cap still the ceiling. Alone on a phone row, each fills it up to that cap.
+// A caption above a toggle, exactly as a text field's label sits above its input (TextInput: a
+// flex column, 3px apart). A plain block, not an inline span on a 25.6px line: that dropped the
+// caption 6px below Site title's (measured).
+.tlr-wordmark-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.tlr-wordmark-caption {
+  display: flex;
+}
+// White space between the identity box and the suffix/byline row (John, 2026-10-02).
+.tlr-brand-pair {
+  margin-top: $tlr-space-4;
+}
+.tlr-brand-pair > * {
+  flex: 1 1 calc((100% - #{$tlr-space-4}) / 2);
+  min-width: 240px;
+  max-width: 300px;
+}
+.tlr-brand-pair input {
+  width: 100%;
+}
+.tlr-wordmark-config {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-4; // the names' own field gap, so the captions line up row for row
+  // Compact segments, so 300 (the names) + the gap + this fit the 600px column side by side
+  // (measured: 311px at the primitive's padding wrapped it under the names).
+  [role="radio"] {
+    padding-inline: $tlr-space-2;
+  }
+}
+
+.tlr-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-6;
+  align-items: flex-start;
+}
+.tlr-brand-colors {
+  // Do NOT grow (John, 2026-06-29): the colours sit at a fixed width so the icon tiles
+  // pack LEFT right beside them — the empty space falls between the tiles and the seam,
+  // not split around a centred tile (PQ-13 flow-start). The width is sized to the widest
+  // role caption ("Display, Headings & Primary Actions"), which is out-of-flow (PQ-12)
+  // and so would otherwise overflow under the icon when the column is narrow — the hex
+  // INPUT itself stays narrow (7rem), the column reserves room for the caption.
+  flex: 0 0 20rem;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-6; // more breathing room between colour rows (John, 2026-06-29)
+}
+.tlr-brand-icons {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-6;
+}
+// A tile is a quiet button: the saved icon (or an "add" prompt) over a neutral surface,
+// captioned. The whole tile opens the upload SidePanel.
+.tlr-icon-tile {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  align-items: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: $tlr-wb-font;
+  text-align: left;
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+    outline-offset: 3px;
+    border-radius: $tlr-radius-sm;
+  }
+}
+.tlr-icon-tile-cap {
+  // Voice 1 (utility — always Roboto Condensed), NOT inherited (John, 2026-09-02): the
+  // parent `.tlr-icon-tile` sets Voice 2 ($tlr-font-ui, the BODY face — Voice 2 is for
+  // emphasis/values, ADR-0025) as its own default, and this caption never overrode it —
+  // so on any instance whose body face is a serif (Libertinus Serif here), "DISPLAY
+  // ICON"/"FAVICON" rendered in that serif instead of the same Roboto Condensed every
+  // OTHER field caption on this page uses (the `Label` primitive — SITE TITLE, PRIMARY,
+  // SECONDARY, …). One caption in a different voice from its siblings reads as a mistake,
+  // not a choice.
+  font-family: $tlr-wb-font-util;
+  font-size: $tlr-font-size-sm;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+.tlr-icon-tile-art {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: $tlr-radius-md;
+  background: $tlr-color-editor-surface;
+  overflow: hidden;
+  transition: box-shadow 120ms ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  // Depth-through-contrast: the tile lifts toward the reader on hover/focus.
+  .tlr-icon-tile:hover &,
+  .tlr-icon-tile:focus-visible & {
+    box-shadow: $tlr-elevation-overlay;
+  }
+}
+.tlr-icon-tile-art--fav {
+  width: 48px;
+  height: 48px;
+  border-radius: $tlr-radius-sm;
+}
+.tlr-icon-tile-empty {
+  // Same fix as `.tlr-icon-tile-cap` above, same reason: an editor empty-state prompt is
+  // Voice 1 at its lightest (PQ-20), not the inherited Voice 2 body face.
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}
+
+// Site tab · Social links (FOOTERNAV Phase 3): one row per profile — platform Select,
+// URL input, Remove. The row flows from the LEFT (PQ-13 flow-start); the URL input is
+// the one element that GROWS to take the slack so the two fixed controls (a compact
+// select, a text Remove) sit at natural width. align-items: start keeps the controls
+// top-aligned when the URL input grows taller to show its own FieldError below itself.
+.tlr-admin-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-3;
+  align-items: start;
+
+  // Row children in source order: [1] platform Select, [2] URL TextInput, [3] Remove.
+  // The platform select stays compact (it names one of three words) and Remove is a
+  // bare text button; the URL input (child 2) is the one element that GROWS to take the
+  // slack, so the row reads as "on {platform}: {this address}".
+  > :first-child {
+    flex: 0 0 auto;
+  }
+  > :nth-child(2) {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  // Override the TextInput primitive's 300px cap so the URL fills its (grown) flex
+  // track — width:100% makes the input span its wrapper, not its ~20ch intrinsic size.
+  input[type="url"] {
+    max-width: none;
+    width: 100%;
+  }
+}
+// Editor surface: a stacked label field + the removable chip row.
+.tlr-tags-block-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // centre the label + chips over the content (John, 2026-07-01)
+  gap: $tlr-space-3;
+}
+.tlr-tags-block-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: $tlr-space-2;
+}
+.tlr-tag-chip--editable {
+  cursor: default;
+}
+// The editor's remove control REUSES the count-badge look (.tlr-tag-chip-count) so the chip
+// is identical to the public one — just an "×" in the count's slot (John, 2026-07-01). It is
+// a real button: quiet at rest, danger-filled on hover/focus to signal removal (PQ-11).
+.tlr-tag-chip-x {
+  border: none;
+  cursor: pointer;
+  font-family: inherit; // keep the count badge's 0.85em size; just drop the UA button font
+  line-height: 1;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--tlr-color-status-error, #{$tlr-color-status-error});
+    color: #fff;
+    outline: none;
+  }
+}
+
+// The +Tag affordance sits on its own line beneath the chips (link-blue), flow-start.
+.tlr-tag-addbtn.tlr-tag-addbtn {
+  margin-top: $tlr-space-2;
+  align-self: flex-start;
+}
+
+// The Add-tag picker (SidePanel, John 2026-07-04) — a vertical table: each row is the
+// branded multi-select Checkbox (box + tag name) on the left, the usage count on the right.
+.tlr-tag-picker {
+  display: flex;
+  flex-direction: column;
+}
+.tlr-tag-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between; // name+box on the left, count column on the right
+  gap: $tlr-space-4;
+  padding-block: $tlr-space-2;
+  border-bottom: 1px solid var(--tlr-color-border, #{$tlr-color-border});
+  @include tlr-wb-bleed; // the row rules reach the side panel's edges (ADR-0106 §2)
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+// The usage count — quiet utility voice, recedes to the right (data-ink: secondary info).
+.tlr-tag-picker-count {
+  flex: none;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+  white-space: nowrap;
+}
+.tlr-toc-editor-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: $tlr-wb-font;
+}
+.tlr-toc-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // authoring mirrors the centred published section (John, 2026-07-01)
+  gap: $tlr-space-3;
+}
+.tlr-toc-editor-preview {
+  color: $tlr-color-text-muted;
+  font-size: $tlr-font-size-sm;
+}
+// Code block editor (John, 2026-07-03) — the reused CodeColumns sits IN the block stack
+// instead of claiming the viewport like page-level Code mode. It was a fixed 420px, empty or
+// not; since BACKLOG-0437 CodeColumns' grow mode sizes it from its code (168px empty, up to
+// 420px, then Monaco scrolls inside), so this wrapper no longer sets a height.
+.tlr-code-block-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// ── Content table + callout editors (BACKLOG-0340) ─────────────────────────────────────────
+// The table is an authoring MATRIX: rows and columns stay visible because that is what is
+// edited, so on a narrow column it scrolls sideways inside its own box (PQ-15) — declared a 0268
+// exception on the element. The published table stacks; this does not.
+.tlr-table-editor,
+.tlr-callout-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.tlr-table-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end; // PQ-13: flow from the start; the adds sit on the caption's row (PQ-28)
+  gap: $tlr-space-2 $tlr-space-4;
+}
+.tlr-table-editor-adds {
+  display: flex;
+  gap: $tlr-space-3;
+}
+.tlr-table-editor-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.tlr-table-editor-grid {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.tlr-table-editor-grid th,
+.tlr-table-editor-grid td {
+  min-width: 140px;
+  padding: $tlr-space-1;
+  vertical-align: top;
+  text-align: left;
+  border-block-end: 1px solid $tlr-color-border;
+}
+.tlr-table-editor-grid td[data-open],
+.tlr-table-editor-grid th[data-open] {
+  min-width: 260px;
+}
+.tlr-table-editor-colhead {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+// A body cell at rest reads as its text — a quiet control that comes forward on hover/focus
+// (PQ-11), sized to its content from the left (PQ-15).
+.tlr-table-editor-cell {
+  display: block;
+  width: 100%;
+  min-height: 44px; // PQ-25 hit area
+  padding: $tlr-space-2;
+  border: 1px solid transparent;
+  border-radius: $tlr-radius-control;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: text;
+}
+.tlr-table-editor-cell:hover,
+.tlr-table-editor-cell:focus-visible {
+  border-color: $tlr-color-border;
+  background: #fff;
+}
+.tlr-table-editor-cell:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+}
+.tlr-table-editor-empty {
+  color: $tlr-color-text-subtle;
+}
+.tlr-table-editor-grid td.tlr-table-editor-rowctl {
+  min-width: 0;
+  white-space: nowrap;
+}
+.tlr-table-editor-rowctl > [role="group"] {
+  display: flex;
+  align-items: center;
+}
+// A cell's side panel (BACKLOG-0374), under the grid for the open cell: the two names on one
+// row with the delete at its end (PQ-28), the body below in the callout's frame (one prose
+// surface, one look). The grid's flag is a caption label: it says the cell has one.
+.tlr-table-editor-note {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+.tlr-table-editor-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $tlr-space-2 $tlr-space-4;
+}
+.tlr-table-editor-note-body {
+  border-inline-start: 3px solid var(--tlr-color-accent, #{$tlr-color-brand-primary});
+  padding-inline-start: $tlr-space-2;
+}
+.tlr-table-editor-note-flag {
+  @include tlr-caption-label;
+  display: block;
+  margin-block-start: $tlr-space-1;
+}
+// The callout body previews the published aside (PQ-23): the same start-edge rule.
+.tlr-callout-editor-body {
+  border-inline-start: 3px solid var(--tlr-color-accent, #{$tlr-color-brand-primary});
+  padding-inline-start: $tlr-space-2;
+}
+
+// Editor surface.
+.tlr-faq-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // label + Add question centre; cards stretch (John, 2026-07-01)
+  gap: $tlr-space-4;
+}
+.tlr-faq-editor-item {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  padding: $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  align-self: stretch; // the authoring card keeps full width inside the centred column
+}
+// The collapsed row reads like the PUBLISHED disclosure (John, 2026-07-03): the question is
+// CENTRED, in the display face, with the caret to its RIGHT — WYSIWYG. The arrange cluster
+// floats at the row's right (absolute), so the centred question stays centred over the row.
+// Symmetric side padding reserves room for the arrange cluster.
+.tlr-faq-editor-item-head,
+.tlr-citations-editor-item-head {
+  position: relative;
+  padding-inline: 96px;
+}
+.tlr-faq-editor-toggle,
+.tlr-citations-editor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center; // the question centres over the row
+  gap: $tlr-space-2;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.tlr-faq-editor-num,
+.tlr-citations-editor-num {
+  flex: none;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  color: $tlr-color-text-muted;
+}
+// The one-line summary — the question / source in the DISPLAY face (like the published
+// disclosure label), truncated when long.
+.tlr-faq-editor-summary,
+.tlr-citations-editor-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+.tlr-faq-editor-caret,
+.tlr-citations-editor-caret {
+  flex: none;
+  font-size: 0.5rem; // the Pointer sizes in em; shrink it to a small row caret
+  color: $tlr-color-text-muted;
+}
+// The animated collapse wrapper — grid-rows 0fr↔1fr is an unfurl on the base token, the same
+// motion + character as the published disclosure (John, 2026-07-03). Reduced-motion snaps.
+.tlr-faq-editor-collapse,
+.tlr-citations-editor-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows $tlr-motion-base $tlr-motion-ease;
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+  }
+}
+// The form body — clipped so it can collapse to 0, and fades in as it unfurls. Top gap is
+// PADDING (not margin) so it lives inside the clipped/animated area.
+.tlr-faq-editor-item-body,
+.tlr-citations-editor-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  min-height: 0;
+  overflow: hidden;
+  padding-block-start: $tlr-space-3;
+  opacity: 0;
+  transition: opacity $tlr-motion-base $tlr-motion-ease;
+}
+.tlr-faq-editor-collapse[data-open] > .tlr-faq-editor-item-body,
+.tlr-citations-editor-collapse[data-open] > .tlr-citations-editor-item-body {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlr-faq-editor-collapse,
+  .tlr-citations-editor-collapse {
+    transition: none;
+  }
+  .tlr-faq-editor-item-body,
+  .tlr-citations-editor-item-body {
+    transition: none;
+  }
+}
+// Arrange cluster floats at the right of the head, so it doesn't shift the centred question.
+.tlr-faq-editor-arrange {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: $tlr-space-1;
+}
+.tlr-faq-editor-remove:hover,
+.tlr-faq-editor-remove:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+
+// Editor surface (mirrors the FAQ editor rows).
+.tlr-citations-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // label + Add source centre; cards stretch (John, 2026-07-01)
+  gap: $tlr-space-4;
+}
+.tlr-citations-editor-item {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  padding: $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  align-self: stretch; // the authoring card keeps full width inside the centred column
+}
+.tlr-citations-editor-item-head {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+}
+// (-num, -toggle, -caret, -summary, -item-body share the FAQ editor rules above.)
+.tlr-citations-editor-arrange {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: $tlr-space-1;
+}
+.tlr-citations-editor-remove:hover,
+.tlr-citations-editor-remove:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+
+
+// ── LINKS IN THE WORKBENCH: no underline at rest, underline on hover ──────────────────
+//
+// ONE RULE, EVERY LINK (John, 2026-08-04): "this should be consistent every time in workbench,
+// should NOT have to edit each one individually." Anchors in the editor are covered here; util
+// links that render as <button> are covered by `tlr-util-link` itself, so between the two there
+// is no link left needing a decision of its own.
+//
+// Scoped to `body[data-editor]` so the PUBLIC pages are untouched — a content link in an
+// article, a citation, a breadcrumb, a blockquote attribution all keep their own underlines,
+// because on a reading page an underline is how a link announces itself in running prose. In a
+// dense tool it is the opposite: the colour already says "action", and a rule under every one
+// of them turns a control row into a ruled list.
+//
+// Placed LAST in this sheet on purpose. Several editor surfaces set their own decoration, and
+// this rule is meant to be the one that decides — source order settles the ties it does not
+// win on specificity, and keeping it at the bottom is what makes "one place" true.
+//
+// Focus-visible gets the same underline as hover: a keyboard user is owed the same cue, at the
+// same moment, and a colour-only difference is not one everybody can see.
+body[data-editor] a {
+  text-decoration: none;
+}
+
+// `:not(.tlr-site-name)` (John, 2026-08-16) — the ONE exception to "the colour already says
+// action" reasoning above: the wordmark link is brand identity chrome, not a control row,
+// the same distinction PUBLIC pages get exempted for above — it just needed drawing a
+// second time, one level in. Underlining it on hover made the site's own name read as a
+// clickable LABEL rather than as the mark it is everywhere else in the product.
+body[data-editor] a:hover:not(.tlr-site-name),
+body[data-editor] a:focus-visible:not(.tlr-site-name) {
+  text-decoration: underline;
+}
+
+// ── The Alterations Ledger (ALT-04) ──────────────────────────────────────────
+// Read-only. No mutation affordances, so none of the mutation chrome — no DeleteButton, no
+// save status, no dirty state.
+// BLOCK, not a flex column, and that is load-bearing rather than a style preference.
+// The Table primitive wraps itself in a scroll container (`overflow: auto`) so a wide row
+// scrolls instead of clipping (PQ-15). As a flex ITEM that wrapper's `min-height: auto`
+// resolves to 0 — the documented interaction between flex and a scroll container — so it
+// collapsed to `height: 0` with a 221px table inside it, clipped to nothing. The count block
+// still read "3 ALTERATIONS" above an empty space.
+//
+// Typecheck, 1181 unit tests and reading the JSX all passed on that. Only the rendered page
+// showed it, which is PP-14 stated as an incident rather than a policy.
+//
+// THE LEDGER NOW OWNS THE WHOLE PLANE (BACKLOG-0071). Compare moved behind a SeamBand, so this
+// element is the band's MAIN pane and no longer has a full-height sibling competing with it for
+// the plane. `> * + *` survives for the error paragraph, which is the only sibling left.
+.tlr-alterations {
+  > * + * {
+    margin-block-start: $tlr-space-6;
+  }
+}
+
+// The row's own name, with its summary beneath. Two lines, one cell — the summary is what
+// makes the ledger readable four months later, and putting it in its own column would have
+// it competing for width with data that must stay comparable by eye (PQ-15).
+.tlr-alt-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tlr-alt-summary {
+  // Inherits .tlr-admin-hint's RC 300 (PQ-20) — a message assists, it never competes.
+  // Only the line height is set here, to keep the two-line cell tight in a dense list.
+  line-height: 1.25;
+  // It WRAPS (John, 2026-10-02: "put alterations rows into typical cells"). The cell's nowrap is
+  // for one-line values; a sentence held to one line made the ledger 1,014px wide in a 650px column
+  // and scrolled it sideways. It wraps at the lead column's width (the search's right edge, 0313).
+  white-space: normal;
+  max-width: 26ch;
+}
+
+// CARRIED, NOT APPLIED. Deliberately not styled as an error or a warning: it is a true,
+// expected state after a rebuild (ADR-0075), and painting it red would tell an operator
+// something is broken when the honest reading is "this arrived and is not in effect yet".
+// It recedes (PQ-11) and speaks in the utility voice (PQ-20).
+.tlr-alt-carried {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  color: $tlr-color-text-muted;
+  font-style: italic;
+}
+
+// Seven characters, monospace, full value in the title attribute. This is here to be
+// compared BY EYE against the other instance's ledger; 64 characters of hex would own the
+// row and the eye-travel would be unearned (PQ-15).
+.tlr-alt-fp {
+  font-family: $tlr-wb-font;
+  font-size: 0.85em;
+  color: $tlr-color-text-muted;
+}
+
+.tlr-alt-verify {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; // flow-start is the default; nothing is flung to an edge (PQ-13)
+  gap: $tlr-space-3;
+}
+
+// A paste target, not an authoring surface. Monospace because what goes in it is JSON, and
+// a proportional face makes a mis-paste hard to spot.
+.tlr-alt-manifest {
+  width: 100%;
+  max-width: 720px; // px, because this is container geometry (PQ-16)
+  font-family: $tlr-wb-font;
+  font-size: 13px;
+  padding: $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control; // the ONE control radius (PQ-17)
+  background: $tlr-color-bg;
+  color: $tlr-color-text;
+}
+
+// The canon util link (PQ-22) — RC 400 / 15px / link blue, from the ONE mixin, so size,
+// weight and colour cannot drift here. Written as a class rather than reaching for
+// `tlr-util-link` in the markup, because that is a MIXIN: a className of "tlr-util-link"
+// has no styling behind it at all, which is the PQ-24 defect (a class that never painted).
+.tlr-alt-compare {
+  @include tlr-util-link;
+  @include tlr-hit-target; // 24x24 by hit region, never by growing the control (PQ-25)
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:disabled {
+    // Disabled until there is something to compare. It recedes rather than disappearing, so
+    // the affordance stays discoverable while honestly refusing (PQ-11).
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.tlr-alt-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+
+// Depth through contrast, not decoration (PQ-11). The verdict is a statement, not a badge —
+// no pill, no drop shadow (PQ-17).
+.tlr-alt-pass {
+  font-weight: $tlr-wb-weight-strong;
+  color: $tlr-color-text;
+}
+
+.tlr-alt-fail {
+  font-weight: $tlr-wb-weight-strong;
+  // The same red the editor already uses for a failed status, not a new one — a second
+  // "this is wrong" colour is a second thing to keep in step (PQ-4).
+  color: $tlr-color-status-error;
+}
+// Facts editor (BACKLOG-0506): one card per row, the label beside its arrange controls, a line per
+// value (text, link, remove). Mirrors the FAQ editor's cards and controls.
+.tlr-facts-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-4;
+}
+.tlr-facts-editor-row {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+  padding: $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  align-self: stretch;
+}
+.tlr-facts-editor-row-head,
+.tlr-facts-editor-value {
+  display: flex;
+  align-items: flex-end;
+  gap: $tlr-space-2;
+  > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+.tlr-facts-editor-value > :nth-child(2) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tlr-facts-editor-arrange {
+  display: flex;
+  gap: $tlr-space-1;
+}
+.tlr-facts-editor-row > .tlr-add-item {
+  align-self: flex-start;
+}
+.tlr-facts-editor-remove:hover,
+.tlr-facts-editor-remove:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+// A phone: the label takes its line and the arrange controls wrap under it; a value's text takes
+// its line, and its link keeps the remove control beside it.
+@include tlr-compose-phone {
+  .tlr-facts-editor-row-head,
+  .tlr-facts-editor-value {
+    flex-wrap: wrap;
+    > :first-child {
+      flex: 1 1 100%;
+    }
+  }
+  .tlr-facts-editor-arrange {
+    margin-inline-start: auto;
+  }
+}

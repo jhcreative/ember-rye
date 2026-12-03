@@ -1,0 +1,144 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *; // BACKLOG-0056: the breakpoint mixins
+
+// Bottom-centred viewport — non-blocking: the container passes pointer events through its
+// gaps; only the toasts themselves are interactive. Fixed above all page content.
+.viewport {
+  position: fixed;
+  z-index: 2000; // above the confirm modal + all page chrome — it always floats on top
+  // 50dvw, not 50% — same class of bug as BACKLOG-0099 (Image Hero): `left: 50%` on a
+  // `position: fixed` element resolves against the containing block (the layout
+  // viewport), which can be wider than the true visible screen. `dvw` is always the real,
+  // dynamic viewport regardless.
+  left: 50dvw;
+  bottom: $tlr-space-6;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-2;
+  pointer-events: none; // the container never blocks; toasts re-enable it
+  width: max-content;
+  max-width: min(480px, calc(100dvw - #{$tlr-space-5} * 2));
+}
+@include tlr-compose-phone {
+  .viewport {
+    left: $tlr-space-4;
+    // width: auto with left+right both set computes width as (containing block) − left −
+    // right — the SAME bug, a different shape: `right` here is resolving against the
+    // fixed-position containing block (the layout viewport) too, not the true screen.
+    // John caught this live (1408px on an actual 360px-wide device). An explicit dvw-based
+    // width removes the dependency on that calculation entirely; `right` is redundant once
+    // width is explicit, so it's dropped rather than left to contradict it.
+    right: auto;
+    width: calc(100dvw - #{$tlr-space-4} * 2);
+    transform: none;
+    align-items: stretch;
+    max-width: none;
+  }
+}
+
+// One toast card — a WHITE floating box with a grey border and a downward drop-shadow so
+// it reads as elevated over the page (John's spec, 2026-07-20). The message is light-weight
+// and tone-coloured (success green / error red / else grey); Undo is black + heavier. The
+// whole card is click-to-dismiss (cursor: pointer). Slides up with a slight pop; snaps under
+// reduced-motion.
+.toast {
+  pointer-events: auto;
+  cursor: pointer; // a click anywhere on the card dismisses it
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+  padding: $tlr-space-3 $tlr-space-4;
+  border-radius: $tlr-radius-md;
+  background: #fff;
+  border: 1px solid #ccc; // grey border
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.28),
+    0 4px 12px -4px rgba(0, 0, 0, 0.22); // shadow below
+  font-family: var(--tlr-font-ui);
+  font-size: $tlr-font-size-value;
+  animation: tlr-toast-in 260ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+}
+@keyframes tlr-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+// Leading status glyph — green check (success) / red exclamation (error), tone-coloured to
+// match the message. Sits tight to the left of the text.
+.icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  margin-inline-end: -#{$tlr-space-2}; // pull the message in toward the glyph (the row gap is wide)
+}
+.toast[data-tone="success"] .icon {
+  color: $tlr-color-status-positive; // green
+}
+.toast[data-tone="error"] .icon {
+  color: $tlr-color-status-error; // red
+}
+
+// The status message — light weight, tone-coloured. Default (info / anything else) is grey;
+// success paints green, error red — the same palette the old inline SaveStatus used.
+.message {
+  flex: 1 1 auto;
+  font-family: $tlr-font-util; // Voice 1 — utility (John, 2026-08-16: error text is always
+                                // Roboto, never display or body). Set on every tone, not
+                                // just [data-tone="error"] — a toast is system chrome
+                                // regardless of tone, and splitting the voice by tone within
+                                // one component would read as three different messages.
+  font-weight: 300;
+  color: #6a6a6a; // grey — the default / info tone
+}
+.toast[data-tone="success"] .message {
+  color: $tlr-color-status-positive; // green
+}
+.toast[data-tone="error"] .message {
+  color: $tlr-color-status-error; // red
+}
+
+// The action (Undo) — black + heavier, distinct from the light message. No confirm step:
+// a click runs the action and dismisses (Toast.tsx).
+.action {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #000; // black
+  font: inherit;
+  font-weight: 700; // heavier than the message
+  cursor: pointer;
+  padding: 0 2px;
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: #6a6a6a;
+  opacity: 0.75;
+  cursor: pointer;
+  padding: 2px;
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

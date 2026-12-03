@@ -1,0 +1,36 @@
+// Commerce editor tab (ECOM-FRESH-M2d). Deliberately tiny: the tab is built from the core
+// primitives and the shared editor classes (`.tlr-config-grid`, `.tlr-section-head`,
+// `.tlr-admin-hint`), so there is no module-owned form skin to drift from the editor.
+// Only what the primitives cannot supply lives here. Container geometry in px (PQ-16).
+
+// FieldError is absolutely positioned under its control (PQ-12 — showing or clearing a
+// message must never reflow the form). Every wrapper that hosts one must be its anchor;
+// NumberInput's own `.field` does not host an error, so the bare controls we pair with a
+// FieldError get their anchor — and the room below for the message — here.
+// No extra margin beneath (was 18px "for the out-of-flow message"): the text fields beside
+// this count carry none, so the 18px pushed every row after it out of line with the left
+// column (SKU sat 33px under Price, measured 2026-09-20). The FieldError floats in the
+// Stack's own gap here exactly as it does under a TextInput (PQ-12).
+.numberField {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+// The Type select, drawn for its three fixed options — "Physical good" is the widest — plus
+// the Pointer; not the generic 300px field (John, 2026-09-20, PQ-15). Via the Select's root
+// `className`, the same hook `.tlr-states-field` uses. px, container geometry (PQ-16).
+.kindField {
+  --tlr-select-max: 168px;
+  width: 168px;
+}
+
+// The Price box, drawn for a money value ("1999.99" and the placeholder) — it shares the
+// first line with Type and Currency now, so it takes its own width rather than the field cap.
+// A wrapper, because TextInput takes no className: the same idiom the settings tab's
+// focus-phrase field uses.
+.priceField input {
+  width: 96px; // "1999.99" at 14px demibold with the 12px inset each side
+}

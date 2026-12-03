@@ -1,0 +1,81 @@
+// The code sample on the public page (BACKLOG-0417): `<figure><pre><code>`, set in the fixed
+// monospace face ($tlr-font-mono, IBM Plex Mono 400). px for container geometry, rem for content
+// (PQ-16).
+//
+// COLOUR (PQ-31), fixed rather than brand, because the sample sits on its own surface:
+//   code    $tlr-color-neutral-ink #333333 on $tlr-color-surface #f7f7f8 → 11.80:1 (AA, AAA)
+//   label   $tlr-color-text-muted  #555555 on the page ground: 7.46:1 on #ffffff, 6.79:1 on
+//           the default cream #f7f4ed (AA); AA holds on any ground of luminance ≥ 0.584
+//           (about #c9c9c9 or lighter)
+//   caption the image caption's muted voice, same ratios.
+// The border is a hairline, not a boundary anything depends on (the fill carries the box).
+//
+// OVERFLOW (AC-3): a long line scrolls INSIDE the `<pre>`, never the page. `container-type:
+// inline-size` gives the figure inline-size containment, so the sample's longest line can never
+// widen the column it sits in (the classic `<pre>`-in-a-grid blowout) — the 0268 rule the
+// content table keys on, used here for its containment. The `<pre>` is a focusable, named
+// region (code-sample-render.ts), so a keyboard can scroll it; its focus ring is the house one.
+//
+// PRINT: no scroller on paper, so long lines wrap (`pre-wrap`, break anywhere) instead of being
+// clipped at the edge.
+@use "./tokens" as *;
+
+.tlr-code-sample {
+  container-type: inline-size;
+  width: 100%;
+  max-width: $tlr-measure;
+  min-width: 0;
+  margin: $tlr-space-8 auto;
+}
+.tlr-code-sample-lang {
+  display: block;
+  margin-block-end: $tlr-space-1;
+  font-family: $tlr-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+.tlr-code-sample-pre {
+  margin: 0;
+  padding: $tlr-space-3 $tlr-space-4;
+  overflow-x: auto;
+  max-width: 100%;
+  font-family: $tlr-font-mono;
+  font-weight: 400; // the one vendored cut: nothing can resolve into an unvendored bold
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre;
+  tab-size: 4;
+  color: $tlr-color-neutral-ink;
+  background: $tlr-color-surface;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+
+  &:focus-visible {
+    outline: 2px solid $tlr-color-focus-ring;
+    outline-offset: 2px;
+  }
+}
+// The <code> inherits the <pre>'s face and size; a browser's UA rule would otherwise reset it.
+.tlr-code-sample-pre code {
+  font: inherit;
+  color: inherit;
+}
+.tlr-code-sample-caption {
+  margin-block-start: $tlr-space-2;
+  color: $tlr-color-text-muted;
+  font-family: $tlr-font-ui;
+  font-size: $tlr-font-size-sm;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media print {
+  .tlr-code-sample-pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

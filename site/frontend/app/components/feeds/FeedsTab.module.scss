@@ -1,0 +1,82 @@
+@use "../../styles/tokens" as *;
+
+// Feeds tab — the feed rows now render through the shared Table primitive (EDT-01 /
+// ADR-0031, replacing the bespoke FeedTable grid). Only two bespoke bits remain: the
+// in-row "Display" expand toggle (opens the item composer via Table's expandable row)
+// and the items-count number input in the Edit panel (TextInput has no `type="number"`).
+
+// The in-row "Display" toggle — utility voice, low chrome; the Pointer rotates to show
+// open/closed (ADR-0019). Carries aria-expanded (set in the host) for assistive tech.
+.expandToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+  padding: $tlr-space-1 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+}
+.expandToggle:hover {
+  color: $tlr-color-heading;
+}
+.expandToggle:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+// FEEDS-03b (John, 2026-07-11) — the name cell carries the feed name + record count and,
+// after it, the expand arrow. Everything flows from the left (flex-start) and the small
+// arrow sits up near the top of the title.
+// Name + arrow are VERTICALLY CENTERED in the row so they line up with Edit and the other
+// cells (John, 2026-07-11 — the arrow/Edit no longer float above the text).
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+// The feed NAME (slug) reads in the body face at normal weight — the plain identifier,
+// distinct from the Display Title column, which carries the display face
+// (.tlr-page-title) (John, 2026-07-12).
+.nameText {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: $tlr-font-size-value;
+  color: var(--tlr-color-heading, #000);
+}
+.expandArrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: $tlr-color-text;
+  font-size: 0.6em; // the Pointer sizes from font-size (1em box) → a small arrow
+  line-height: 1;
+}
+.expandArrow:hover {
+  color: $tlr-color-heading;
+}
+.expandArrow:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+// FEEDS-03b — the caption above a Segmented toggle in the Edit panel (Data Source /
+// Display Format). Matches the uppercase field-caption voice of the panel's other labels.
+.fieldCaption {
+  display: block;
+  margin-bottom: $tlr-space-1;
+  font-family: $tlr-wb-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: $tlr-color-text;
+}

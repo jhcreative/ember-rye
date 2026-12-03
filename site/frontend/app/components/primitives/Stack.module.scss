@@ -1,0 +1,7 @@
+@use "../../styles/mixins" as *;
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  @include tlr-gaps;
+}

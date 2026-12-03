@@ -1,0 +1,145 @@
+// CTA Stay editor — the WYSIWYG-lite preview (PQ-23), John 2026-08-13.
+// ALWAYS two ROWS, primary then secondary, regardless of width (John, 2026-08-19) — was
+// side by side above $tlr-breakpoint-desktop; that composition read as two competing
+// blocks fighting for attention on a wide workbench panel rather than as one sequence
+// (the page-side frame, THEN what its click opens). Stacking is the same order the two
+// cards already had below the old threshold, just no longer conditional on width.
+//
+// PRIMARY / SECONDARY, the Section editor's own shape (its floated image beside flowing
+// text) applied to this block's two halves rather than to one image inside one column:
+// primary previews the PAGE-SIDE frame (ADR-0085) as its PUBLISHED composition —
+// image beside a left-justified title/description/button, mirroring `.tlr-cta-panel` in
+// app.scss exactly; secondary holds what describes the DRAWER (Panel title, Intro), after
+// the click rather than before it.
+//
+// EVERY TYPE RULE ON A BARE INPUT IS SET EXPLICITLY — an `<input>` does not inherit
+// font-family/font-size (SignupBlockEditor hit this first: an unstyled input measured as
+// browser-default Arial). These values mirror the published `.tlr-cta-title` /
+// `.tlr-cta-panel .tlr-feed-trigger` rules; if those change, these change with them —
+// that pairing IS the WYSIWYG promise. The Description field is the `Textarea` PRIMITIVE
+// instead (labelled, 3 rows by default) rather than a WYSIWYG-styled single line: body
+// copy is genuinely multi-line content no amount of preview styling makes a one-line
+// input the right control for.
+@use "../../styles/tokens" as *;
+
+// A white block around EACH half — primary and secondary read as two distinct groups,
+// not one shared surface (John, 2026-08-13; a first pass put both in one card and it read
+// as a single undifferentiated block). Flat: a hairline border + $tlr-radius-md (a
+// SURFACE's radius, PQ-17 — not $tlr-radius-control, which is for the controls sitting
+// inside it), no shadow.
+//
+// `text-align: left` is NOT decoration — `.tlr-media-block-editor` (this block's outer
+// wrapper, section-editor.scss) sets `text-align: center` unconditionally for the
+// MediaBlockEditor config UI it was built for, and `text-align` inherits: every Label in
+// here rendered centred with nothing of its own to say otherwise, found live (John,
+// 2026-08-13) after the "left align the labels" ask turned out to already be what every
+// piece here asked for — the ONE ancestor between them and the page just disagreed.
+.card {
+  background: #fff;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  padding: $tlr-space-6;
+  text-align: left;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  // STRETCH, not flex-start (John, 2026-08-13) — carried from the side-by-side layout,
+  // where it matched the two cards' HEIGHT before either textarea was hand-resized. In a
+  // column it does the equivalent job on the cross axis: both cards fill the full row
+  // width instead of shrinking to their own content, same as `width: 100%` below already
+  // asks of `.grid` itself.
+  align-items: stretch;
+  gap: $tlr-space-6;
+  // `.tlr-media-block-editor` (the outer wrapper) is `align-items: center` for the
+  // MediaBlockEditor config UI it was built for — without its own width this would
+  // shrink-and-centre instead of filling the block's full width like everything else.
+  width: 100%;
+  align-self: stretch;
+}
+
+.preview {
+  display: flex;
+  align-items: stretch;
+  gap: $tlr-space-4;
+  // `1 1 400px` no longer means anything on the main (block) axis of a `flex-direction:
+  // column` parent — that basis was the side-by-side width floor. `width: 100%` off
+  // `.grid`'s own stretch is what sizes this row now; kept as `flex: 1 0 auto` only so
+  // this card never shrinks below its own content on the (now cross) axis.
+  flex: 1 0 auto;
+  min-width: 0;
+}
+// Mirrors `.tlr-cta-panel:has(.tlr-cta-frame-img--right)` — the image control itself
+// carries the placement choice, so this reads it as a data attribute instead.
+.preview[data-side="right"] {
+  flex-direction: row-reverse;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  // STRETCH, not flex-start (John, 2026-08-13) — the Textarea primitive's own field wrapper
+  // carries no width of its own (Textarea.module.scss never needed one before this), so as a
+  // flex-start column child it shrank to the textarea's default `cols`-based intrinsic width
+  // instead of matching the headline input beside it. `.title`/`.trigger` already set their own
+  // `width: 100%` so stretch is a no-op for them; it is the one thing that also reaches the
+  // Textarea's field without a selector into its hashed CSS-module classes.
+  align-items: stretch;
+  gap: $tlr-space-3;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.title {
+  // Mirrors .tlr-cta-title (app.scss) + the global h2 rule it relies on for size/weight.
+  font-family: $tlr-font-display; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-weight: $tlr-font-weight-heading; // wb-preview
+  font-size: $tlr-font-size-h2;
+  line-height: $tlr-line-height-heading;
+  color: $tlr-color-heading;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  &:focus-visible {
+    outline: 2px solid $tlr-color-link;
+    outline-offset: 2px;
+  }
+}
+
+.trigger {
+  // Mirrors .tlr-cta-panel .tlr-feed-trigger — bold, link-blue, display face, no border.
+  font-family: $tlr-font-display; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-size: $tlr-font-size-lg;
+  font-weight: 700;
+  color: $tlr-color-link;
+  text-align: left;
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  margin-top: $tlr-space-1;
+  &::placeholder {
+    font-weight: 400;
+    color: $tlr-color-text-muted;
+  }
+  &:focus-visible {
+    outline: 2px solid $tlr-color-link;
+    outline-offset: 2px;
+  }
+}
+
+// The 400px floor this card's `min-width` used to hold (John, 2026-08-13) was only ever
+// load-bearing while it shared a row with `.preview` — protection against the two cards
+// squeezing each other below a workable width. Always its own row now, so there is
+// nothing beside it to squeeze it, and the floor is gone rather than left as a dead
+// constraint (the same reset the old sub-desktop media query already made conditionally;
+// unconditional now that the condition is always true).
+.secondary {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}

@@ -1,0 +1,2160 @@
+// Section authoring surface — BLOCKS-03 (the dense-tool .tlr-admin language).
+//
+// Quiet controls, depth through contrast (PQ-11: resting recedes, active/hover
+// comes forward), top-is-content (PQ-9: no pinned ribbon — the bubble/line control
+// appear AT the work). All interactive contrast targets WCAG AA against the editor
+// card; the link/bubble/prompt colours are measured below.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// ── The block stack: the outer "arranging" altitude ───────────────────────────
+.tlr-blockstack {
+  // The anchor for the ONE page-level width handle, which sits on this frame's right
+  // edge and drives the shared --tlr-col-width inherited by every section below
+  // (John, 2026-06-25). One handle, one width, all sections together.
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+// The editor page-title heading — col-width centred (like the block bodies) so it tracks
+// the preview width and lines up with the content below. The text-centre + size come from
+// .tlr-page-title-display (app.scss), shared with the public page (parity).
+// Doubled class (0,2,0) so `margin-inline: auto` BEATS `.tlr-page-title-display { margin: 0
+// 0 1.5rem }` (0,1,0) — otherwise the shorthand zeroes the side margins and the title sits
+// left-960 while the content centres (John, 2026-07-03).
+.tlr-blockstack-title.tlr-blockstack-title {
+  width: var(--tlr-col-width, 720px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.tlr-blockstack-item {
+  // The body owns the full width and centres its content (John #4); the arrange rail
+  // floats absolutely at the top-right instead of taking a left column (below).
+  position: relative;
+  padding: $tlr-space-2 0;
+}
+
+// ON A PHONE (BACKLOG-0303): the rail lives in the gutter right of the column, and a 390px phone
+// has a 12px gutter for a 44px rail, so it ran off the screen ("Move block up" at 368–412 of 390,
+// clipped). Below the mobile breakpoint the rail moves INSIDE the item's top-right corner and the
+// item keeps that corner clear for it.
+@media (max-width: ($tlr-breakpoint-mobile - 0.02px)) {
+  .tlr-blockstack-item {
+    padding-inline-end: calc(44px + #{$tlr-space-2});
+  }
+  .tlr-blockstack-item .tlr-blockstack-rail {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+
+.tlr-blockstack-rail {
+  // The arrange controls STICK to the centred column's right edge (John, 2026-06-26):
+  // anchored just right of the column (50% + col-width/2 + gap), they ride inward with
+  // the blocks as they narrow — like the width handle — instead of stranding at the
+  // frame's far edge. Transitions in lock-step with the column width.
+  position: absolute;
+  top: $tlr-space-2;
+  // CENTRED in the gutter between the card's right edge and the width rule (Jony +
+  // Nathan, John 2026-06-26): anchored at the midpoint (col-edge + ~space-5) and
+  // translated back by half its own width, so the cluster sits evenly between the box and
+  // the hairline. Immediate (no transition) so it tracks the column 1:1 during a drag.
+  left: calc(50% + var(--tlr-col-width, 720px) / 2 + #{$tlr-space-5});
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 5;
+  // A tight VERTICAL stack — reorder arrows then the trash — to minimise the gaps.
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-1;
+  // Quiet at rest via COLOUR, not an opacity dim (matching the hairline handle's
+  // restraint — the controls read light/grey and firm on engage; the trash reveals its
+  // red on hover/focus, below). No sub-AA opacity (PQ-6).
+}
+
+.tlr-blockstack-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+}
+
+// The sequence controls match the hairline handle's restraint: muted grey at REST, firm
+// on hover/focus (Jony + Nathan, John 2026-06-26). Scoped under the rail so they outrank
+// the Button `.icon` defaults. The reorder arrows firm to heading ink; the trash reveals
+// its danger red (full-strength now — no opacity dim — so it clears AA on its own).
+.tlr-blockstack-rail .tlr-blockstack-reorder button:not(:disabled) {
+  color: $tlr-color-text-muted;
+}
+.tlr-blockstack-rail .tlr-blockstack-reorder button:not(:disabled):hover {
+  color: $tlr-color-heading;
+}
+.tlr-blockstack-rail .tlr-blockstack-remove {
+  color: $tlr-color-text-muted;
+}
+.tlr-blockstack-rail .tlr-blockstack-remove:hover,
+.tlr-blockstack-rail .tlr-blockstack-remove:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+
+// BACKLOG-0057 — the unresolved-binding notice, at the top of a block's body.
+//
+// It carries `.tlr-admin-hint` for its VOICE (PQ-20: the utility face at weight 300 — this
+// is informational, not an error; the author did nothing wrong and the render is an honest
+// empty, not a failure). This rule adds only the placement: it sits above the block's own
+// editor with a little air, and is centred to match the Feed and Image blocks' own centred
+// previews so it reads as part of the block rather than as chrome that drifted in.
+.tlr-blockstack-unresolved,
+.tlr-blockstack-heldback {
+  margin: 0 0 $tlr-space-2;
+  text-align: center;
+}
+
+.tlr-blockstack-body {
+  // EVERY block is subject to the ONE page width handle (John, 2026-06-26): the shared
+  // --tlr-col-width is applied here, at the body, so Section AND Image (and any future
+  // block) all recompose to the same measure together — not just Sections. The arrange
+  // rail floats over the space to the right of this column (it sits on the full-width item).
+  width: var(--tlr-col-width, 720px);
+  max-width: 100%;
+  min-width: 0; // allow the column to shrink within the item
+  // CENTRED on screen (John, 2026-06-26): every block's content column is the same
+  // measure, centred in the full-width item, so all blocks LINE UP regardless of whether
+  // they carry a left-hand control — the Section's spine floats into the left gutter
+  // (absolute, below), it does not push the column.
+  margin-inline: auto;
+  // NO width transition: the blocks must track the cursor instantly during a drag (the
+  // handle is pinned to the cursor), so an eased width would visibly lag the content
+  // behind the handle (Jony + Nathan, John 2026-06-26).
+}
+
+.tlr-blockstack-placeholder {
+  padding: $tlr-space-4;
+  color: $tlr-color-text-muted;
+  background: $tlr-color-surface;
+  border: 1px dashed $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  font-style: italic;
+}
+
+// The inline `+ Add` between blocks — quiet, asserts itself on hover (PQ-11). The
+// recede must NOT come from opacity on the text: the add button's label is link-ink
+// (#0066cc ≈ 4.7:1 on white, AA at rest); dimming it to opacity 0.4 dropped it to
+// ≈1.6:1 — a serious axe contrast fail (Jen, BLOCKS-03-era chrome, BLOCKS-05 owns the
+// add surface now). Depth-through-contrast (PQ-11) instead recesses the RESTING label
+// to an AA muted ink and projects it to full link-ink + underline on hover/focus —
+// the control stays WCAG-legible at every state (PQ-6 P1), the emphasis still moves.
+// ── The single `+` add control per slot (John, 2026-07-01) ────────────────────
+// ONE quiet, centred `+` between blocks (and at the ends). It opens the add-panel; the
+// panel (a right-docked SidePanel) carries the vertical block list. Quiet grey at rest,
+// projects to link-ink on hover/focus (PQ-11 depth); full hit target from the icon Button.
+.tlr-blockstack-add {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: $tlr-space-1 0;
+  // The +Panel band is the LAST child of each block-item, so the item's bottom padding + the
+  // next item's top padding both land BELOW the stitch — leaving the gap above it tighter.
+  // Match the top gap to that wider bottom gap so the seam sits with EQUAL whitespace on both
+  // sides (John, 2026-07-10): item.pb (space-2) + next item.pt (space-2) = space-4.
+  margin-top: $tlr-space-4;
+}
+// The FIRST seam is a direct child of the stack (not inside a block-item), so its BELOW gap
+// lacks the item bottom-padding every between-block seam has. Add it back so the first seam
+// lines up with the rest (John, 2026-07-10).
+.tlr-blockstack > .tlr-blockstack-add {
+  margin-bottom: $tlr-space-2;
+}
+// ── The outer add — "open the stitch" (ADR-0030, John 2026-07-03) ─────────────
+// "New Block" in the small bold display face, centred, flanked by two short stitch runs. On
+// hover the label grows gently and the stitches push aside (the stitch opens); cursor →
+// pointer. Quiet monochrome at rest, projects to heading-ink on hover (PQ-11 depth).
+.tlr-newblock {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-3;
+  padding: $tlr-space-2 $tlr-space-3;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $tlr-color-text-muted;
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 3px;
+    border-radius: $tlr-radius-sm;
+  }
+}
+// The flanking stitch runs — the seam thread (mirrors @mixin tlr-seam-thread, driven by the
+// same --tlr-seam-* props so it stays in lockstep). A measured length, NOT edge-to-edge.
+.tlr-newblock-thread {
+  inline-size: 96px;
+  block-size: var(--tlr-seam-gauge, 6.3px);
+  background-image: repeating-linear-gradient(
+    var(--tlr-seam-lean, 118deg),
+    var(--tlr-seam-thread, #{$tlr-color-seam}) 0 var(--tlr-seam-mark, 1.8px),
+    transparent var(--tlr-seam-mark, 1.8px) var(--tlr-seam-pitch, 8.1px)
+  );
+  background-size: auto var(--tlr-seam-gauge, 6.3px);
+  transition: transform $tlr-motion-base $tlr-motion-ease;
+}
+// The label — small bold the display face (the brand display cut). Letters carry the brand
+// voice a bare "+" glyph can't (ADR-0030, John 2026-07-03).
+.tlr-newblock-label {
+  // The canon util link (PQ-22) — RC regular 400 / 15px / link blue; the add affordance reads
+  // as a UI action, not editorial prose (John, 2026-07-10, dropped the util-strong 700).
+  @include tlr-util-link;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  transform-origin: center;
+  transition:
+    transform $tlr-motion-base $tlr-motion-ease,
+    color $tlr-motion-base $tlr-motion-ease;
+}
+// Hover / focus — the label grows and the stitches push aside (the opening).
+.tlr-newblock:hover,
+.tlr-newblock:focus-visible {
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+.tlr-newblock:hover .tlr-newblock-label,
+.tlr-newblock:focus-visible .tlr-newblock-label {
+  transform: scale(1.09);
+}
+.tlr-newblock:hover .tlr-newblock-thread--left,
+.tlr-newblock:focus-visible .tlr-newblock-thread--left {
+  transform: translateX(-6px);
+}
+.tlr-newblock:hover .tlr-newblock-thread--right,
+.tlr-newblock:focus-visible .tlr-newblock-thread--right {
+  transform: translateX(6px);
+}
+// Motion is character, never a barrier (PQ-6) — reduced-motion keeps the colour cue only.
+@media (prefers-reduced-motion: reduce) {
+  .tlr-newblock-label,
+  .tlr-newblock-thread {
+    transition: color $tlr-motion-fast $tlr-motion-ease;
+  }
+  .tlr-newblock:hover .tlr-newblock-label,
+  .tlr-newblock:focus-visible .tlr-newblock-label,
+  .tlr-newblock:hover .tlr-newblock-thread--left,
+  .tlr-newblock:focus-visible .tlr-newblock-thread--left,
+  .tlr-newblock:hover .tlr-newblock-thread--right,
+  .tlr-newblock:focus-visible .tlr-newblock-thread--right {
+    transform: none;
+  }
+}
+// The "Add source" / "Add question" text buttons in the Citations & FAQ editors
+// (John, 2026-07-03): forced link-blue (overriding the editor's brand-ink --tlr-btn-link-color)
+// and given 30px breathing room below before the collapsible closes. Doubled class beats
+// the .text variant's single-class colour.
+.tlr-add-item.tlr-add-item {
+  @include tlr-util-link; // canon util link (PQ-22)
+  margin-top: -5px; // 5px closer to the field above (John, 2026-07-03)
+  margin-bottom: 30px; // consistent whitespace below, in this editor context
+}
+
+// ── The CTA content-node editor (ADR-0030 §CTA) ───────────────────────────────
+// A dense-tool card (the block-editor language): a live centred button preview over the
+// label + link fields. The published button style (.tlr-section-cta / .tlr-cta-button)
+// lives in app.scss and is reused by the preview.
+// This class exists ONLY while the cta is open for editing (collapsed, it is just the button),
+// so the whole rule IS the editing state.
+.tlr-cta-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+  padding: $tlr-space-4 $tlr-space-5;
+  margin: $tlr-space-3 0;
+  background: $tlr-color-editor-card;
+  // The LIGHT hairline, and it stays light when active (John, 2026-07-27). It used to darken
+  // to the brand accent, which put the heaviest border on the innermost box — the interior
+  // form outshouting the block that contains it. Depth here is carried by the LIFT, not by
+  // ink: this is the surface being worked on, which PQ-17 exempts from the no-shadow rule
+  // (that rule governs control chrome — bubbles, tabs, menus — not the surface they act on).
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  // The same lift, cast the same way, as the active prose line's ring — one vocabulary for
+  // "this is the thing you are editing".
+  box-shadow: 0 5px 12px -5px rgba(0, 0, 0, 0.18);
+
+  // The controls tab connects at the top-left, so that corner squares for it to meet flush —
+  // exactly as a ringed paragraph/subheading does.
+  &[data-active] {
+    border-start-start-radius: 0;
+  }
+}
+.tlr-cta-preview {
+  margin: 0 0 $tlr-space-2;
+}
+// Fields centred under the button preview, each capped at 250px (John, 2026-07-03).
+.tlr-cta-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-3;
+
+  > * {
+    width: 100%;
+    max-width: 250px;
+  }
+}
+// Collapsed rest state — just the button (the config form is hidden until clicked). The
+// .tlr-section-cta wrapper (app.scss) already centres it.
+.tlr-cta-collapsed .tlr-cta-button {
+  cursor: pointer;
+}
+
+// ── The add-panel block list (John, 2026-07-01) ───────────────────────────────
+// A vertical list of block choices inside the SidePanel. Each row is a labelled card with
+// a one-line hint; the Image/Feed rows carry a `›` marking a secondary "which one?" pick.
+// The tab row stays in reach however long a tab runs (PQ-28).
+.tlr-add-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-block-end: $tlr-space-3;
+  background: var(--tlr-color-bg, #{$tlr-color-bg});
+}
+.tlr-add-tab {
+  min-block-size: 44px; // PQ-25
+  cursor: pointer;
+}
+.tlr-add-tab:not([aria-selected="true"]) {
+  background: none;
+}
+.tlr-add-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+.tlr-add-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: start;
+  padding: $tlr-space-3 $tlr-space-4;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  cursor: pointer;
+  transition:
+    border-color $tlr-motion-fast $tlr-motion-ease,
+    background $tlr-motion-fast $tlr-motion-ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--tlr-color-accent, #{$tlr-color-brand-primary});
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+  }
+  // A choice the page cannot take any more (0393: the fifth video gallery) recedes and says why in
+  // its own hint line; it never disappears, so the author learns the limit where they looked.
+  &:disabled {
+    cursor: not-allowed;
+    background: transparent;
+    color: $tlr-color-text-subtle;
+  }
+}
+.tlr-add-choice-label {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  // Same face / size / weight as the editor tab-nav text (John, 2026-07-10): RC medium, 14px.
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+// The "has a secondary pick" chevron sits at the row end (explicit edge placement).
+.tlr-add-choice-more {
+  width: 0.6em;
+  height: 0.6em;
+  margin-inline-start: auto;
+  color: $tlr-color-text-muted;
+}
+.tlr-add-choice-hint {
+  // Editor help text — RC light 300, 14px (John, 2026-07-10; cf. PQ-20 editor messages).
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: 0.875rem;
+  color: $tlr-color-text-muted;
+}
+// A non-clickable section label in the secondary pick (e.g. "Galleries" under "Single image")
+// — the canon caption label (uppercase RC), opening whitespace above the gallery rows below
+// it (John, 2026-07-10).
+.tlr-add-section-label {
+  display: block;
+  margin-top: $tlr-space-4;
+  @include tlr-caption-label;
+}
+.tlr-add-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.tlr-add-back {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  @include tlr-util-link; // the canon util link — 15px / RC 400 / link blue (PQ-22)
+
+  svg {
+    width: 0.6em;
+    height: 0.6em;
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ── The add-panel slide: root list ⇄ secondary pick (John, 2026-07-10) ─────────
+// Two panes share the viewport. Stepping into Image/Feed slides the root out LEFT while the
+// pick slides in from the RIGHT; Back reverses it (ADR-0019 wayfinding). The INACTIVE pane
+// parks off-screen AND out of flow, so only the ACTIVE pane sets the viewport height — no
+// dead space when the two views differ in length.
+.tlr-add-viewport {
+  position: relative;
+  overflow-x: clip; // clip the horizontal slide; vertical stays visible (the panel scrolls)
+}
+.tlr-add-pane {
+  transition: transform $tlr-motion-reveal $tlr-motion-ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+// The parked pane takes the ACTIVE pane's height and clips the rest: left at its own height,
+// the long root list kept the panel scrollable under a two-choice step, blank space to scroll
+// into (BACKLOG-0405).
+.tlr-add-pane[data-active="false"] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+.tlr-add-pane--root[data-active="false"] {
+  transform: translateX(-100%);
+}
+.tlr-add-pane--secondary[data-active="false"] {
+  transform: translateX(100%);
+}
+
+// A gallery pick row wraps the GallerySummary primitive — same card frame + hover as the
+// text choices, but tightened padding since the summary carries its own internal rhythm.
+// The GALLERY rows (a GallerySummary): tighter than a labelled
+// choice — 8px inside, the control radius rather than the card's — so a list of them in a
+// side panel reads as choices, not as a stack of cards (John, 2026-09-20).
+.tlr-add-choice--summary {
+  padding: $tlr-space-2;
+  border-radius: $tlr-radius-control;
+}
+
+// One-shot entrance animation on the just-added block (John, 2026-07-01) — the block
+// "animates into" the column when created from the panel. Reduced-motion snaps (PQ-6).
+@keyframes tlr-block-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tlr-blockstack-item[data-just-added] {
+    animation: tlr-block-enter $tlr-motion-reveal $tlr-motion-ease;
+  }
+}
+
+// ── BLOCKS-05: the Image-block in-place editor body ───────────────────────────
+// A dense-tool form (.tlr-admin language): the variant toggle + the per-variant
+// fields. Quiet card matching the Section editor's surface; controls at the work.
+.tlr-image-block-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+  padding: $tlr-space-4 $tlr-space-5;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+}
+
+// The placed single-image block — a centered WYSIWYG-lite preview (PQ-23, John 2026-07-10),
+// the SAME composition the page publishes and the SAME shape as the placed gallery block: the
+// on-site title (when set), the whole image (≤120px tall, true aspect), the caption, centered.
+.tlr-image-block-single-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // title, image, caption, and Change image all centre
+  gap: $tlr-space-3;
+  text-align: center;
+}
+// The title + caption render verbatim in their on-site classes (.tlr-image-title / -caption)
+// for true WYSIWYG; drop the on-site full-width measure so they centre in the editor card.
+.tlr-image-block-single-preview .tlr-image-title,
+.tlr-image-block-single-preview .tlr-image-caption {
+  width: auto;
+  margin: 0;
+  padding-inline: 0;
+}
+// The image container shrinks to the image and centres in the column (its parent is
+// align-items: center); "Replace" anchors absolutely to ITS bottom-right, so the control
+// tracks the image at any aspect rather than floating in the column (John, 2026-07-10).
+.tlr-image-block-single-figure {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0; // no descender gap under the image
+}
+// WHOLE image, no crop — height capped at 120px, width follows the true aspect (auto dims).
+.tlr-image-block-single-img {
+  display: block;
+  max-height: 120px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-surface; // grey fill while the image loads (honest, not blank)
+}
+// BACKLOG-0201 — the preview shows the FIT the page will publish (PQ-23). A "Cropped (3:2)"
+// block previews at the same 3:2 centre crop `.tlr-image-img` draws; without this the preview
+// showed the whole picture whichever fit was chosen, and the fit control appeared to do
+// nothing. "Whole image" keeps the rule above untouched — that WAS already its shape.
+.tlr-image-block-single-img--cropped {
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+// The fit control sits centred under the preview like the rest of the block's chrome; left
+// to the column's default `stretch` the two segments would span the whole card.
+.tlr-image-block-fit {
+  align-self: center;
+}
+// The CTA frame's own image control (ADR-0085 image, CTA Stay + signup) — a single column
+// so a caller laying this out beside something else (CTA Stay's title/description, in a
+// row) moves the picture, its controls and the replace button as one unit. `align-self:
+// flex-start` stops it stretching to match a taller sibling in that row (`align-items:
+// stretch` is what the CTA Stay's own preview row sets for the IMAGE itself, not for this
+// column of controls beneath it) — without it the small dark `.tlr-float-controls` pill
+// was found stretched to the full row height, reading as one oversized block instead of
+// a compact control (John, 2026-08-13).
+// WIDTH IS EXPLICIT HERE, and its absence was the bug (John, 2026-08-14 screenshot: the
+// thumbnail rendered edge-to-edge, bleeding under the SidePanel instead of sitting in its
+// own preview card). `align-self: flex-start` (above) takes this column OUT of `.preview`'s
+// `align-items: stretch`, so it has no determinate height to derive a width from the way
+// the PUBLISHED image does (`.tlr-cta-panel .tlr-cta-frame-img`, app.scss — aspect-ratio
+// deriving width FROM a stretched height). With no explicit width and `flex-shrink: 0`, this
+// column's own main-size is indeterminate; `.tlr-cta-frame-image-thumb`'s `width: 100%`
+// then has no determinate percentage base to resolve against, and the browsers here fell
+// back to sizing it against the flex row's available space instead — the blowout.
+// 240px is a plain, bounded editor-preview width (not a WYSIWYG claim — the block already
+// has one of those, `.tlr-cta-frame-image-thumb`'s aspect-ratio/object-fit), comfortably
+// inside `.preview`'s 400px `flex-basis` alongside the Replace/side-toggle controls.
+.tlr-cta-frame-image-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch; // the controls row below fills the image's own width
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: 240px;
+}
+// Fixed 4:3 (John, 2026-08-13) — matches the public render's own ratio
+// (`.tlr-cta-panel .tlr-cta-frame-img`, app.scss) so an author previews the shape the image
+// will actually be cropped to, not its own natural aspect capped by height. This column has
+// no beside-the-text row to stretch against the way the public panel does (the controls
+// stack BELOW the thumbnail here, not beside it), so width drives the box directly.
+.tlr-cta-frame-image-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-surface;
+  margin-bottom: $tlr-space-2;
+}
+
+// The image control row (John, 2026-08-13) — replaces FloatControls' dark pill here with
+// our own primitives directly: the Pointer (ADR-0019) as a plain blue arrow, "Replace"
+// centred on the same line, and the canon DeleteButton (PQ-24, red on hover, never a bare
+// icon or a text "Remove") justified to the far end. FloatControls itself (its pill, its
+// text "Remove" button) stays exactly as it is for the Section editor's floated image,
+// which this is not a restyle of — this is CtaFrameImageControl's own row, composed from
+// the same underlying primitives (Pointer, DeleteButton) rather than the bundled control.
+.tlr-cta-image-controls {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: $tlr-space-2;
+}
+.tlr-cta-image-side-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: $tlr-space-1;
+  color: var(--tlr-color-link, #{$tlr-color-link});
+  cursor: pointer;
+  font-size: 1.25rem; // the Pointer is 1em, currentColor — this is the arrow's size
+  @include tlr-hit-target;
+}
+.tlr-cta-image-replace {
+  flex: 1 1 auto;
+  text-align: center;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  @include tlr-util-link; // canon blue text action (PQ-22)
+}
+.tlr-image-block-single-replace {
+  position: absolute;
+  bottom: $tlr-space-1;
+  left: 110%; // just past the image's right edge — to the RIGHT of it, bottom-aligned (John, 2026-07-10)
+}
+
+// The placed GALLERY block — a read-only PREVIEW, centered (John, 2026-07-10): the display
+// title as it renders on-site (when set), the GallerySummary primitive, an on-open read-only
+// grid of the additional images, and a quiet "Replace gallery" link. The gallery itself is
+// authored in the Images tab; nothing here edits it.
+.tlr-image-block-gallery-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // title, summary, and the additional grid all centre in the block
+  gap: $tlr-space-3;
+  text-align: center;
+}
+// The on-site gallery title (.tlr-gallery-title, an h2) shows here verbatim; drop its on-site
+// bottom margin — the flex gap owns the rhythm in the editor.
+.tlr-image-block-gallery-preview .tlr-gallery-title {
+  margin: 0;
+}
+// The summary is centred as a unit (its own internals stay left-aligned).
+.tlr-image-block-gallery-summary {
+  width: 100%;
+  max-width: 480px;
+  text-align: start;
+}
+// The additional images (beyond the cover) — a read-only 4:3 thumbnail grid mirroring the
+// published crop, centred. Purely a preview: no click, no edit affordances.
+.tlr-image-block-gallery-more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  // A single horizontal ROW — the additional images read left-to-right to save vertical
+  // space (John, 2026-07-10); scrolls sideways if a gallery has more than the row holds.
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: $tlr-space-3;
+  justify-content: center;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tlr-image-block-gallery-more li {
+  flex: none;
+}
+.tlr-image-block-gallery-more-thumb {
+  display: block;
+  width: 104px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-surface; // grey fill while the thumb loads (honest, not blank)
+}
+// "Replace gallery" — a quiet util-blue link (same voice as +Gallery / Back), re-opens the
+// gallery picker to swap this block in place.
+.tlr-image-block-replace {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap; // "Change image" / "Replace" stay on one line (John, 2026-07-10)
+  @include tlr-util-link; // canon util link (PQ-22)
+
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+    border-radius: $tlr-radius-sm;
+  }
+}
+
+// ── The Feed (media) block config — centered, mirroring the gallery preview ───
+// A centered headline (the feed's own title, WYSIWYG-parity with the public gallery
+// title) over a centered control row: the read-only feed NAME (bold body face — the
+// identifier, not a dropdown), a small branded "Show" count input, and a Replace link
+// that swaps the bound feed in place (FEEDS-03, John 2026-07-12).
+.tlr-media-block-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-3;
+  text-align: center;
+}
+.tlr-media-block-editor.tlr-media-block-empty {
+  padding-block: $tlr-space-2;
+}
+// The on-site headline (.tlr-gallery-title, an h2) shows verbatim; drop its bottom
+// margin — the flex gap owns the rhythm, exactly like the gallery preview.
+.tlr-media-block-title.tlr-media-block-title {
+  margin: 0;
+}
+// The control row: name · Show <count> · Replace — inline, vertically CENTERED on the
+// count box (the "Show" caption is out of flow above its box, so the box is the anchor).
+// The top margin gives that absolute caption headroom under the title above.
+.tlr-media-block-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: $tlr-space-4;
+  margin-top: $tlr-space-4;
+}
+// The feed name (slug) read-only in the body face, demibold — the identifier this block
+// references (the body face's strong cut is the ceiling, so demibold is the heaviest real cut).
+.tlr-media-block-name {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: $tlr-font-size-value;
+  color: var(--tlr-color-heading, #{$tlr-color-neutral-ink});
+}
+
+// ── Feed picker choice (Replace feed) — the currently-bound feed reads as SELECTED ────
+// A row: the title/name text on the left, a green "✓ Selected" on the right (the
+// 'saved' voice), and the whole card dimmed + disabled so it can't be re-picked.
+.tlr-feed-choice {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: $tlr-space-3;
+}
+.tlr-feed-choice-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.tlr-feed-choice[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+.tlr-feed-choice[disabled]:hover {
+  border-color: $tlr-color-border; // no accent hover on the already-selected one
+}
+.tlr-feed-choice-selected {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: 0.875rem;
+  color: $tlr-color-status-positive; // the same green as the 'saved' status
+}
+
+// ── The writing surface: a column of prose at the reading measure ─────────────
+.tlr-sec-editor {
+  // flow-root CONTAINS the floated figure so the box wraps its real content — no
+  // image escaping below it, no big empty outline beyond the prose (John #1).
+  display: flow-root;
+  // The shell now centres the spine+column unit (see .tlr-sec-editor-shell), so the
+  // column no longer self-centres — that's what stranded the spine far-left.
+  margin-inline: 0;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  padding: $tlr-space-4 $tlr-space-5;
+}
+
+// Under the C model every element is a flow sibling in the column (the float wraps
+// them); there is no per-line wrapper and no left-margin line control — the spine
+// (above) owns the chrome. The prose elements read contiguously as the published
+// article (ADR-0024 C-4).
+// WYSIWYG (John, 2026-07-03): the Section HEADLINE (h2) + SUBHEADINGS (h3) centre in the
+// editor exactly like the published page (body:not([data-editor]) main :is(h2, h3)). Body
+// paragraphs (p.tlr-sec-line-text) stay LEFT — the readable measure.
+h2.tlr-sec-line-text,
+h3.tlr-sec-line-text {
+  text-align: center;
+}
+// Paragraphs carry a 15px bottom margin in the EDITOR (mirrored on the public render,
+// .tlr-section p) so the authored rhythm matches what ships (John, 2026-07-04).
+p.tlr-sec-line-text {
+  margin-bottom: 15px;
+  // Inactive: left/right padding only, so the editor's VERTICAL rhythm matches the public
+  // page (the +30px column already absorbs the horizontal padding). The top/bottom 15px is the
+  // EDITING state — it breathes open when the paragraph is active and collapses when you click
+  // out, animated like the New-Panel seam (a branded editing detail) (John, 2026-07-04).
+  padding: 0 15px;
+  transition: padding $tlr-motion-fast $tlr-motion-ease;
+}
+p.tlr-sec-line-text[data-active] {
+  padding: 15px; // editing: the top/bottom padding breathes open (animated)
+}
+// Honor prefers-reduced-motion (_motion.scss mandate): the padding-breathe and the controls-tab
+// fade jump straight to their end state — the layout is unchanged, only the animation is removed.
+@media (prefers-reduced-motion: reduce) {
+  p.tlr-sec-line-text,
+  .tlr-sec-spine-controls {
+    transition: none;
+  }
+}
+.tlr-sec-line-text {
+  outline: none;
+  // The semantic line tags keep their public weights so it "looks like what it will
+  // be" — but the editor card drops the public reading measure (dense tool).
+  margin: 0;
+  // pre-wrap PRESERVES typed spaces (still wraps long lines). Without it, a trailing
+  // or run of spaces collapses in rendering and the browser normalises the caret to
+  // BEFORE the collapsed space — so the next character inserts in the wrong place
+  // ("ab " + "c" → "abc " instead of "ab c"). Editable text must keep every space.
+  white-space: pre-wrap;
+  // Keep an empty element clickable/tall enough to place a caret in.
+  min-height: 1.4em;
+  // The element is no longer boxed when active — every element renders at once, the
+  // composition reads as the published article (ADR-0024 C-4 "kill the box"). The
+  // active element is marked by the SPINE TICK, not a ring around the prose.
+
+  &:focus-visible {
+    // Keep a minimal, lifted focus outline for keyboard reachability (PQ-10) — a
+    // thin line offset off the text, NOT the old inset field-box that spotlit one
+    // line and exiled the rest (C-4). The caret + spine tick carry the wayfinding.
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  // The faint prompt on an empty element (AC-2/AC-14). #646464 on the white
+  // card is ~5.9:1 — AA for normal text; it is invitation, not a control.
+  &[data-empty]::before {
+    content: attr(data-placeholder);
+    color: $tlr-color-text-subtle;
+    pointer-events: none;
+  }
+}
+
+// The ACTIVE element's selection ring is drawn by an absolutely-positioned ::after sitting 6px
+// OUTSIDE the text — this gives readable interior padding WITHOUT shifting the text vs the
+// rendered page, and keeps a TRUE 4px radius (no outline-offset / box-shadow-spread inflation).
+// The wayfinding that replaced the old spine rule + caret tick (John, 2026-07-04).
+.tlr-sec-line-text[data-active] {
+  position: relative; // containing block for the ::after selection ring
+}
+.tlr-sec-line-text[data-active]:focus-visible {
+  outline: none; // the blue ring (::after) IS the focus indicator — no separate offset outline
+}
+.tlr-sec-line-text[data-active]::after {
+  content: "";
+  position: absolute;
+  inset: -5px; // 5px between the padded text box and the ring
+  border: 1px solid $tlr-color-neutral-ink; // 1px #333 neutral ink, true 4px radius
+  border-radius: $tlr-radius-sm;
+  box-shadow: 0 5px 12px -5px rgba(0, 0, 0, 0.18); // SURFACE lift, cast at the ring
+  pointer-events: none;
+}
+// Only CONTENT elements (paragraph / subheading / list item) carry the controls tab at the
+// ring's top-left, so ONLY they square that corner for the tab to connect flush. The
+// headline keeps all-round.
+p.tlr-sec-line-text[data-active]::after,
+h3.tlr-sec-line-text[data-active]::after,
+li.tlr-sec-line-text[data-active]::after {
+  border-radius: 0 $tlr-radius-sm $tlr-radius-sm $tlr-radius-sm;
+}
+
+// --- The bulleted list in the editor (John, 2026-08-01) ------------------------------
+// The authored list must sit where the published one will (app.scss .tlr-section-list), so
+// the two indents are related rather than independently chosen: the public list indents 24px
+// from the column edge, and the editor's column carries the paragraph's 15px horizontal
+// padding — so the editor's list indents by the SUM, and the bullet lands exactly on the
+// left edge of the paragraph text above it. A bullet column that did not line up with the
+// prose would be the first thing John sees.
+//
+// px, not rem: this is container geometry (PQ-16).
+.tlr-sec-list {
+  margin: 0 0 15px;
+  padding-left: 39px; // 15px column padding + the public list's own 24px indent
+  list-style: disc;
+  // A LIST RESPECTS THE FLOAT AS A BOX, not a line at a time (John, 2026-08-04). A plain
+  // block <ul> beside a floated figure keeps its full-width border box and slides UNDER the
+  // image; only its line boxes shorten. The bullets then start at the image's right edge
+  // while the list's own indent is measured from somewhere the reader cannot see, so the
+  // marker column drifts line to line and the list stops looking like the column it is in.
+  // flow-root makes the <ul> its own formatting context — the same thing `display: flex`
+  // does for the cta editor beside it, which is why a CTA already composes correctly here —
+  // so the whole list sits BESIDE the float at the column's width. Beside, not `clear: both`:
+  // a tall figure would otherwise push the bullets past the bottom of the image and leave the
+  // composition hollow.
+  display: flow-root;
+}
+// A numbered list (`ol`, BACKLOG-0340) counts, exactly as the page will (.tlr-section-list).
+ol.tlr-sec-list {
+  list-style: decimal;
+}
+
+li.tlr-sec-line-text {
+  // No padding-breathe on a bullet. A paragraph opens its top/bottom padding when active,
+  // which is affordable because a paragraph is a block on its own; doing that to a list item
+  // would push the marker off its text baseline and make the whole list shuffle as the caret
+  // moves down it. The selection ring alone carries the active state here.
+  padding: 0;
+
+  + li {
+    margin-top: 6px; // the public list's inter-item gap, so the rhythm authored is shipped
+  }
+
+  // The marker is drawn in the <ul>'s padding (list-style-position: outside), so it sits
+  // OUTSIDE this element's box — which is why the ring below hugs the item's text and does
+  // not enclose its bullet. That reads correctly: what is being edited is the item's words.
+  &::marker {
+    color: $tlr-color-text-subtle;
+  }
+}
+
+// A linked run inside the editor reads as a link (the public-page affordance) but
+// does NOT navigate while authoring (it's a span, not an <a>). #0066cc on white is
+// 4.7:1 — AA.
+.tlr-sec-link {
+  color: $tlr-color-link;
+  text-decoration: underline;
+}
+
+// ── The foot add-cluster: +Subheading · +Paragraph · +Image (AC-3) ────────────
+// A single quiet inline cluster at the foot of the text. Offers DISAPPEAR (are
+// absent from the DOM) as the bounded slots fill — never disabled-greyed. Reuses the
+// .tlr-blockstack-add muted-ink/hover-projects vocabulary so the add language is
+// identical at both altitudes. Never a bordered toolbar, never pinned (PQ-9).
+// Glued just below the frame (not inside), CENTERED, with 30px whitespace below before the
+// "New Block" outer add (John, 2026-07-03).
+.tlr-sec-add-cluster {
+  display: flex;
+  // Wraps when the block is narrower than its four offers (BACKLOG-0303): centred and unwrapped,
+  // the row overflowed BOTH sides of a 314px block at 390px, "+ Subheading" starting at -10px.
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: $tlr-space-4;
+  // No bottom margin: the +Panel seam below now owns the inter-block gap (its margin-top),
+  // so the tray sits flush to the block's bottom and the post-Section seam lines up with the
+  // rest (John, 2026-07-10).
+  margin-bottom: 0;
+  // A tray attached to the bottom of the Section block above (John, 2026-07-10): the RECESSED
+  // surface (editor-surface — NOT the white card, NOT the page panel; it recedes, PQ-11), a 1px
+  // border with no top edge and the card's bottom-rounded corners, pulled up 2px to sit under
+  // the block's bottom border. Container geometry in px (PQ-16).
+  margin-top: -2px;
+  padding: 5px;
+  border: 1px solid $tlr-color-border;
+  border-top: 0;
+  border-end-end-radius: $tlr-radius-sm;
+  border-end-start-radius: $tlr-radius-sm;
+  background: $tlr-color-editor-surface;
+}
+
+// Branded text buttons in the utility voice (Roboto Condensed), sized to the editor tabs +
+// toggle (0.875rem / 14px). Link-blue (John, 2026-07-03) — the add-control colour, matching
+// the Add-source/question buttons; underline on hover.
+.tlr-sec-add {
+  background: none;
+  border: none;
+  padding: $tlr-space-1 $tlr-space-2;
+  cursor: pointer;
+  @include tlr-util-link; // canon util link (PQ-22)
+
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+    border-radius: $tlr-radius-sm;
+  }
+}
+
+// ── The selection bubble: Bold · Link (AC-9) ──────────────────────────────────
+.tlr-sec-bubble {
+  position: fixed;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+  padding: $tlr-space-1;
+  // A dark bubble: it PROJECTS over the page (depth through contrast — the active tool
+  // comes forward), so it needs NO drop-shadow (PQ-17 canon). White labels on
+  // $tlr-color-overlay-dark ≈ 15:1 — AA+.
+  background: $tlr-color-overlay-dark;
+  border-radius: $tlr-radius-control;
+}
+
+.tlr-sec-bubble-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: $tlr-color-text-on-overlay;
+  font: inherit;
+  font-size: 0.8125rem;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 $tlr-space-2;
+  border-radius: 3px;
+  cursor: pointer;
+
+  strong {
+    font-weight: $tlr-wb-weight-strong;
+  }
+
+  // The Italic glyph is set in the element the mark emits (<em>), so the control shows what
+  // it does.
+  //
+  // ADR-0106: the button is Workbench chrome, so it speaks Plex like the "B" beside it — no
+  // longer the site's display face. Plex ships no italic cut, so the "I" is the browser's
+  // oblique of the semibold; its slanted stem still reads as a letter beside the upright "B".
+  em {
+    font-family: $tlr-wb-font;
+    font-style: italic;
+    font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+    // A touch more size and a hair of right padding (an oblique leans into whatever follows)
+    // settle the pair optically.
+    font-size: 1.05em;
+    padding-right: 1px;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  // Pressed (mark applied) reads forward — a lit segment against the dark bubble.
+  &[data-pressed] {
+    background: $tlr-color-bg;
+    color: $tlr-color-overlay-dark;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $tlr-color-text-on-overlay;
+    outline-offset: 1px;
+  }
+}
+
+// ── The inline link field (AC-5/AC-6) ─────────────────────────────────────────
+.tlr-sec-linkfield {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tlr-sec-linkfield-input {
+  font: inherit;
+  font-size: 0.8125rem;
+  min-width: 16rem;
+  padding: $tlr-space-1 $tlr-space-2;
+  border: 1px solid $tlr-color-border;
+  border-radius: 3px;
+  background: $tlr-color-bg;
+  color: $tlr-color-text;
+
+  &::placeholder {
+    color: $tlr-color-text-subtle;
+  }
+
+  @include tlr-field-focus;
+
+  &[aria-invalid="true"] {
+    // The single-edge error treatment (no second ring) — the field error message
+    // names why (own-UI, FORMS-02). Error hue mirrors the form-control policy.
+    border-color: $tlr-color-status-error;
+    box-shadow: inset 0 0 0 1px $tlr-color-status-error;
+  }
+}
+
+// Visually-hidden helper reused inside the bubble buttons (Bold's accessible name).
+.tlr-visually-hidden {
+  @include tlr-visually-hidden;
+}
+
+// ── BLOCKS-04: the float composition + the width handle ───────────────────────
+//
+// The author picks a side (and, on desktop, a width); the SYSTEM owns the three
+// compositions (§9). The editor's `data-band` (set from the column width — the
+// handle's window into the phone composition) drives the drawn float geometry so
+// the author FEELS the composition (AC-5/6/7). The public render carries the same
+// numbers in real media queries; here the band is the variable.
+
+// The shell is a flex row: a recessed LEFT SPINE rail (the one place for chrome,
+// ADR-0024 C-2) + the resizable writing column. The spine is fixed-narrow; the column
+// gets the remaining room and centres its var width within it.
+// The shell fills the (already col-width, centred) block body; the column fills it and
+// the spine floats absolutely into the LEFT GUTTER beside the column (below), so the
+// column's left edge lines up with every other block's — the control no longer shifts
+// the content (John, 2026-06-26).
+.tlr-sec-editor-shell {
+  position: relative;
+  width: 100%;
+}
+
+// CTA left-justifies under the text beside a left-right image, WYSIWYG with the published
+// render (app.scss `.tlr-section--has-image .tlr-section-cta`, John, 2026-08-15). The editor
+// has no equivalent class on this shell to match against, so `:has()` reads it straight off
+// the floated figure itself instead of duplicating a second flag that could drift from it.
+// `tlr-float-full` (phone/inline band) is deliberately excluded — that composition stacks
+// the image full-width above the text, so there is no "beside" for the button to left-align
+// under; it stays centred, matching the text-only Section case.
+.tlr-sec-editor-shell:has(.tlr-sec-figure.tlr-float-left, .tlr-sec-figure.tlr-float-right)
+  .tlr-section-cta {
+  justify-content: flex-start;
+}
+
+// ── The left spine (ADR-0024 C-2): the one place for chrome ────────────────────
+// A slim recessed rail with a 2px quiet rule the full height of the block. It rests
+// low-presence and firms when the block is engaged (PQ-11). It hosts the active
+// element's caret tick and per-element controls, positioned at --tlr-active-top.
+.tlr-sec-spine {
+  // Floated into the LEFT GUTTER beside the column — absolute, its right edge pinned to
+  // the column's left edge (inset-inline-end: 100% of the shell). So the spine occupies
+  // the centring gutter and never shifts the column: every block's content lines up
+  // (John, 2026-06-26). On a near-full-width column the gutter shrinks; the rail tucks
+  // under the frame edge rather than pushing the prose (acceptable at the width extreme).
+  // A chrome overlay across the whole shell (was a left-gutter rail): it hosts the
+  // per-element controls tab, positioned at the active element's top-left. pointer-events
+  // pass through to the prose; only the controls tab itself captures the pointer.
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  // The old 2px spine RULE and caret TICK are gone (John, 2026-07-04): the ACTIVE ELEMENT
+  // now carries its own OUTLINE (see .tlr-sec-line-text[data-active]) and the per-element
+  // controls attach to it as a connected TAB (below) — no left borders, large or small.
+}
+
+// The active element's chrome, absolutely positioned at the active element's top
+// (measured into --tlr-active-top by the editor). It carries the caret tick + the
+// per-element controls (paragraph move/Remove, subheading Remove, headline none).
+// The per-element controls popup — positioned at the active element's top
+// (var(--tlr-active-top)) in the left gutter, its right edge pinned to the column so it
+// sits just left of, and top-aligned with, the OUTLINED active element (John, 2026-07-04).
+.tlr-sec-spine-active {
+  position: absolute;
+  // Both coordinates are MEASURED (SectionEditor.placeControlsTab) as the active element's
+  // visual box within the shell — the ring for a prose line, its own border for a cta editor.
+  // The left was a hardcoded guess at the column's padding until 2026-07-27; measuring it
+  // lets the tab land on whatever is active.
+  //
+  // The two offsets below are what make it read as a CONNECTED tab rather than a floating
+  // one. Both were wrong between 2026-07-27 (`b1a7b0d`) and now, and the symptoms were
+  // exactly what John reported: a tab a pixel off the box's left edge, with a hairline
+  // running between the tab and the box it is supposed to be part of.
+  //
+  //   left — NO offset. `--tlr-active-left` is already the box's OUTER edge (the measure
+  //   subtracts the ring's 5px inset), so the tab's left border and the box's left border
+  //   want the same x. The old `+ 1px` pushed the tab's border a pixel INSIDE the box's,
+  //   which is the l/r misalignment: two verticals a pixel apart read as a mistake, not
+  //   as one object.
+  //
+  //   translateY — MINUS 100% PLUS 1px. `-100%` alone lands the tab's bottom edge flush
+  //   against the box's top edge, which leaves the box's own 1px top border drawn across
+  //   the full width — visible as a line BETWEEN the tab and the box. Pulling the tab down
+  //   by that one pixel puts its opaque body over the border and erases it beneath the tab
+  //   only, so the two become one continuous shape and the border resumes to the tab's
+  //   right. This is the same `margin-bottom: -1px` device the workbench tab bar uses on
+  //   its own baseline (primitives/Tab.module.scss) — one idea, two places.
+  top: var(--tlr-active-top, 0px);
+  left: var(--tlr-active-left, #{$tlr-space-5});
+  transform: translateY(calc(-100% + 1px));
+  pointer-events: auto;
+  // Lift the controls tab ABOVE the prose AND above the active element's ring — the ring is
+  // an ::after on the line itself, so without this the 1px overlap above would be painted
+  // over by the very border it exists to erase (the spine paints before the column).
+  z-index: 10;
+}
+
+// A white tab CONNECTED to the outlined element's top-left, echoing the editor tab bar
+// (John, 2026-07-04): a horizontal row — move up, move down, remove — with rounded TOP
+// corners and no bottom border, so it reads as one unit with the box below.
+.tlr-sec-spine-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  background: $tlr-color-bg; // white
+  border: 1px solid $tlr-color-neutral-ink; // #333, matching the ring
+  border-bottom: none; // merges into the element's ring below — a connected tab
+  border-radius: $tlr-radius-control $tlr-radius-control 0 0; // tight top corners, no shadow (PQ-17)
+  // Hidden until positioned (see .tlr-sec-spine-active[data-ready]) then fades in, so it never
+  // paints at a stale --tlr-active-top and jumps into place (John, 2026-07-04).
+  opacity: 0;
+  transition: opacity $tlr-motion-fast $tlr-motion-ease;
+}
+.tlr-sec-spine-active[data-ready] .tlr-sec-spine-controls {
+  opacity: 1;
+}
+// Connected to a cta editor, the tab takes THAT box's lighter border (John, 2026-07-27): a
+// connected tab drawn in a different ink than the box it joins reads as two objects.
+.tlr-sec-spine-active[data-kind="cta"] .tlr-sec-spine-controls {
+  border-color: $tlr-color-border;
+}
+
+// THE RAIL'S SCOPE SWITCH (Jony, 2026-09-10). Only rendered when the caret is in a bullet,
+// where the arrows genuinely have two possible meanings.
+//
+// It is a WORD, not a second pair of arrows. The rail previously showed no scope at all — the
+// kind label existed as an aria-label and nothing more — which is precisely why "do these
+// arrows move the bullet or the list?" was unanswerable by looking. A doubled chevron would
+// have asked the author to decode a convention nobody knows, and it would have made this a
+// five-control rail, which this file has argued against widening before.
+//
+// It speaks the RAIL'S voice, not the editor chrome's blue util-link voice (PQ-22 governs
+// "Back"/"Replace"-class actions in the chrome, at 15px — that weight would dominate a 26px
+// rail and read as a second object landing on it). So: Roboto Condensed at the same size and
+// the same dark ink as .tlr-sec-spine-btn, one toolkit voice across the whole tab.
+//
+// State is carried by GROUND, not colour: both states keep the same ink, so there is no
+// colour-only distinction to fail for a colourblind author (PQ-6), and the contrast is the
+// sibling buttons' own — #333 on white, and #333 on the #f7f7f8 surface, both well clear of
+// AA at this size.
+.tlr-sec-spine-scope {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: $tlr-color-heading;
+  font-family: $tlr-wb-font;
+  font-size: 0.6875rem;
+  // Not uppercase: it names a thing ("list item"), it does not label a field. The caption
+  // voice would make it shout on a rail whose other four controls are silent glyphs.
+  line-height: 1;
+  min-height: 26px;
+  padding: 0 $tlr-space-1;
+  margin-right: $tlr-space-1;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tlr-sec-spine-scope:hover {
+  background: $tlr-color-surface;
+}
+// Pressed = the LIST scope is in force. The filled ground says "this is not the default",
+// which is the honest signal: item scope is where the rail starts every time.
+.tlr-sec-spine-scope[aria-pressed="true"] {
+  background: $tlr-color-surface;
+  border-color: $tlr-color-border;
+}
+.tlr-sec-spine-scope:focus-visible {
+  outline: 2px solid $tlr-color-link;
+  outline-offset: 1px;
+}
+
+.tlr-sec-spine-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: $tlr-color-heading; // DARK on the white popup (John, 2026-07-04)
+  // Tool chrome speaks the admin UI voice (Roboto Condensed), NOT the display face of the
+  // section content it sits in. One toolkit voice across every editor control.
+  font-family: $tlr-wb-font;
+  font-size: 0.6875rem;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 $tlr-space-1;
+  border-radius: 3px;
+  cursor: pointer;
+
+  &:hover { color: $tlr-color-heading; background: $tlr-color-surface; }
+  &:disabled { color: $tlr-color-border; cursor: default; }
+  @include tlr-field-focus;
+}
+// The move arrows (NavButton) read DARK on the white popup too — the muted spine ink is for
+// the old recessed rail, gone now.
+.tlr-sec-spine-controls button {
+  color: $tlr-color-heading;
+}
+
+// The per-element Remove (now a trash icon) is quiet DARK at rest and reveals danger red on
+// hover/focus — matching the block-level trash (PQ-11 via colour, not opacity).
+.tlr-sec-spine-remove {
+  --tlr-color-status-error: #9a1f1f;
+  &:hover,
+  &:focus-visible {
+    color: var(--tlr-color-status-error);
+    background: $tlr-color-surface;
+  }
+  svg { display: block; }
+}
+
+// The Section fills its block-body column, which now owns the shared --tlr-col-width
+// (see .tlr-blockstack-body) so every block recomposes together. The band still
+// recomposes as the handle narrows the body; the eased width transition lives on the
+// body now (one source of truth), so the Section just tracks it at 100%.
+.tlr-sec-editor {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+// The LIVE preview of `keep_narrow` (John, 2026-08-14/15) — NOT a bespoke number. Reads
+// `--tlr-keep-narrow-width` (set inline on .tlr-sec-editor-shell from SectionEditor.tsx's
+// own `READING_COLUMN` constant, 990px) rather than a second value invented in CSS, so a
+// compact Section matches EXACTLY what a Panel/Signup block already renders at when the
+// page hasn't been opened wide — the same width, the same source of truth, not a
+// narrow-ish approximation of it. (First cut here hardcoded 820px, which is why it didn't
+// match — John caught it sitting narrower than the Panel block directly below it.)
+.tlr-sec-editor-shell[data-keep-narrow] .tlr-sec-editor {
+  max-width: var(--tlr-keep-narrow-width);
+  margin-inline: auto;
+}
+// The foot add-cluster matches it too (John, 2026-08-15) — it is the card's SIBLING, not
+// its descendant, so it does not inherit the card's own max-width/margin-inline and used
+// to span the shell's full width under a compact card. Both now read the same variable
+// off their shared parent.
+.tlr-sec-editor-shell[data-keep-narrow] .tlr-sec-add-cluster {
+  max-width: var(--tlr-keep-narrow-width);
+  margin-inline: auto;
+}
+
+// The headline + "Compact"/"Full Width" toggle share a row (John, 2026-08-15, two passes).
+// `justify-content: flex-start` (the default — stated for the record, not because anything
+// overrides it) is `.tlr-section-head`'s OWN pattern: the control sits immediately after the
+// heading text, not pinned to the row's far edge. The first cut used `space-between`, which
+// read as a control belonging to the ROW rather than to the title beside it.
+// Regressed 2026-08-15 when the "Keep narrow" toggle (SectionEditor.tsx) landed beside the
+// headline: wrapping the h2 in this flex row shrinks it to its own content width, so the
+// h2's `text-align: center` (below) had nothing left to centre INTO — the headline read as
+// left-aligned in its box for the first time since C-4. `justify-content: center` centres
+// the ROW's content instead — headline alone when there is no toggle, headline+toggle as
+// one group when there is, which is exactly the "sits immediately after the headline" intent
+// the toggle was already built to honour (John, 2026-08-15).
+.tlr-sec-headline-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: $tlr-space-4;
+}
+
+// A blue text link, not a bordered chip (John, 2026-08-15, two passes). The first cut
+// applied ONLY the util-link mixin (colour/voice) to a raw `<button>`, which still carried
+// the browser's own default border + background — the mixin was never going to reset those,
+// it never claimed to. Routed through the Button primitive's `variant="text"` now (the SAME
+// one `.tlr-view-link` uses for this exact idiom), which owns that reset; this class layers
+// only the colour/voice override on top, exactly like `.tlr-view-link.tlr-view-link` does.
+// Doubled for the same reason that one is doubled: `.text` (Button.module.scss) and this
+// class share specificity (0,1,0) as plain siblings on one element, so which one wins would
+// otherwise depend on build/import order rather than intent — doubling scores (0,2,0) and
+// wins on purpose, not by accident of bundling.
+.tlr-sec-keep-narrow-toggle.tlr-sec-keep-narrow-toggle {
+  @include tlr-util-link; // canon util link (PQ-22)
+  white-space: nowrap; // never wraps under the headline
+}
+
+// The floated figure. Its drawn width is band-driven (the honest composition):
+//   desktop  → the author's data-float-width (300, 400, or 600)
+//   tablet   → 400 (the 600 upsize is suppressed in a narrow column; a 300 choice is
+//              also floored to 400 rather than kept — 300 exists as a DESKTOP density
+//              choice, not because the shape is meant to survive at every width, and
+//              floored is the same posture 600 already had, applied to the other end)
+//   phone    → full-width = 400 content, centred, no float
+//   inline   → full-width inline (< 300px reflow), no float
+// The float/width transition is eased so the < 300 snap recomposes (AC-7).
+.tlr-sec-figure {
+  margin: 0 0 $tlr-space-3;
+  cursor: pointer;
+  // Ease the recompose: width + the float→block transition read as settling, not a
+  // jump. (float itself can't transition, but the width + margin do, and the image
+  // resize carries the motion.)
+  transition: width 160ms ease, margin 160ms ease;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: $tlr-radius-sm;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+  }
+
+  // The selected float projects forward (depth through contrast, PQ-11).
+  &[data-selected] {
+    box-shadow: 0 0 0 2px $tlr-color-heading;
+    border-radius: $tlr-radius-sm;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Desktop band — float to the chosen side at the author's width (300/400/600).
+.tlr-sec-editor[data-band="desktop"] {
+  .tlr-float-left {
+    float: left;
+    margin-inline-end: $tlr-space-4;
+    width: 400px;
+    &[data-float-width="300"] { width: 300px; }
+    &[data-float-width="600"] { width: 600px; }
+  }
+  .tlr-float-right {
+    float: right;
+    margin-inline-start: $tlr-space-4;
+    width: 400px;
+    &[data-float-width="300"] { width: 300px; }
+    &[data-float-width="600"] { width: 600px; }
+  }
+}
+
+// Tablet band — float to the side but ALWAYS 400 (the 600 upsize is suppressed).
+.tlr-sec-editor[data-band="tablet"] {
+  .tlr-float-left {
+    float: left;
+    margin-inline-end: $tlr-space-4;
+    width: 400px;
+  }
+  .tlr-float-right {
+    float: right;
+    margin-inline-start: $tlr-space-4;
+    width: 400px;
+  }
+}
+
+// Phone band — full-width = 400 content, CENTRED, no float; image stacks AFTER the
+// text (John, 2026-09-02 — matches app.scss's published `<600px` rule exactly, same
+// reason: the figure is emitted BEFORE the content so desktop's float can wrap it, so
+// disabling float alone left it drawn first). `.tlr-sec-editor` becomes a flex column
+// for THESE two bands only — desktop/tablet still float, which wants real DOM order —
+// and `.tlr-float-full`'s `order` moves it past the headline row and every content
+// sibling, without touching the authored DOM (WYSIWYG with the published composition —
+// see the comment above `.tlr-sec-editor-shell:has(...)` on this same requirement).
+// Clamped so it never exceeds the column (a sub-440 phone).
+.tlr-sec-editor[data-band="phone"] {
+  display: flex;
+  flex-direction: column;
+
+  .tlr-float-full {
+    order: 1;
+    float: none;
+    display: block;
+    width: min(400px, 100%);
+    margin-inline: auto;
+  }
+}
+
+// Inline band (< 300px reflow) — full-width inline, no float, fills the column; same
+// order fix, same reason, since this band ALSO uses `.tlr-float-full` (John, 2026-09-02).
+.tlr-sec-editor[data-band="inline"] {
+  display: flex;
+  flex-direction: column;
+
+  .tlr-float-full {
+    order: 1;
+    float: none;
+    display: block;
+    width: 100%;
+    margin-inline: 0;
+  }
+}
+
+// ── BACKLOG-0348: the selection ring keeps off a floated image ────────────────
+// A <p>/<h3> beside the float keeps its full-width box (only its LINES shorten), so the ring,
+// drawn round that box, ran straight across the picture (John, 2026-10-04: "the selection
+// outline for h3/p runs full length across the images"). The text layout is untouched. The
+// paragraphs do NOT become flow-root, because a long one must still wrap under the image as it
+// does on the page. placeControlsTab measures where the text is (ring-clearance.ts) and writes
+// the cut onto the shell:
+//   data-ring-side="left|right"  + --tlr-ring-cut-w  → the ring's edge on that side moves in to the
+//                                                     middle of the image/text gap (whole height);
+//   + data-ring-notch            + --tlr-ring-cut-h  → only the top of it does: the element runs on
+//                                                     under the image, so the ring becomes an L.
+// The ring keeps its ink, weight, radius and lift. Only its extent changes. On phone and inline
+// the image stacks (no float), nothing is written, and the full-width ring is the right one.
+.tlr-sec-editor-shell[data-ring-side="left"] .tlr-sec-line-text[data-active]::after {
+  left: calc(var(--tlr-ring-cut-w, 0px) - 5px);
+}
+.tlr-sec-editor-shell[data-ring-side="right"] .tlr-sec-line-text[data-active]::after {
+  right: calc(var(--tlr-ring-cut-w, 0px) - 5px);
+}
+// The L: the full ring with the image's corner clipped away (the clip reaches 24px past the box
+// so the lift's shadow survives everywhere but the notch)...
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side] .tlr-sec-line-text[data-active]::after {
+  left: -5px;
+  right: -5px;
+}
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side="left"] .tlr-sec-line-text[data-active]::after {
+  clip-path: polygon(
+    var(--tlr-ring-cut-w) -24px,
+    calc(100% + 24px) -24px,
+    calc(100% + 24px) calc(100% + 24px),
+    -24px calc(100% + 24px),
+    -24px var(--tlr-ring-cut-h),
+    var(--tlr-ring-cut-w) var(--tlr-ring-cut-h)
+  );
+}
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side="right"] .tlr-sec-line-text[data-active]::after {
+  clip-path: polygon(
+    -24px -24px,
+    calc(100% - var(--tlr-ring-cut-w)) -24px,
+    calc(100% - var(--tlr-ring-cut-w)) var(--tlr-ring-cut-h),
+    calc(100% + 24px) var(--tlr-ring-cut-h),
+    calc(100% + 24px) calc(100% + 24px),
+    -24px calc(100% + 24px)
+  );
+}
+// ...closed by the notch's own two edges in the same ink, its inner corner on the same radius.
+// The +1px lands each edge on the clip line, so the ring reads as one continuous shape. An
+// empty line (where ::before is the placeholder) never gets a notch: it has no line under the image.
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side] .tlr-sec-line-text[data-active]:not([data-empty])::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  box-sizing: border-box;
+  width: calc(var(--tlr-ring-cut-w) + 1px);
+  height: calc(var(--tlr-ring-cut-h) + 1px);
+  border-bottom: 1px solid $tlr-color-neutral-ink;
+  pointer-events: none;
+}
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side="left"] .tlr-sec-line-text[data-active]:not([data-empty])::before {
+  left: -5px;
+  border-right: 1px solid $tlr-color-neutral-ink;
+  border-bottom-right-radius: $tlr-radius-sm;
+}
+.tlr-sec-editor-shell[data-ring-notch][data-ring-side="right"] .tlr-sec-line-text[data-active]:not([data-empty])::before {
+  right: -5px;
+  border-left: 1px solid $tlr-color-neutral-ink;
+  border-bottom-left-radius: $tlr-radius-sm;
+}
+
+// The float controls (L/R Pointer toggle + 300/400/600 width + Remove) on the
+// selected float. Centered under the image — the same read as the CTA frame's own
+// image controls sitting under its thumb, not a bar pinned to an edge.
+.tlr-sec-figure-controls {
+  margin-top: $tlr-space-1;
+  text-align: center;
+}
+
+// RESTYLED off a dark overlay pill (John, 2026-08-15) — "dev white-on-black,
+// stale opinions" against a control language every OTHER image control in this
+// editor had already moved past (CtaFrameFields.tsx: blue-on-white, no pill). No
+// background/border of its own now; each control carries its own voice directly,
+// same as `.tlr-cta-image-controls`.
+.tlr-float-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-1;
+}
+
+.tlr-float-side-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--tlr-color-link, #{$tlr-color-link}); // matches .tlr-cta-image-side-toggle
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+
+  &:hover { background: $tlr-color-surface; }
+  &:focus-visible { outline: 2px solid $tlr-color-focus-ring; outline-offset: 1px; }
+}
+
+.tlr-float-width {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tlr-float-width-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--tlr-color-link, #{$tlr-color-link});
+  font-family: $tlr-wb-font;
+  font-size: 0.75rem;
+  min-height: 28px;
+  padding: 0 $tlr-space-2;
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+
+  &:hover { background: $tlr-color-surface; text-decoration: underline; }
+  &:focus-visible { outline: 2px solid $tlr-color-focus-ring; outline-offset: 1px; }
+
+  // The active width reads as a fixed fact, not an offer to take (John, 2026-08-15):
+  // grey ground + white text ($tlr-color-text-muted, 7.46:1 — clears AA and AAA both,
+  // an existing token, not a new grey invented for this one chip), and genuinely
+  // inert — clicking the size you're already at is not a real action, so
+  // pointer-events:none removes the hover affordance rather than leaving a clickable
+  // no-op sitting there.
+  &[data-pressed] {
+    background: $tlr-color-text-muted;
+    color: #fff;
+    pointer-events: none;
+  }
+}
+
+// The +Image insert affordance now lives in the foot add-cluster (.tlr-sec-add) —
+// no separate line-margin trigger under the C model.
+
+// The insert panel (image picker + required alt). Sits in the foot add area; its
+// own-UI error (no alt, no insert) reads where the author is working (PQ-9, FORMS-02).
+.tlr-sec-insert-slot {
+  margin: $tlr-space-2 0;
+}
+
+// The +Image insert form — a condensed, CENTRED card INSIDE the section frame (John,
+// 2026-07-03), built from the shared primitives (Select · TextInput · Button). Matches the
+// CTA editor card; fields fill a 320px box centred in the column.
+.tlr-float-insert {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+  padding: $tlr-space-4 $tlr-space-5;
+  margin: $tlr-space-3 auto;
+  max-width: 320px;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+
+  > * {
+    width: 100%;
+  }
+}
+
+.tlr-float-insert-actions {
+  display: flex;
+  justify-content: center;
+  gap: $tlr-space-2;
+}
+
+// The inline upload sub-form (John, 2026-07-03) — stacked + centred inside the card.
+.tlr-float-insert-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $tlr-space-2;
+}
+.tlr-float-insert-empty {
+  text-align: center;
+}
+
+// The ONE width handle, on the OUTER block-stack frame's right edge (Jony §4, John
+// 2026-06-25). It is the shared `DragHandle` primitive now — the primitive owns the
+// grip, the {px}·{Band} readout pill, the cursor, the recede/project opacity and the
+// focus ring. The host's only job is POSITION: an absolute full-height rail down the
+// right of the whole stack. The descendant selector outranks the primitive's own
+// `position: relative` (the pill anchor), so the absolute rail wins.
+.tlr-blockstack .tlr-sec-width-handle {
+  // FULL-HEIGHT rail in the right gutter, riding the centred column's right edge, PINNED
+  // TO THE CURSOR (Jony + Nathan, John 2026-06-26). It runs the whole stack height (#4),
+  // sits OUTSIDE the cards + sequence controls (#2), and — with the handle's 2× gain —
+  // its edge stays glued to the cursor while dragging. NO transition: a transition would
+  // lag the rail behind the cursor; pin-to-cursor must be instant.
+  // FIXED to the viewport (John's devtools, 2026-07-10) so the rail stays put as the stack
+  // scrolls, docked below the editor header.
+  position: fixed;
+  // In the gutter, OUTSIDE the sequence controls (which sit just right of the card): the
+  // rail rides the column's right edge offset further out, so it's clear of the controls
+  // (#2). The 2× gain keeps it pinned to the cursor despite the offset (Jony + Nathan).
+  right: calc((100% - var(--tlr-col-width, 720px)) / 2 - 3.35rem); // John's tuned offset (2026-07-03)
+  top: 45px; // docked just below the header (John's devtools value, 2026-07-10)
+  height: calc(100vh - 80px); // full-viewport rail, offset for the chrome above (John, 2026-07-10)
+  z-index: 4;
+  // The rail is now just the (invisible) drag target — the visible seam + band + readout
+  // live on the .tlr-drag-readout overlay below.
+}
+// #2 No line, no hover line — hide the grip so the saddle-stitch is the ONLY mark.
+.tlr-blockstack .tlr-sec-width-handle .tlr-drag-grip {
+  display: none;
+}
+
+// The readout is a full-height BAND spine (John, 2026-07-03): #1 runs top-to-bottom (the
+// stack now fills the frame); #2 its ground is the MAIN-BODY colour behind the WHOLE block
+// (NOT the footer surface), from the seam to the screen edge; #3 raised with a left-cast
+// shadow. The saddle-stitch runs DOWN its LEFT edge, rotated +90° so the mark is IDENTICAL
+// to the footer's. #4 the label INTERRUPTS the stitch with a solid ground, just like the footer.
+.tlr-blockstack .tlr-sec-width-handle .tlr-drag-readout {
+  position: absolute;
+  inset-inline-end: auto;
+  transform: none;
+  left: 0; // the rail's left edge — the seam sits here
+  top: 0;
+  bottom: 0; // #1 full height
+  // #2 from the seam out to the screen edge (+14px covers the rail width); clamp at 0.
+  width: max(0px, calc((100vw - var(--tlr-col-width, 720px)) / 2 - 3.35rem + 14px));
+  z-index: 5;
+  display: grid;
+  align-items: center; // the label centres vertically...
+  justify-items: start; // ...ON the seam at the left
+  // #2 main-body ground + the saddle-stitch down the LEFT edge (identical mark to the footer)
+  background:
+    repeating-linear-gradient(
+        calc(var(--tlr-seam-lean) + 90deg),
+        var(--tlr-seam-thread) 0 var(--tlr-seam-mark),
+        transparent var(--tlr-seam-mark) var(--tlr-seam-pitch)
+      )
+      10px top / var(--tlr-seam-gauge) auto repeat-y,
+    var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  box-shadow: -4px 0 10px -2px rgba(0, 0, 0, 0.18); // #3
+  border-radius: 0;
+  padding: 0;
+  opacity: 1;
+}
+// #4 the label sits ON the seam with a solid ground that BREAKS the stitch, exactly like the
+// footer wordmark — mixed-case display face, reading from OUTSIDE (sideways-lr).
+.tlr-drag-readout-text {
+  writing-mode: sideways-lr;
+  white-space: nowrap;
+  // Physical padding (writing-mode-agnostic): top/bottom OPENS the gap along the vertical
+  // seam so the label reads clear of the stitches (John, 2026-07-03); left/right widens the
+  // mask a touch across the seam.
+  padding: 1.4rem 0.5rem 1.4rem 2px; // left trimmed to 2px so the label sits tight to the seam (John, 2026-07-03)
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg}); // mask matches the band ground
+  // Utility Roboto + link-blue (John, 2026-07-08) — matches the +Panel add affordance.
+  // Roboto Condensed's vendored bold is 700 (no 800 cut); size, tracking, writing-mode
+  // unchanged.
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.04em;
+  color: $tlr-color-link;
+}
+
+// ── BLOCKS-10 · inline citation atom + insert menu ────────────────────────────
+// The projected atom is a non-editable <sup> holding only a ZWSP (the one caret offset),
+// so it needs a CSS affordance to be visible to the author. Minimal for now — a quiet
+// accent "[cite]" superscript marker; a sibling step surfaces the derived number.
+.tlr-sec-cite {
+  font-family: $tlr-font-display; // wb-preview — the live preview keeps the site's face (ADR-0106)
+  font-weight: $tlr-font-weight-heading; // wb-preview — the display face's heading cut
+  color: var(--tlr-color-accent, #{$tlr-color-brand-primary});
+  user-select: none;
+
+  &::after {
+    content: "[cite]";
+    font-size: 0.72em;
+  }
+}
+
+// The Cite picker INSIDE the selection bubble (BLOCKS-10 · John, 2026-07-02) — light-on-dark
+// to match the bubble's Bold · Link chrome. It replaces the three buttons in place (like the
+// Link field), lists each source ([n] + title), and is keyboard-operable. The dark ground +
+// shadow come from .tlr-sec-bubble (the picker sits inside it).
+.tlr-sec-bubble-cite {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  max-width: 260px;
+  max-height: 220px;
+  overflow-y: auto;
+
+  // The picker "comes down" as it appears — snappy, on the base token like the SidePanel
+  // (John, 2026-07-03). Reduced-motion shows it instantly.
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tlr-cite-picker-in $tlr-motion-base $tlr-motion-ease;
+  }
+}
+@keyframes tlr-cite-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.tlr-sec-bubble-cite-item {
+  display: flex;
+  align-items: baseline;
+  gap: $tlr-space-2;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: $tlr-color-bg; // light label on the dark bubble
+  font-family: $tlr-wb-font;
+  font-size: 0.8rem;
+  text-align: left;
+  padding: $tlr-space-1 $tlr-space-2;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.12); // same lift as the bubble buttons' hover
+    outline: none;
+  }
+}
+.tlr-sec-bubble-cite-num {
+  flex: none;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong; // Plex semibold (ADR-0106)
+  color: rgba(255, 255, 255, 0.65);
+}
+.tlr-sec-bubble-cite-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ── Blockquote editor (BLOCKS-11) ─────────────────────────────────────────────
+// A live centred PREVIEW of the on-site composition (the real .tlr-quote classes) above the
+// controls (PQ-23). The preview sits on a recessed surface (PQ-11); the empty state suppresses the branded quote mark and speaks the lightest
+// utility voice (PQ-20).
+.tlr-quote-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}
+// The plain variant has no on-site fill, so give the editor preview a recessed surface so it
+// still reads as a distinct preview (PQ-11); primary/image carry their own fill (app.scss).
+.tlr-quote-preview[data-bg="plain"] {
+  padding: $tlr-space-4;
+  background: $tlr-color-surface;
+  border-radius: $tlr-radius-md;
+}
+.tlr-quote-text--empty::before {
+  content: none; // no branded quote mark over the placeholder line
+}
+.tlr-quote-placeholder {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight; // Plex regular (no 300 cut; the muted colour keeps it quiet)
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+// F-pattern top row (John, 2026-07-15): the quote block (left, narrow) beside the format
+// controls (right), condensing vertical space on desktop; collapses to a column below 600px
+// (quote → format → attrs).
+.tlr-quote-editor-top {
+  display: flex;
+  align-items: flex-start;
+  gap: $tlr-space-4;
+}
+.tlr-quote-editor-quote {
+  flex: 1;
+}
+.tlr-quote-editor-format {
+  margin: 15px 0; // John, 2026-07-15
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $tlr-space-2;
+}
+// Attribution / source / link inline in a row, each field equal width (John, 2026-07-15).
+.tlr-quote-editor-attrib {
+  display: flex;
+  flex-direction: row;
+  gap: 15px;
+
+  > * {
+    flex: 1;
+  }
+}
+@media (max-width: $tlr-compose-phone) {
+  .tlr-quote-editor-top {
+    flex-direction: column;
+  }
+  .tlr-quote-editor-quote {
+    max-width: none;
+    align-self: stretch;
+  }
+  .tlr-quote-editor-format {
+    align-items: flex-start;
+  }
+  // Condense: attrs stack to a column on a small screen.
+  .tlr-quote-editor-attrib {
+    flex-direction: column;
+  }
+}
+
+// --- Video block editor (BLOCKS-12) ------------------------------------------------
+// The preview reuses the public facade classes (.tlr-video / -frame / -poster /
+// -play-glyph / -title / -caption from app.scss) so it's WYSIWYG; only the editor chrome
+// (the empty-state stage + the field stack) is defined here.
+.tlr-video-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}
+.tlr-video-preview {
+  margin-block: 0; // drop the on-site block margin inside the editor preview
+}
+// BACKLOG-0498 — the Key moments fieldset in the Video panel: one row per moment, the clock beside
+// its name and the shared delete (PQ-24), each row a field pair at one height (PQ-12). The legend is
+// the caption label every field in the panel wears. px for the row's chrome (PQ-16).
+.tlr-video-moments-editor {
+  display: grid;
+  row-gap: $tlr-space-4; // the panel's own field gap: room for a row's out-of-flow message
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.tlr-video-moments-editor > .tlr-add-item.tlr-add-item {
+  justify-self: start; // the link's own width (PQ-13), the fieldset's gap above it
+  margin: 0;
+}
+.tlr-video-moments-editor-legend {
+  @include tlr-caption-label;
+  line-height: 1;
+  margin-bottom: $tlr-space-2;
+  padding: 0;
+}
+.tlr-video-moments-editor-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
+
+  // The delete sits on the inputs' line, not the labels' (each field ends at its input).
+  > :last-child {
+    align-self: end;
+  }
+}
+// Before a link parses, the 16:9 frame is a recessed placeholder stage (PQ-11); the poster
+// + centred play badge take over (absolutely positioned) once a valid id is set.
+.tlr-video-frame[data-empty] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+// A cover's util-link row (BACKLOG-0367): Change / Clear, in the Gallery panel since 0432.
+.tlr-video-cover-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $tlr-space-2;
+}
+.tlr-video-placeholder {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight; // Plex regular (no 300 cut; the muted colour keeps it quiet)
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+  padding: $tlr-space-4;
+}
+// The title row (BACKLOG-0435): the published title, centred as it publishes, and "Edit video" on
+// its baseline (PQ-28). The row carries the title's gap above the frame.
+.tlr-video-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: $tlr-space-4;
+  margin-bottom: $tlr-space-4;
+
+  .tlr-video-title {
+    margin: 0;
+  }
+}
+// The frame is the way in too (0435 AC-1): a button over the whole stage, the frame's hit area
+// (PQ-25), carrying the poster and the chip as the published play button does.
+.tlr-video-edit-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: -3px;
+  }
+  &:hover .tlr-video-play-glyph,
+  &:focus-visible .tlr-video-play-glyph {
+    background: rgba(0, 0, 0, 0.78);
+  }
+}
+
+// --- Video gallery editor (BACKLOG-0393; cover-first since BACKLOG-0432) ----------------------
+// The block is its published composition: the gallery's title (the public `.tlr-video-gallery-title`)
+// with + Film and Settings on its row (PQ-28), then the films as MediaTileGrid cover tiles. Every
+// setting lives in a side panel; nothing stacks under the preview. Container geometry in px (PQ-16).
+.tlr-video-gallery-editor {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+// The title row, centred like the published title it carries (PQ-23); the util links sit beside
+// it on its baseline, and on a phone wrap under it rather than squeezing it.
+.tlr-video-gallery-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: $tlr-space-4;
+
+  .tlr-video-gallery-title {
+    margin: 0;
+  }
+  > .tlr-admin-hint {
+    margin: 0;
+  }
+}
+// The Gallery panel: the aspect, the title and the cover for every film, each field the panel's
+// full width (PQ-15: TextInput's 300px cap is for a lone field).
+.tlr-video-gallery-settings {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+
+  input,
+  textarea {
+    width: 100%;
+    max-width: none;
+  }
+  > .tlr-admin-hint {
+    margin: 0;
+  }
+}
+.tlr-video-gallery-settings-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-1;
+
+  .tlr-video-cover-controls {
+    justify-content: flex-start;
+  }
+}
+.tlr-video-gallery-settings-thumb {
+  height: 90px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control;
+}
+
+// --- A film's frame as it publishes (VideoCoverFrame: the gallery's tiles, the Film panel, the
+// single Video block) -----------------------------------------------------------------------------
+// The player's black stage, its poster and its chip (`.tlr-video-poster`, `.tlr-video-play-glyph`
+// from app.scss), at the frame's own aspect, filling the height its host gives it: a tile's frame,
+// or ItemPanel's capped preview. The chip scales with the frame so it never covers a third of a
+// 120px tile.
+.tlr-video-cover-frame {
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000000;
+
+  &[data-aspect="9:16"] {
+    aspect-ratio: 9 / 16;
+  }
+  &[data-size="tile"] .tlr-video-play-glyph {
+    width: 32px;
+    height: 32px;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+  &[data-size="panel"] .tlr-video-play-glyph {
+    width: 48px;
+    height: 48px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  // No poster under the chip (a 9:16 film with no cover): the black stage, where the dark chip
+  // vanished, so it lightens, as on the published rail (Jony, 2026-10-06).
+  &:not(:has(.tlr-video-poster)) .tlr-video-play-glyph {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  // Before a link parses: a recessed stage that says what is missing (PQ-11).
+  &[data-empty] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $tlr-color-editor-surface;
+  }
+}
+.tlr-video-cover-empty {
+  padding: $tlr-space-2;
+  font-family: $tlr-wb-font;
+  font-size: 0.75rem;
+  color: $tlr-color-text-muted;
+  text-align: center;
+}
+// A 9:16 film with no cover is the black stage with its title (John's ruling 3), set small under
+// the panel's 48px chip.
+.tlr-video-cover-stage-title {
+  position: absolute;
+  top: calc(50% + 32px);
+  inset-inline: 0;
+  padding-inline: 6px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #ffffff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+// BACKLOG-0372 — the float's caption, edited in place: the page's caption voice (the input also
+// carries `.tlr-section-figure-caption`), a hairline under it so it reads as a field, nothing more.
+.tlr-sec-figure-caption-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid $tlr-color-border;
+  border-radius: 0;
+  background: transparent;
+  outline-offset: 2px;
+}
+
+// A table cell's label (BACKLOG-0376) previews as the page sets it (PQ-23): the caption-label
+// voice on its own line, in the table editor's closed cell and in the open cell's prose surface
+// alike. Here rather than workbench.scss: the class is also the public render's, and this sheet
+// travels with the editor components that draw it.
+.tlr-table-editor .tlr-cell-label {
+  @include tlr-caption-label;
+  display: block;
+  font-style: normal;
+}
+
+// ── BACKLOG-0425 — the Section's Anchor field (Jony, AC-1) ─────────────────────
+// Its own quiet row below the add tray, start-aligned to the card. The bottom padding is the
+// room the out-of-flow FieldError lands in, so a message appearing moves nothing (PQ-12).
+// Container geometry in px (PQ-16). A compact Section narrows it with the card, from the same
+// variable the shell reads.
+.tlr-sec-anchor {
+  margin-top: 12px;
+  padding-bottom: 20px;
+}
+// BACKLOG-0421 — the Eyebrow field above the Section card: the same quiet row as the Anchor
+// field, on the other side of the card, because the line it sets renders above the headline.
+.tlr-sec-eyebrow {
+  margin-bottom: 12px;
+}
+.tlr-sec-eyebrow[data-keep-narrow],
+.tlr-sec-anchor[data-keep-narrow] {
+  max-width: var(--tlr-keep-narrow-width);
+  margin-inline: auto;
+}

@@ -1,0 +1,38 @@
+// GENERATED — do not edit. Owned by `tools/fonts/emit-fonts.mjs` (ADR-0062).
+//
+// Everything here is FACE-BOUND: it changes when the site's display or body family
+// changes, and it is regenerated wholesale rather than patched. Its companions are
+// `app/styles/_fonts.scss` and `public/fonts/`.
+//
+// Regenerate:
+//   node ~/jhc/tailor/tools/fonts/emit-fonts.mjs --display "<F>" --body "<F>" <target>
+//
+// The FIXED utility face and the type scale live in `_typography.scss`, which is
+// hand-written and never regenerated.
+//
+// ── This build ────────────────────────────────────────────────────────────────
+//   display : IM Fell Great Primer  cuts 400
+//   body    : IBM Plex Sans  cuts 400, 500, 600
+//   remaps  :
+//   ! display heading → 400 (IM Fell Great Primer ships one cut; headings differ by size, not weight)
+//
+// THE WEIGHTS BELOW ARE A RESOLVED LADDER, NOT PREFERENCES (ADR-0062 §2) — the cuts
+// these families actually ship, and only those are vendored.
+
+// ── Families ──────────────────────────────────────────────────────────────────
+$tlr-font-display: "IM Fell Great Primer", Georgia, "Times New Roman", serif !default;
+$tlr-font-body: "IBM Plex Sans", system-ui, sans-serif !default;
+
+// ── The resolved ladder ───────────────────────────────────────────────────────
+$tlr-font-weight-body: 400 !default;
+$tlr-font-weight-body-medium: 500 !default;
+$tlr-font-weight-subheading: 600 !default;
+$tlr-font-weight-emphasis: 600 !default;
+$tlr-font-weight-display-regular: 400 !default;
+$tlr-font-weight-heading: 400 !default;
+
+// ── Face metrics ──────────────────────────────────────────────────────────────
+// The display face's CAP HEIGHT as a fraction of the em; the drop cap derives its
+// font-size from it. Not measured from the binary yet — 0.68 (EB Garamond's) is the
+// working default, and a face with a very different cap/em will want tuning by eye.
+$tlr-drop-cap-ratio: 0.68 !default;

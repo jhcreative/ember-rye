@@ -1,0 +1,176 @@
+# Ember and Rye (er-v1110b) — local-dev compose
+#
+# Layered on top of docker-compose.yml. Run from the instance directory:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --wait
+#
+# Differences from production:
+#   - caddy: HTTP-only on the host's LOCAL_WEB_PORT (default 8080; no TLS).
+#   - postgres: exposed on host:5432 for inspection / psql.
+#   - backend, frontend: built from local Dockerfile rather than pulled from GHCR.
+#   - migrate: built from local Dockerfile (matches backend's local image).
+#
+# Local has no real secrets — .env values are placeholders. The compose
+# command above is what AC-06.05 verifies brings all 5 services healthy in 60s.
+
+services:
+
+  caddy:
+    # !override REPLACES the prod base ports (80/443) instead of merging them in, so
+    # a local instance publishes ONLY its mapped web port — never host 80/443. That's
+    # what lets multiple instances (one per context window) run in parallel without
+    # fighting over host :80. LOCAL_WEB_PORT defaults to 8080; a second instance sets
+    # it (8081, 8082, …). See tools/clienttest/spinup.sh.
+    ports: !override
+      - "${LOCAL_WEB_PORT:-8080}:80"
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+      # The prod access-log mount is a host path under /var/log (BACKLOG-0265 S1). Locally the
+      # same container path maps into the instance (compose merges volumes by target), so no
+      # spinup touches the host's /var/log. Caddyfile.local still logs to stdout, so it stays
+      # empty unless a test writes a fixture log there.
+      - ./access-log:/var/log/tailor
+    # Each profile probes something that is actually TRUE for it.
+    #
+    # Production probes Caddy's admin API, because :80 there answers 308 → https:// and
+    # the follow-up TLS handshake against the container's own address fails SNI. But
+    # `Caddyfile.local` sets `admin off`, so that probe cannot work here — it took the
+    # scaffold-e2e gate red on the 2026-07-29 merge, having passed the PR (that job runs
+    # on push, not pull_request).
+    #
+    # Locally there is no redirect and no TLS, so the plain :80 probe is both valid and
+    # the more meaningful one: it proves Caddy is serving, not merely that it booted.
+    healthcheck: !override
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  postgres:
+    ports:
+      # Local-only — exposes Postgres on the host for psql / pgAdmin / DBeaver.
+      # Prod NEVER exposes 5432 (T-S3, T-T3 isolation). LOCAL_PG_PORT defaults to
+      # 5432; parallel instances bump it (5433, 5434, …) to avoid host collisions.
+      - "${LOCAL_PG_PORT:-5432}:5432"
+    # DATA SURVIVES A RESCAFFOLD OF THE SAME SLUG (John, 2026-08-18). The base file's
+    # `./postgres-data:/var/lib/postgresql/data` is a bind mount INSIDE the instance's own
+    # generated directory tree — correct in production, where a deploy root is a whole
+    # versioned artifact and a fresh one deliberately does NOT inherit an old one's data by
+    # default (every carry-forward is an explicit, counted export/import, the same discipline
+    # every deploy record in this project follows). Locally that same property is pure
+    # friction: rescaffolding a slug to pick up new template code moved the instance
+    # directory (and the bind mount inside it) out from under the running database, so
+    # picking up a code change meant losing the content unless you export/import by hand
+    # first — which is real, non-trivial work every single local iteration on the SAME site
+    # by the SAME operator, with none of the isolation benefit that discipline buys in
+    # production (nothing else is touching this slug's data).
+    #
+    # `!override` moves the mount OUTSIDE the scaffolded tree entirely, to a location keyed
+    # by slug AND the instance's path — `${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1110b-0d2fdb99`,
+    # where the key is `<slug>-<8 hex of sha256(absolute instance path)>` (BACKLOG-0164).
+    # Rescaffolding bih-28 IN PLACE regenerates its code directory as before; the path is the
+    # same, so the key is the same and `docker compose up` on the fresh scaffold reconnects
+    # to the SAME data automatically. A second scaffold of the same slug in a DIFFERENT
+    # directory gets its own key — it was keyed by slug alone until 2026-09-21, and a
+    # tear-down of `/tmp/demo/ember-rye` silently destroyed `~/jhc/sites/ember-rye`'s
+    # content. Different slugs are separate as they always were. A genuinely fresh DB is a
+    # deliberate `rm -rf` of that directory, not an implicit side effect of rescaffolding.
+    # An instance scaffolded before the key changed keeps its data under the bare slug;
+    # spinup.sh names the move (`ADOPT_LOCAL_DB=1` performs it) rather than guessing.
+    volumes: !override
+      - "${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1110b-0d2fdb99:/var/lib/postgresql/data"
+
+  migrate:
+    image: !reset null
+    pull_policy: never
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+  backend:
+    image: !reset null
+    pull_policy: never
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      # Local dev serves plain HTTP on localhost, where the browser silently drops
+      # a Secure session cookie — so login never "sticks". Turn Secure off for local
+      # only. Production keeps the default (True) and is HTTPS-only. NEVER set this
+      # false on a public instance (Orly).
+      SESSION_COOKIE_SECURE: "false"
+      # The general per-IP budget is 120 req/60s in production, which assumes one visitor
+      # per IP. On a dev box EVERY request shares 127.0.0.1 — the browser, the SSR server
+      # rendering the page it asked for, and any tooling hitting the API — so a single
+      # reload of a page with a hero, a gallery and four card covers can spend most of the
+      # budget and the next reload 429s. Raised for LOCAL ONLY, in the local override, so
+      # no generated client instance can inherit it: production reads no such variable and
+      # keeps 120 (Orly). See core/rate_limit.py.
+      #
+      # 2000 → 20000 (BACKLOG-0154, 2026-09-16). 2000 was set when the ceiling "started
+      # blocking review" (2026-07-27); the Tier 3 suite has since grown to ~1,300 requests a
+      # minute from the browser's one IP with bursts past 2,000 — measured: 25,749 requests
+      # and 3,949 refusals in a 20-minute run — and from minute three every public write
+      # (the pageview beacon, a signup) 429'd for a reason no spec was written to expect.
+      # Same argument as above, one order of magnitude on: a whole e2e suite is not a visitor.
+      TAILOR_GENERAL_MAX_REQUESTS: "20000"
+      # Media file reads have their OWN budget since v0.9.88 (BACKLOG-0190: 600/min in
+      # production, so a page of thumbnails never spends the general budget). The same
+      # argument as the line above applies here, one surface narrower: the Tier 3 suite
+      # reads every rendition of every fixture image from one address, and the first cold
+      # run after the budget landed 429'd a cover rendition mid-spec. Local only; production
+      # reads no such variable and keeps 600.
+      TAILOR_MEDIA_MAX_REQUESTS: "20000"
+      # The EXPORT budget is 3 per 300s in production — deliberately tiny, because an export
+      # is the highest-value artifact the system produces and a stolen admin session should
+      # get few attempts at carrying one out. The e2e suite makes FOUR export attempts, so it
+      # is over budget by construction: it passes on a fresh instance because the fourth is
+      # the one that trips, and fails on any SECOND run inside the 300s window. Measured —
+      # 4 red runs out of 6, each taking 21 further tests down with it, because a failing
+      # `chromium` project stops the projects that depend on it (BACKLOG-0027).
+      #
+      # Raised for LOCAL ONLY, same seam and same reasoning as the line above: production
+      # reads no such variable and keeps 3, and `test_export_budget_defaults_to_three` pins
+      # that so an overridable budget cannot quietly stop asserting the shipped one.
+      TAILOR_EXPORT_MAX_REQUESTS: "50"
+      # The pageview beacon's per-IP budget (core.rate_limit.analytics_limiter): production
+      # is 30/min — a human clicking a nav. The Tier 3 suite is one address firing every page
+      # load of every spec, and it outgrew 30 on 2026-09-18 (47 refusals in a cold run).
+      TAILOR_ANALYTICS_MAX_REQUESTS: "2000"
+      # The LOGIN budget is 5 per 60s in production — the C-1 brute-force clamp. The e2e
+      # session project signs in seven times inside a minute from one address (login.spec × 3
+      # + sliding-session × 4, BACKLOG-0193), so on a cold run the seventh 429'd at the form.
+      # Same seam and reasoning as the export line: local only, production reads no such
+      # variable and keeps 5, `test_login_budget_defaults_to_five` pins it.
+      TAILOR_LOGIN_MAX_REQUESTS: "50"
+    # Media: NO local override. Local inherits the base file's `media-data` named
+    # volume so uploads take the SAME code path here, in CI, and in production.
+    #
+    # This deliberately replaces a `./media:/data/media` bind-mount. That mount
+    # worked on macOS (Docker Desktop bind mounts are permission-permissive) and
+    # failed on Linux CI, where Docker creates a missing bind source root-owned and
+    # the non-root `app` process got EACCES on every upload. Divergence between the
+    # laptop and the runner is the bug class, not the symptom — so local matches.
+    #
+    # To inspect uploads:  docker compose cp backend:/data/media ./media-dump
+    volumes:
+      # The access log, mapped into the instance like caddy's (BACKLOG-0265 S1). It merges by
+      # target, so it replaces the base file's /var/log/tailor/<domain> host path. Read-only
+      # and empty by default, so a root-owned directory Docker creates on Linux CI is harmless.
+      - ./access-log:/var/log/tailor:ro
+
+  frontend:
+    image: !reset null
+    pull_policy: never
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      # SvelteKit CSRF protection checks Origin against event.url.origin.
+      # Caddy rewrites the Host header to the upstream address (frontend:3000),
+      # so without ORIGIN the check compares localhost:8080 against frontend:3000
+      # and blocks every form POST. ORIGIN pins the public-facing origin that
+      # SvelteKit uses for the comparison. Production reads ORIGIN from .env.
+      ORIGIN: http://localhost:${LOCAL_WEB_PORT:-8080}

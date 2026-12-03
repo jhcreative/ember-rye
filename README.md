@@ -117,11 +117,12 @@ generated figure, not a real person.
 
 ## 3. The map of this repo
 
-Tailor is JHC's platform, and its code stays private. This repo carries what was written and gathered for the
-site: copy and data, never code.
+This repo carries the whole site: the code a client gets, running on their own server, and everything written and
+gathered for it.
 
 | If you want to see | Open | What's inside |
 |---|---|---|
+| The code a client gets | [`site/`](site) | The live site's full source, Tailor 1.1.10: the FastAPI backend, the React frontend, the Docker Compose stack, the Caddy edge and the scripts that deploy, back up and restore it. [`site/tailor.json`](site/tailor.json) names the Tailor commit it came from |
 | Every word on the site | [`content/copy.md`](content/copy.md) | The five December nights, the six past nights, Our Story, the House Band lines, the shirts, every page and the footer |
 | The same words as data | [`content/seed-copy.json`](content/seed-copy.json) | Keyed by slug; the seed loads the site's copy from it |
 | The pictures | [`content/images/`](content/images) | Web-sized copies, each carrying its credit line |
@@ -172,6 +173,7 @@ answers became the team's rules.
 | 14 | The design walk | About ten new illustrations, so no picture repeats on a page and each hero belongs to one page |
 | 16 | The second set | All twelve generated; the Mae Corrigan Trio becomes the second face exception |
 | 18 | What the repo shows of the images | Every picture the site shows, web-sized and credited, with the Gemini prompts; spares and full-size originals stay private |
+| 19 | The public repo, a third time | All of it: the site a client pays for runs this code on their own server, so the repo shows every line of it. This replaces Rounds 1 and 10 |
 
 When the search for Creative Commons jazz clips came back empty, the team wrote down the five nearest misses and why
 each failed (a real festival, a named club, faces on screen) rather than stretch the rule.
@@ -218,7 +220,7 @@ Each row was found by a review or a rehearsal, fixed, and checked again.
 ## 6. What the build added to Tailor
 
 Tailor is the house platform, so a fix that helps every site lands in Tailor rather than in one site. The
-capabilities, without the code:
+capabilities, each now in [`site/`](site):
 
 - **Page scripts for code pages.** Custom-code pages like the House Band run their script on a full load and after
   in-app navigation alike.
@@ -285,7 +287,7 @@ Each is resized and re-encoded for the web; nothing else is changed.
 
 ## 9. License
 
-All rights reserved. This repo is shown as a portfolio piece. Third-party photographs keep their own licenses, listed
+All rights reserved, the code in `site/` included. This repo is shown as a portfolio piece. Third-party photographs keep their own licenses, listed
 in [the credits file](content/images/credits.csv), and the Tiny Desk video belongs to NPR Music.
 
 ---

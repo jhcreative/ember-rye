@@ -1,0 +1,68 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *; // BACKLOG-0056: the breakpoint mixins
+
+// BACKLOG-0148 — the Text Banner's FRAME. The composition's type, colour and slots are
+// text-hero.scss's (loaded first; every rule there is class-scoped on the slots, not on
+// `.tlr-hero`), resolved at `--hero-p: 0` — the rest state. This file only un-fixes the
+// frame and draws the ground: the same brand-gradient / photo + 70% overlay scrim the shell's
+// `.tlr-hero__image` paints, so `--tlr-hero-text` keeps its AA-validated partner.
+
+.tlr-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  // The band's rhythm is the section token, not a viewport unit — nothing here is sized to
+  // a screen (Jony's read, §4). Container geometry in px (PQ-16).
+  padding: 56px 0 48px;
+  @include tlr-compose-tablet-up {
+    padding: 72px 0 64px;
+  }
+}
+
+.tlr-banner__ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: $tlr-color-neutral-ink;
+  background-image: var(
+    --hero-img,
+    linear-gradient(
+      135deg,
+      #{$tlr-default-brand-primary},
+      #{$tlr-color-neutral-ink}
+    )
+  );
+  background-size: cover;
+  background-position: center;
+  @media (max-width: $tlr-compose-phone) {
+    background-image: var(
+      --hero-img-mobile,
+      var(
+        --hero-img,
+        linear-gradient(
+          135deg,
+          #{$tlr-default-brand-primary},
+          #{$tlr-color-neutral-ink}
+        )
+      )
+    );
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--tlr-hero-overlay) 70%, transparent);
+  }
+}
+
+// The composition, in flow: text-hero.scss fixes it to the viewport and interpolates its
+// top on the settle; here it simply sits in the band at the hero's own column width.
+.tlr-banner .tlr-banner__composition {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: auto;
+  width: min(1180px, 88vw);
+  margin: 0 auto;
+}

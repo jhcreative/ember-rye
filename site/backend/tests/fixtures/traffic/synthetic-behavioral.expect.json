@@ -1,0 +1,65 @@
+{
+  "v6-same-64": {
+    "rows": 8,
+    "clients": [
+      "2001:db8:0:a::1",
+      "2001:db8:0:a::2",
+      "2001:db8:0:a::3",
+      "2001:db8:0:a::4",
+      "2001:db8:0:a::5",
+      "2001:db8:0:a::6",
+      "2001:db8:0:a::7",
+      "2001:db8:0:a::8"
+    ],
+    "flagged_scanner": true
+  },
+  "v6-distinct-64s": {
+    "rows": 8,
+    "clients": [
+      "2001:db8:0:b0::1",
+      "2001:db8:0:b1::1",
+      "2001:db8:0:b2::1",
+      "2001:db8:0:b3::1",
+      "2001:db8:0:b4::1",
+      "2001:db8:0:b5::1",
+      "2001:db8:0:b6::1",
+      "2001:db8:0:b7::1"
+    ],
+    "flagged_scanner": false
+  },
+  "v6-straddle": {
+    "rows": 8,
+    "clients": [
+      "2001:db8:0:c::1"
+    ],
+    "flagged_scanner": false
+  },
+  "v4-seven": {
+    "rows": 7,
+    "clients": [
+      "198.51.100.7"
+    ],
+    "flagged_scanner": false
+  },
+  "v4-eight": {
+    "rows": 8,
+    "clients": [
+      "198.51.100.8"
+    ],
+    "flagged_scanner": true
+  },
+  "v4-repeat": {
+    "rows": 8,
+    "clients": [
+      "198.51.100.9"
+    ],
+    "flagged_scanner": false
+  },
+  "v4-out-of-order": {
+    "rows": 8,
+    "clients": [
+      "203.0.113.20"
+    ],
+    "flagged_scanner": true
+  }
+}

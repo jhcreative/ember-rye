@@ -1,0 +1,79 @@
+// Trend: the house chart (BACKLOG-0284, ADR-0108). See Trend.tsx and lib/trend/geometry.ts.
+@use "../../styles/tokens" as *;
+
+// A FIXED SHAPE. The width is the size's own viewBox width at most, and the height follows the
+// aspect. A narrow container shrinks the whole chart; a wide one leaves whitespace. It never
+// stretches, which is the defect this primitive replaces.
+.trend {
+  display: block;
+  max-width: 100%;
+}
+.block {
+  width: 360px;
+}
+.mini {
+  width: 120px;
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+// INK. The data is the heaviest, darkest thing in the chart; the frame is a hairline in the
+// border grey, and the labels are small and quiet. The one colour is link-blue, on "now" only.
+.axis {
+  stroke: $tlr-color-border;
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+.tick {
+  font-family: $tlr-wb-font-util; // a label: one of the five Roboto roles (ADR-0106)
+  font-size: 10px;
+  fill: $tlr-color-text-subtle;
+  font-variant-numeric: tabular-nums;
+}
+.value {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  font-size: 12px;
+  fill: $tlr-color-heading;
+  font-variant-numeric: tabular-nums;
+}
+.line {
+  fill: none;
+  stroke: $tlr-color-neutral-ink;
+  stroke-width: 2.25px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mini .line {
+  stroke-width: 1.75px;
+}
+.dot {
+  fill: $tlr-color-neutral-ink;
+}
+.subtle .line {
+  stroke: $tlr-color-text-subtle;
+}
+.subtle .dot {
+  fill: $tlr-color-text-subtle;
+}
+// Forced colors: system colours, and only the SVG opts out of adjustment.
+@media (forced-colors: active) {
+  .svg {
+    forced-color-adjust: none;
+  }
+  .svg .line {
+    stroke: CanvasText;
+  }
+  .svg .dot,
+  .tick,
+  .value {
+    fill: CanvasText;
+  }
+  .axis {
+    stroke: GrayText;
+  }
+}

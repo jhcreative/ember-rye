@@ -1,0 +1,327 @@
+// Content-composition blocks on the public page (BACKLOG-0340): the content table and the
+// callout. px for container geometry (rules, the breakpoint, the measure), rem for content
+// (PQ-16). Colour (PQ-31): text stays in the body/heading greys, which hold AA on every theme;
+// the brand accent appears only as a hairline, and no meaning rides on colour — the caption,
+// the headers and the callout title carry it in words.
+@use "./tokens" as *;
+@use "./mixins" as *;
+
+// ── The content table ──────────────────────────────────────────────────────────────────────
+// At the reading measure (it is read, not scanned like a dataset), set left, edge-to-edge in
+// its box with padding inside the cells (PQ-15). A container, so the stack keys on the TABLE's
+// width, not the window's — the 0268 rule.
+.tlr-ctable-wrap {
+  container: tlr-ctable / inline-size;
+  width: 100%;
+  max-width: $tlr-measure;
+  margin: $tlr-space-8 auto;
+}
+// BACKLOG-0371 — four or more columns may fill the page's column when the PAGE is wide (opened by a
+// floated-image Section or another wide block); on a narrow page the column itself holds it to
+// 720 (John: the table respects the page's width, it never sets it). On RSB's hub, a 720px
+// six-column comparison had a 97px cell and 44 cells wrapping word by word. The phone stack
+// (0268) keys on the table's own width, so it is unchanged.
+.tlr-ctable-wrap--wide {
+  max-width: $tlr-content-max;
+}
+.tlr-ctable {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: $tlr-font-ui;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: left;
+}
+.tlr-ctable caption {
+  caption-side: top;
+  padding-block-end: $tlr-space-2;
+  font-family: $tlr-font-display;
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.0625rem;
+  color: $tlr-color-text;
+  text-align: left;
+}
+.tlr-ctable th,
+.tlr-ctable td {
+  padding: $tlr-space-2 $tlr-space-3;
+  vertical-align: top;
+  border-block-end: 1px solid $tlr-color-border;
+}
+.tlr-ctable thead th {
+  font-weight: 600;
+  color: $tlr-color-text;
+  // The one accent: a hairline under the header row (PQ-31 allows accent on hairlines).
+  border-block-end: 2px solid var(--tlr-color-accent, #{$tlr-color-brand-primary});
+}
+.tlr-ctable tbody th {
+  font-weight: 600;
+  color: $tlr-color-text;
+}
+
+// THE PHONE STACK — below 640px of the table's own width, each row is a card: the row header
+// leads it, every other cell prints its column's name above its value. The explicit roles in
+// content-table-render.ts keep it a table to a screen reader once `display: block` lands.
+@container tlr-ctable (max-width: #{$tlr-breakpoint-mobile - 1px}) {
+  .tlr-ctable,
+  .tlr-ctable caption,
+  .tlr-ctable tbody,
+  .tlr-ctable tr {
+    display: block;
+    width: 100%;
+  }
+  // The header row's words are on every cell now; keep it for assistive tech, not the eye.
+  .tlr-ctable thead {
+    @include tlr-visually-hidden;
+  }
+  .tlr-ctable tbody tr {
+    padding-block: $tlr-space-3;
+    border-block-end: 1px solid $tlr-color-border;
+  }
+  .tlr-ctable tbody th,
+  .tlr-ctable tbody td {
+    @include tlr-table-stack-cell;
+    padding: 0;
+    border: 0;
+  }
+  .tlr-ctable tbody td + td,
+  .tlr-ctable tbody th + td {
+    margin-block-start: $tlr-space-2;
+  }
+  .tlr-ctable tbody td[data-label]::before {
+    @include tlr-table-stack-label;
+    margin-block-end: 0.125rem;
+    font-size: $tlr-font-size-sm;
+    font-weight: 600;
+    color: $tlr-color-text-muted;
+  }
+  // A blank cell prints no label over nothing (Jony, 0340 review) and takes no space; it stays
+  // in the DOM, so a screen reader still hears the row's full set of cells.
+  .tlr-ctable tbody td:empty {
+    margin-block-start: 0;
+  }
+  .tlr-ctable tbody td:empty::before {
+    content: none;
+  }
+}
+
+// ── Compact density (BACKLOG-0376) ───────────────────────────────────────────────────────
+// A dense reference table (5+ columns, 15+ rows) reads better a step smaller; a three-row table
+// does not, so it is the author's per-table choice (`density: compact`), never a page default.
+// Cells, headers and the phone stack's labels take the small step with a matching leading and
+// tighter cell padding, all from the token scale. The caption keeps its size: it names the
+// table, and naming does not get denser.
+.tlr-ctable--compact {
+  font-size: $tlr-font-size-sm;
+  line-height: $tlr-line-height-compact;
+}
+.tlr-ctable--compact th,
+.tlr-ctable--compact td {
+  padding: $tlr-space-1 $tlr-space-2;
+}
+
+// ── The cell label (BACKLOG-0376) ────────────────────────────────────────────────────────
+// A `label` run: a terse category term ("Ingest") on its own line under the cell's words, in
+// the house caption-label voice (Roboto Condensed 500, the label size, uppercase, #646464, AA on
+// white and on every page ground). Its words are text in the cell, so a machine and a screen
+// reader read them; only the look is a label. Any table density, and in the phone stack's card.
+.tlr-ctable .tlr-cell-label {
+  @include tlr-caption-label;
+  display: block;
+  margin-block-start: 0.125rem;
+  font-style: normal;
+  line-height: $tlr-line-height-compact;
+}
+
+// ── The desktop row hover (BACKLOG-0376, John 2026-10-05) ────────────────────────────────
+// "a row hover effect with white background/max contrast in desktop": in a compact table the
+// row under a fine pointer is set on white with black text (21:1), so the eye can hold one row
+// across five columns. Hover-capable fine pointers at the desktop breakpoint and up only, so a
+// tap on a phone or a tablet never sticks it, and the stacked cards are untouched. No
+// transition: nothing moves for a reader who asked for less motion. The label keeps its grey
+// (5.9:1 on white) and a link keeps its colour, so the row reads as the same row, brighter.
+@media (hover: hover) and (pointer: fine) and (min-width: $tlr-breakpoint-desktop) {
+  .tlr-ctable--compact tbody tr:hover > th,
+  .tlr-ctable--compact tbody tr:hover > td {
+    background: $tlr-color-surface-raised;
+    color: $tlr-color-text-max;
+  }
+}
+
+// ── A cell's note (BACKLOG-0374) ─────────────────────────────────────────────────────────
+// The trigger reads as a link on its own line under the cell's short text, and is a real
+// <button> (the panel is a dialog, not a destination). Its hit area grows to 44px by a
+// pseudo-element, not by the control (PQ-25), so the row's rhythm is untouched. The colour is
+// the link colour, the one signal beyond it the underline (WCAG 1.4.1).
+.tlr-cell-note-trigger {
+  position: relative;
+  display: block;
+  margin: $tlr-space-1 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--tlr-color-link, #{$tlr-color-link});
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -14px -4px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+  }
+}
+// JS OFF the button can do nothing, so the link beside it (to the note's words under the table)
+// stands in, and exactly one of the two is ever shown. A browser that cannot answer
+// `scripting` shows the button, which is the case for every browser that runs our script.
+.tlr-cell-note-link {
+  display: none;
+}
+@media (scripting: none) {
+  .tlr-cell-note-trigger {
+    display: none;
+  }
+  .tlr-cell-note-link {
+    display: block;
+    margin-block-start: $tlr-space-1;
+  }
+}
+// The first-reference anchor a note owes the Citations block's back-arrow (`#cite-ref-{cid}`):
+// the cited words live in the panel, so the ↩ lands on the empty span just before the trigger.
+// Clearing the pinned header is the scrollport's `scroll-padding-top` (app.scss, "ANCHOR
+// ARRIVALS"), the same for every in-page cite target, so no per-element scroll-margin here.
+// What the span adds is the cite arrival flash (BLOCKS-10's `tlr-cite-flash`), on the control
+// beside it — the span itself has no box to flash.
+@media (prefers-reduced-motion: no-preference) {
+  .tlr-cite-anchor:target ~ .tlr-cell-note-trigger,
+  .tlr-cite-anchor:target ~ .tlr-cell-note-link {
+    animation: tlr-cite-flash 1.1s $tlr-motion-ease;
+  }
+}
+// The notes' words under the table: at the reading measure (they are prose), each under its
+// title in the callout title's voice. Once the panels exist (<html data-tlr-mounted>, set by the
+// enhancer) the words live in the panels and this takes no space at all.
+.tlr-ctable-notes {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $tlr-measure;
+  margin: 0 auto $tlr-space-8;
+}
+html[data-tlr-mounted] .tlr-ctable-notes {
+  display: none;
+}
+.tlr-ctable-note + .tlr-ctable-note {
+  margin-block-start: $tlr-space-6;
+}
+.tlr-ctable-note-title {
+  margin: 0 0 $tlr-space-2;
+  font-family: $tlr-font-display;
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.0625rem;
+  color: $tlr-color-text;
+}
+// The body, under the table and in the panel alike (the panel holds a copy of this markup).
+.tlr-cell-note-body > p {
+  margin: 0 0 $tlr-space-3;
+  line-height: $tlr-line-height-body;
+}
+.tlr-cell-note-body > .tlr-section-list {
+  margin-block: 0 $tlr-space-3;
+}
+.tlr-cell-note-body > :last-child {
+  margin-block-end: 0;
+}
+
+// ── The callout ──────────────────────────────────────────────────────────────────────────
+// A titled aside at the reading measure by construction — whatever the page column opened to
+// (the signup/CTA-frame rule, John 2026-08-13). One house style: the accent rule at the start
+// edge alone defines it, on the page's own ground (Jony, 0340 review: a grey fill read 1.03:1
+// on cream and broke PQ-23 against the editor preview), body-colour text.
+.tlr-callout {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $tlr-measure;
+  margin: $tlr-space-8 auto;
+  padding: $tlr-space-4 $tlr-space-5;
+  border-inline-start: 3px solid var(--tlr-color-accent, #{$tlr-color-brand-primary});
+}
+.tlr-callout-title {
+  margin: 0 0 $tlr-space-2;
+  font-family: $tlr-font-display;
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.0625rem;
+  color: $tlr-color-text;
+}
+.tlr-callout > p:not(.tlr-callout-title) {
+  margin-block: 0 $tlr-space-2;
+}
+.tlr-callout > .tlr-section-list {
+  margin-block: 0 $tlr-space-2;
+}
+.tlr-callout > :last-child {
+  margin-block-end: 0;
+}
+
+// ── Facts (BACKLOG-0506) ───────────────────────────────────────────────────────────────────
+// Label and value rows: the label small and light, the values larger in the heading ink (the
+// plate John set on HRH, 2026-11-23). Each row stacks its label over its values, so a phone and
+// a wide column read it the same way, and the values flow on one line, wrapping as they need.
+//
+// Tokens a site may set: the label and value sizes and inks, and `--tlr-facts-glyph`, a list
+// glyph before each label (a `url()` or a string for `content`; none by default). AA (PQ-31): the
+// muted label grey #555 is 7.4:1 on white; the values take the heading ink.
+.tlr-facts {
+  --tlr-facts-label-size: 0.875rem;
+  --tlr-facts-label-color: #{$tlr-color-text-muted};
+  --tlr-facts-value-size: 1.125rem;
+  --tlr-facts-value-color: #{$tlr-color-heading};
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $tlr-measure;
+  margin: $tlr-space-6 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+}
+.tlr-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: $tlr-space-3;
+  row-gap: $tlr-space-1;
+}
+.tlr-facts__row > dt {
+  flex: 0 0 100%;
+  margin: 0;
+  font-family: $tlr-font-ui;
+  font-weight: $tlr-font-weight-body;
+  font-size: var(--tlr-facts-label-size);
+  color: var(--tlr-facts-label-color);
+  &::before {
+    content: var(--tlr-facts-glyph, none);
+    margin-inline-end: 0.4em;
+  }
+}
+.tlr-facts__row > dd {
+  margin: 0;
+  font-weight: $tlr-font-weight-emphasis;
+  font-size: var(--tlr-facts-value-size);
+  color: var(--tlr-facts-value-color);
+}
+.tlr-facts__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  &:hover,
+  &:focus-visible {
+    text-decoration-color: currentColor;
+  }
+}

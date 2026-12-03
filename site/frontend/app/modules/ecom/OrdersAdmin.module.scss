@@ -1,0 +1,299 @@
+// Orders view (ecom09; BACKLOG-0323) — the few rules the primitives do not already provide.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.page > * + * {
+  margin-block-start: 8px; // px — container geometry, not type (PQ-16)
+}
+
+// ── The header (OrdersFilters) ───────────────────────────────────────────────────────────
+// Every row is a 40px control line, its items centred on it (PQ-19), flowing from the start
+// (PQ-13) and wrapping inside the panel at 320 (no row is wider than its widest control).
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+// The Segmented primitive sets `align-self: start` so it hugs its buttons in a stretching
+// column; on this row that pinned its 33px track to the top of the 40px line, 3px above Clear
+// Filters. Centred here, on this row only; the primitive is unchanged.
+.row > [role="radiogroup"] {
+  align-self: center;
+}
+
+.search {
+  inline-size: 260px;
+  max-inline-size: 100%;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.date {
+  inline-size: 142px;
+}
+
+.linkGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.dot {
+  color: $tlr-color-text-subtle;
+}
+
+// THE ONE TEXT-ACTION VOICE on the Orders surfaces (PQ-22): RC 400 · 15px, the fixed link blue,
+// underline on hover, a 40px line to centre on and a 24×24 hit region (PQ-25). A <button> or an
+// <a>, never the Button primitive's 700 · 13px text variant (BACKLOG-0326 fixes that one).
+.link {
+  @include tlr-util-link;
+  @include tlr-hit-target;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 40px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    color: $tlr-color-disabled;
+    cursor: default;
+    text-decoration: none;
+  }
+}
+
+.caption {
+  @include tlr-caption-label;
+}
+
+// ── The list ───────────────────────────────────────────────────────────────────────────
+.orderCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The whole row opens its order (John, 2026-10-03); the row's first-cell button is the accessible
+// door and `delegateRowClick` hands it a click from anywhere else on the row (PQ-10).
+.rows :global(tbody tr) {
+  cursor: pointer;
+}
+
+// ── The order, in the SidePanel ────────────────────────────────────────────────────────
+// One column at every width (the panel is 520–900px, full width at 320), in packing order. Each
+// block sizes to its content from the start; nothing stretches to the panel's edge (PQ-15).
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+
+  > * {
+    max-inline-size: 100%;
+  }
+}
+
+// The order's state, placed date, total and Copy order: one 40px line under the panel title.
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.block {
+  min-width: 0;
+
+  > * + * {
+    margin-block-start: 4px;
+  }
+}
+
+.mail {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.captionRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+}
+
+.address {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// BACKLOG-0324 — the buyer's note, first in the parcel column. Its own measure, so a 500-character
+// note does not widen the column past the address (PQ-16: px for the container).
+.buyerNote {
+  max-inline-size: 420px;
+
+  > * + * {
+    margin-block-start: 4px;
+  }
+}
+
+.noteText {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+// BACKLOG-0325 — the card to write, on a white card-like panel: a hairline and the control radius,
+// never a shadow (PQ-17), monochrome like the rest of the Workbench. The message keeps its line
+// breaks in the Workbench's own Plex, and the panel keeps the note's measure (PQ-16).
+.giftCard {
+  max-inline-size: 420px;
+  padding: 12px;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-surface-raised;
+  box-shadow: none;
+
+  > * + * {
+    margin-block-start: 4px;
+  }
+}
+
+.cardText {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+
+// One piece of an item line (`SKU FX-SOAP-01`, `$12.00 each`) never breaks inside itself.
+.piece {
+  white-space: nowrap;
+}
+
+// Label / value pairs in two tight columns (`display: contents` lets each <div> pair join the
+// grid). The money's amounts are end-aligned and tabular so the decimals line up; the history's
+// values read from the start, like the text they are.
+.money,
+.history {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
+  gap: 2px 16px;
+  margin: 0;
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pair {
+  display: contents;
+}
+
+.money dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.history dt {
+  color: $tlr-color-text-subtle;
+}
+
+.warn {
+  margin: 0;
+  color: var(--tlr-danger, #a12);
+}
+
+.actionsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// The controls only: the field's caption sits above, so every control centres on one line.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
+}
+
+.noteField {
+  inline-size: 240px;
+  max-inline-size: 100%;
+}
+
+// The panel's toast (see OrderDetail `said`). The Workbench Toast is silenced while a modal owns
+// the screen, so the panel speaks for itself, in the Toast primitive's own look: a white card, a
+// grey border, the toast's shadow, bottom-centred, gone after 5 s. `position: fixed` resolves
+// against the open <dialog> (its transform makes it the containing block), so it sits at the
+// panel's foot, outside the scrolling body, and moves nothing (PQ-12).
+.said {
+  position: fixed;
+  inset-inline: 16px;
+  inset-block-end: 24px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
+
+  > span {
+    max-inline-size: 100%;
+    padding: 12px 16px;
+    border: 1px solid #ccc;
+    border-radius: $tlr-radius-md;
+    background: #fff;
+    box-shadow:
+      0 12px 28px -8px rgba(0, 0, 0, 0.28),
+      0 4px 12px -4px rgba(0, 0, 0, 0.22);
+    font-size: $tlr-font-size-value;
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+  }
+
+  &[data-tone="error"] > span {
+    color: $tlr-color-status-error;
+  }
+}

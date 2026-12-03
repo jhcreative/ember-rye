@@ -1,0 +1,40 @@
+// GENERATED — do not edit by hand. Owned wholesale by tools/theme/emit-taste.mjs.
+//
+// Taste set: house
+//
+// THE PER-INSTANCE TASTE ROUTE (BACKLOG-0003 / ADR-0064). Bespoke-per-client is the whole
+// pitch, and on the only variant with a real render layer there was no supported way to tune
+// a client's spacing, type scale or motion — the scaffold emitted `_theme.scss` for svelte and
+// angular only, and just `PUBLIC_PRIMARY_COLOR` reached a React instance. Tuning a client
+// meant forking the generated CSS, which breaks re-scaffold, which is the team's own delivery
+// model. ADR-0062 proved the seam for fonts; this is the same seam for the rest of the taste.
+//
+// The values below are read DIRECTLY by the token modules that need them — layout,
+// typography and motion each `@use` this file. That is why it holds bare names rather than
+// `$tlr-` ones: it is a configuration source, not a second definition of the design system.
+// Every token it feeds keeps its own comment and its own rationale in the file where it has
+// always lived — nothing was moved to make this possible (PP-8).
+//
+// It was written as `@forward "layout" with (…)` in the barrel first, which reads better and
+// does not work: `mixins/_breakpoints.scss` `@use`s layout on its own, so on entry points that
+// reach it first the module is already loaded and Sass refuses to configure it twice. Only the
+// Docker build, which compiles every component stylesheet, caught that.
+//
+// WHAT IS DELIBERATELY NOT HERE:
+//   · COLOUR beyond the brand primary. The React variant is a hand-edited black-on-white set
+//     with a fixed accessible link-blue (John's ruling), and WCAG AA is unconditional — a
+//     colour route needs its own contrast gate before it can exist, and it does not have one.
+//   · `$tlr-radius-control`, fixed at 4px by PQ-17 so every control reads at one crisp size.
+//     A per-site radius here would silently reopen that.
+//   · The motion EASING. One curve is what makes the whole app feel like one hand.
+//
+// Regenerate:  node tools/theme/emit-taste.mjs --taste house <frontend-root>
+
+$space-scale: 1;
+$type-scale: 1;
+$motion-scale: 1;
+$measure: 720px;
+$quote-measure: 900px;
+$radius-sm: 4px;
+$radius-md: 8px;
+$footer-air: 64px;

@@ -1,0 +1,79 @@
+@use "../../styles/tokens" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  position: relative; // anchor for the absolutely-positioned FieldError (PQ-12)
+}
+
+// The label sits beside the box; the whole row is the hit target.
+.row {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  cursor: pointer;
+}
+
+// Branded checkbox (John, 2026-07-04) — NOT the native OS box tinted with accent-color.
+// appearance:none lets us draw a real Tailor control: a recessed bordered square that
+// PROJECTS forward to a filled brand-ink box with a white check when checked (PQ-11 —
+// depth through contrast). No warm accent on the fill (colour-discipline); the ink + the
+// check carry the state. The check is an inline SVG (no asset, currentColor-independent).
+.box {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  border: 1.5px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-surface; // recessed ground (PQ-11)
+  cursor: pointer;
+  transition:
+    background-color $tlr-motion-base $tlr-motion-ease,
+    border-color $tlr-motion-base $tlr-motion-ease;
+}
+
+// Hover on an UNCHECKED box brings its edge forward (parity with the Segmented hover).
+.box:hover:not(:checked) {
+  border-color: $tlr-color-heading;
+}
+
+// Checked = the SET value: a raised brand-ink box that comes forward, with a white check.
+.box:checked {
+  background-color: var(--tlr-color-heading, #{$tlr-color-heading});
+  border-color: var(--tlr-color-heading, #{$tlr-color-heading});
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.85rem;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-link});
+  outline-offset: 2px;
+}
+
+// The caption reads like body UI text, not the uppercase <Label> (it's inline,
+// beside the control, so the all-caps label idiom would be noisy here).
+.caption {
+  font-family: $tlr-font-util; // utility voice (Voice 1)
+  font-weight: $tlr-font-weight-util; // 500 (RC vendored)
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+}
+
+// hideLabel: the label stays in the accessibility tree, off the screen (TextInput's .srOnly).
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

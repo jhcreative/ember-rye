@@ -1,0 +1,78 @@
+@use "typography" as *;
+
+// Workbench tokens — ADR-0106, "The Workbench speaks one family."
+//
+// John, 2026-09-29: "change so that workbench always uses one font-family only for all content
+// everything at different sizes and weights: IBM plex. keep Roboto Sans only for labels, blue
+// links, error messages, status & toast messages in same small font size as now … no more
+// references to chosen brand fonts." And, for the rules: "table lines and header borders and
+// divider background should extend edge to edge - we want to fix this everywhere in the
+// workbench."
+//
+// THE WORKBENCH IS A TOOL, NOT THE CLIENT'S SITE. It wore the site's display face on its titles
+// and the site's body face on its values, so a site built on a serif pair got a serif
+// Workbench, and every brand choice re-dressed the tool. These tokens are the Workbench's own
+// voice, identical on every instance.
+//
+// ══ THE ROLE TABLE (ADR-0106) ═════════════════════════════════════════════════
+//   $tlr-wb-font        IBM Plex Sans     EVERYTHING — titles, values, inputs, buttons, tabs,
+//                                         badges, counts, rows, hints, empty states — varied
+//                                         by SIZE and WEIGHT (400 · 500 · 600), never by face
+//   $tlr-wb-font-util   Roboto Condensed  ONLY the five roles, at today's small size:
+//                                         labels · blue links · error messages · status
+//                                         messages · toasts
+// A Workbench stylesheet names ONLY these two. It never names the site's display, body or
+// UI face — `app/styles/workbench-one-family.test.ts` fails the build if one does, and
+// `e2e/workbench-one-family.spec.ts` fails if anything paints otherwise.
+// ═════════════════════════════════════════════════════════════════════════════
+
+// The stacks. The fallback face is METRIC-MATCHED to Arial (measured — `_workbench-fonts.scss`,
+// emitted by tools/fonts/emit-fonts.mjs), so text laid out before Plex arrives does not move
+// when it does.
+$tlr-wb-font-stack: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, sans-serif;
+$tlr-wb-font-util-stack: $tlr-font-condensed;
+
+// What a rule writes. Runtime custom properties (declared on :root by workbench.scss), so one
+// declaration governs every rule that reads them.
+$tlr-wb-font: var(--tlr-wb-font);
+$tlr-wb-font-util: var(--tlr-wb-font-util);
+
+// Plex's ladder — the three cuts the library vendors, and the only three that exist, so a
+// declared weight and the painted one cannot disagree (the ADR-0062 rule, applied here).
+$tlr-wb-weight: 400; // regular — rows, fields, paragraphs, hints
+$tlr-wb-weight-medium: 500; // medium — names, tabs, buttons, the value that reads first
+$tlr-wb-weight-strong: 600; // semibold — headings, the active tab, headline counts
+
+// THE GUTTER (ADR-0106 §2). The text inset from the Workbench's left and right edges: narrower
+// on a phone, wider on desktop. ONE mechanism carries every rule edge to edge:
+//
+//     the container pads its content by the gutter            (text sits where it always sat)
+//     a rule-bearing band cancels that padding and re-adds it (`tlr-wb-bleed`, mixins/_gaps)
+//     a table's box bleeds, and its first/last CELLS re-add it (Table.module.scss)
+//
+// so a header border, a row rule, a group-divider band or a list header runs the full width of
+// the panel while its text keeps the gutter. Declared on `.tlr-admin` in workbench.scss.
+$tlr-wb-gutter-phone: 0.75rem;
+$tlr-wb-gutter-desktop: 1.5rem;
+
+// THE TAB GAP (ADR-0105, "Canon, 2026-09-30"). The white space between the lowest tab bar and
+// the first title, row or field under it — the same on EVERY Workbench tab and every page
+// editor tab. John, 2026-09-30: "make the white space above title below tabs consistent on
+// every tab" (and, of Users, "15px padding at top above table/search bar below nav tabs").
+//
+// ONE value, applied only by the layouts that own a tab bar — the tab panel (under the primary
+// bar), SectionTabs (under a section row), the Images tab's bar — never by a page. A view's
+// first element carries no top margin or padding of its own; `e2e/workbench-tab-gap.spec.ts`
+// measures every tab and fails one that differs.
+//
+// 15px, John's number. px, not the spacing ladder, on purpose: no step of the ladder is 15
+// ($tlr-space-3 is 12, $tlr-space-4 is 16), and the ladder moves with the SITE's taste
+// (ADR-0064), which the Workbench, a brand-neutral tool, must not.
+$tlr-wb-tab-gap: 15px;
+
+// THE PREVIEW SURFACES — the one place the Workbench shows the brand faces ON PURPOSE: the live
+// preview of the public page (the Blocks canvas's section content, rendered with the public
+// renderers' own rules). Inside these the brand voices are restored (app.scss), and the guard
+// exempts them. Listed for Jony and John in ADR-0106; add to it only for a surface that IS the
+// public page, never for convenience.
+$tlr-wb-preview-surfaces: ".tlr-sec-editor, .tlr-wb-preview, .tlr-fine-print-surface";

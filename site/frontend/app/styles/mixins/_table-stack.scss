@@ -1,0 +1,28 @@
+// THE PHONE TABLE STACK, shared (BACKLOG-0268 mechanism; shared by BACKLOG-0340).
+//
+// One cell of a table that has become a stack of cards below its container's breakpoint:
+// full width, wrapping, set left, with its column's name above its value as a caption read
+// from `data-label`. The Workbench Table primitive (Table.module.scss) and the public content
+// table (`.tlr-ctable`, styles/_content-blocks.scss) both @include these, so the two stacks
+// can't drift apart. Each surface keeps its own padding, rules and label VOICE (the Workbench
+// prints its labels in the utility face; a public page in its own UI face), which is why the
+// label's typography is the caller's and only its mechanics live here.
+//
+// `content: attr(data-label) / ""` — the `/ ""` is the alt text: the caption is visual only,
+// because the cell's header already names it for assistive tech (0268 review A-1).
+
+@mixin tlr-table-stack-cell {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+@mixin tlr-table-stack-label {
+  content: attr(data-label); // pre-17.4 Safari: no alt-text syntax, so this line wins there
+  content: attr(data-label) / "";
+  display: block;
+}

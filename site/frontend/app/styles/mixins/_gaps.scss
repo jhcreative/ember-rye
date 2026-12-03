@@ -1,0 +1,17 @@
+// Gap variants for the layout primitives. The primitive's typed `gap` prop (the
+// Gap union) maps to one of these classes via styles[gap] — one mixin, every
+// primitive. A small NAMED api (narrow/medium/wide) over the numeric scale:
+// simple composition, and the names read as intent at the call site.
+@use "../tokens/layout" as *;
+
+@mixin tlr-gaps {
+  &.narrow {
+    gap: $tlr-space-2;
+  }
+  &.medium {
+    gap: $tlr-space-4;
+  }
+  &.wide {
+    gap: $tlr-space-6;
+  }
+}

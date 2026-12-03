@@ -1,0 +1,160 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// GallerySummary — the reusable gallery "summary" unit (John, 2026-07-10). A media object:
+// the cover image on the left, then a two-row meta column — the name + a disclosure caret on
+// top (with an optional remove pinned to the right), and the count stat + the layout badge
+// below. Borderless: the host owns the box (the accordion card, a content-tab preview, …), so
+// this one composition drops into every place a gallery needs summarising.
+.summary {
+  display: flex;
+  align-items: flex-start; // cover + meta top-align; the remove pins to the top-right
+  gap: $tlr-space-3;
+}
+
+.cover {
+  flex: none;
+  display: block;
+}
+// ONE LOOK for every gallery row — the Images tab's heads, the +Panel picker, the Image
+// block's Replace, the ecom fold's chooser (John, 2026-09-20: "make sure that all other
+// representations of galleries as list or picker use this"). The thumb follows the cart
+// line's product picture: an 84px SQUARE, the whole photo inside it, centred (`contain` —
+// no crop, no focal point, so a product is recognisable at every size; John, 2026-09-08),
+// on the neutral surface, the control radius. 84 is 30% under the cart's 120: a row in a
+// list is a choice, not a display. (Was 180px, cropped 4:3.) px, container geometry (PQ-16).
+.thumb {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-editor-surface; // neutral fill behind the whole photo (and while it loads)
+}
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-editor-surface;
+  font-family: var(--tlr-font-chrome);
+  font-size: 0.6875rem;
+  color: $tlr-color-text-muted;
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+
+// Top row: the name + disclosure caret (left), the remove pushed to the right edge.
+.metaTop {
+  display: flex;
+  align-items: flex-start;
+  gap: $tlr-space-3;
+}
+// The name IS the disclosure control when onToggle is given — resets the UA button, lays the
+// title + caret in a row. Grows so the remove sits at the card's right edge.
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  // Natural width (NOT flex: 1) so a trailing action (Replace) sits right after the caret,
+  // by the name — not pushed to the far edge (John, 2026-07-10). The remove trash still
+  // right-aligns via its own margin-inline-start: auto, so the overview is unaffected.
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+button.title {
+  // The disclosure is a 22px-tall line of 18px type since the row went compact — under the
+  // 24px touch floor (WCAG 2.5.8; caught by viewport.spec on the narrow project). ADR-0065:
+  // grow the HIT region to the floor, leave the drawn control alone.
+  @include tlr-hit-target;
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: 2px;
+    border-radius: $tlr-radius-sm;
+  }
+}
+// 18px and WRAPPING (was 25px, one line, ellipsis): a name the row can show whole beats one
+// it shows with an ellipsis — Rockstar's "Rockstar Face Body Entourage" read as "Rockstar
+// Face …" (John, 2026-09-20). Type, so rem (PQ-16).
+.titleText {
+  // The display face at the editor's heading weight (ADR-0025).
+  font-family: var(--tlr-font-display);
+  font-weight: $tlr-font-weight-heading;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  min-width: 0;
+}
+// The caret follows the name (ADR-0019 disclosure); small + quiet, and the Pointer TRANSITIONS
+// its own rotation, so open↔close is a branded rotate.
+.caret {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  color: $tlr-color-text-muted;
+}
+// A trailing action on the title row (e.g. "Replace") — sits after the title (which grows),
+// so it right-aligns in the meta; centred against the display-face title rather than top-pinned.
+.action {
+  flex: none;
+  align-self: center;
+}
+
+// Remove — quiet grey at rest, danger red on hover/focus. The compound (.summary .remove)
+// carries the specificity to outrank Button.module's `.icon` (same pattern as the admin table).
+.remove {
+  flex: none;
+  margin-inline-start: auto;
+}
+.summary .remove {
+  color: $tlr-color-text-muted;
+}
+.summary .remove:not(:disabled):hover,
+.summary .remove:not(:disabled):focus-visible {
+  color: $tlr-color-status-error;
+}
+
+// Bottom row: the count stat + the layout badge.
+.metaBottom {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-4;
+}
+// Count as a STAT — the brand's display-face numeral over a small utility label.
+.count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 2px;
+}
+.countNum {
+  font-family: var(--tlr-font-display); // the display face
+  font-weight: $tlr-font-weight-heading; // the display face's heading cut (ADR-0062 ladder)
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+.countLabel {
+  font-family: $tlr-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+// The layout badge (Grid / Slides) is the shared status Badge primitive in grey (neutral) —
+// it reports the set mode read-only; the value is edited in the expanded body's Segmented.

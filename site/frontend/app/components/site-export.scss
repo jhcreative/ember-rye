@@ -1,0 +1,43 @@
+@use "../styles/tokens" as *;
+
+// SiteExport's layout inside the seam band (UI-01, John 2026-08-08: "make it fit above fold
+// on widescreen, not long scrolling single column until mobile").
+//
+// Two columns — the FIELDS a person fills, and the GUIDANCE explaining what they are agreeing
+// to — side by side on a wide band, stacking to one when there is not room for both. That is
+// roughly half the height of the single column it replaces, which is what gets it above the
+// fold; the guidance is not trimmed to achieve that, because every line of it is a warning
+// about a file that cannot be recovered if the passphrase is wrong (PP-8: fit the work into
+// the space, do not delete it).
+//
+// WRAPPING, NOT A MEDIA QUERY, and the distinction is load-bearing here. This lives inside a
+// resizable band whose width has nothing to do with the viewport's — the operator drags it. A
+// `@media (max-width: …)` would ask the window how wide the BAND is, which it cannot know, so
+// the columns would stack on a narrow window while the band was wide and stay side by side in
+// a band dragged down to 400px. `flex-wrap` asks the actual box, every time.
+.tlr-export-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-5 $tlr-space-6;
+  align-items: flex-start; // both columns start at the top (PQ-13), no stretched guidance
+}
+
+// 300px is the fields column's natural width — `TextInput` caps its control at 300px, so a
+// wider basis would buy empty space and a narrower one would wrap the labels. Each column
+// grows into whatever the band gives it and wraps when the pair no longer fits.
+.tlr-export-col {
+  flex: 1 1 300px;
+  min-width: 0; // the flex-item min-content default is exactly what pinned the band before
+}
+
+// The guidance column reads as support, not as a second form: the editor's quiet utility
+// voice at its lightest (PQ-20), spaced to sit beside the fields rather than under them.
+.tlr-export-guidance {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-4;
+
+  p {
+    margin: 0;
+  }
+}

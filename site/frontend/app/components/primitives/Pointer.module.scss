@@ -1,0 +1,33 @@
+@use "../../styles/tokens" as *;
+
+// The base triangle points RIGHT; each direction is a rotation of the same mark,
+// so a change of direction (or open↔close state) animates as a clean turn about
+// the centre (ADR-0019). Transform-only → compositor-friendly.
+.pointer {
+  display: inline-block;
+  width: 1.25em; // 25% larger than the host text cap, for legibility
+  height: 1.25em;
+  vertical-align: middle;
+  transform-origin: 50% 50%;
+  transition: transform $tlr-motion-base $tlr-motion-ease;
+}
+
+.right {
+  transform: rotate(0deg);
+}
+.down {
+  transform: rotate(90deg);
+}
+.left {
+  transform: rotate(180deg);
+}
+.up {
+  transform: rotate(-90deg);
+}
+
+// Motion is character, never a barrier — reduced-motion snaps to the new facing.
+@media (prefers-reduced-motion: reduce) {
+  .pointer {
+    transition: none;
+  }
+}

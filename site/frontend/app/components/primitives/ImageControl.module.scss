@@ -1,0 +1,101 @@
+@use "../../styles/tokens" as *;
+
+// ImageControl — the one image-choosing surface (cover · hero · background).
+//
+// The frame skins themselves (`.tlr-hero-preview-frame`, `.tlr-hero-focal`, the dot) stay
+// global in app.scss: they are shared with the hero previews' own geometry and with the
+// focal-picker's focus ring, and pulling them in here would fork rules that are one rule.
+// What this module owns is the COMPOSITION — frames beside actions, and the trash.
+
+.control {
+  display: flex;
+  align-items: flex-start; // top-align the actions with the frames, never centre (PQ-13)
+  gap: $tlr-space-4;
+}
+
+// One narrow frame: the actions read as ITS controls when they sit alongside it.
+.beside {
+  flex-direction: row;
+}
+
+// Several frames: alongside would make the control wider than the row it shares with the
+// CTA group, pushing that group onto its own line. Underneath, the frames keep their pair
+// and the row keeps its right edge.
+.below {
+  flex-direction: column;
+  // NO GAP between the frames and the actions (John, 2026-08-04, measured in the browser).
+  // The actions belong TO the picture directly above them — a gap here read as a field break,
+  // and the pair sat adrift between the frame and whatever followed. The actions row carries
+  // its own internal spacing, so closing this one costs nothing but the drift.
+  gap: 0;
+
+  .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: $tlr-space-4;
+  }
+}
+
+// The frames sit in a row and wrap together; the actions follow them as one unit.
+.frames {
+  display: flex;
+  align-items: flex-start;
+  gap: $tlr-space-5;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px; // the caption belongs TO the frame — tight, not a field-stack gap
+  min-width: 0;
+}
+
+// NB the frame's own sizing (`flex: 0 0 auto; width: auto`) lives in app.scss on
+// `.tlr-image-control-frame`, deliberately: it CORRECTS `.tlr-hero-focal`'s `width: 100%`
+// and has to win on source order, which a CSS-module class cannot be relied on to do.
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-2;
+}
+
+// Change + the trash, on one line and on one centre (John, 2026-08-04). The row centres them
+// rather than sitting them on a shared baseline: the trash is a 44px touch target holding a
+// glyph, so it has no baseline to share — centre is the only alignment the two boxes both
+// have. The gap is the same $tlr-space-4 the `below` row already used, so the pairing the
+// hero shipped with is what the cover now adopts; the trash's own -6px optical inset (below)
+// still takes out the icon button's internal padding, leaving ~10px of ink-to-ink air.
+.pair {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: $tlr-space-4;
+}
+
+// Quiet at rest, DANGER on approach — the treatment the block stack and the gallery
+// summary already give a destructive icon, so the gesture is recognised rather than read.
+// Both hover and focus-visible, or the colour would be mouse-only (PQ-10).
+.remove {
+  color: $tlr-color-text-muted;
+  margin-inline-start: -6px; // optical: the glyph is inset within its 44px hit area
+}
+// COMPOUND, and it has to be: Button's own `icon` variant sets a hover colour, and a
+// single class cannot outrank it — the trash went grey-to-darker-grey instead of
+// grey-to-red, which looks like a hover that works. Same device GallerySummary uses on
+// its own remove, for the same reason. Focus-visible too, or the danger cue would be
+// mouse-only (PQ-10).
+.control .remove:hover,
+.control .remove:focus-visible {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $tlr-space-2;
+}

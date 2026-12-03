@@ -1,0 +1,172 @@
+# Ember and Rye (er-v1110b) — production compose
+#
+# This file is COPIED INTO each generated instance with token substitution
+# at scaffold time (S1-02). Operators run it from the instance directory:
+#
+#   docker compose -f docker-compose.yml up -d
+#
+# Security and ops posture follows Curation precedent (see
+# ~/jhc/curation/skills/infrastructure/deploy-hetzner.md). Tailor instances
+# use Caddy v2 (not nginx); the threat-model defenses transfer 1:1, but
+# header config lives in the Caddyfile rather than nginx.conf.
+
+services:
+
+  caddy:
+    # TLS termination, security headers, reverse proxy. Auto Let's Encrypt.
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+      # The access log (BACKLOG-0265 S1): a host path keyed by the domain, outside /srv/<slug>/,
+      # so it outlives every slug. scripts/access-log.sh setup creates it (root:tailor-logs 2750).
+      - /var/log/tailor/ember-rye.apps.johnhiemstra.com:/var/log/tailor
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # Probe Caddy's ADMIN API, not :80. In production :80 answers 308 → https://,
+      # wget follows it, and the TLS handshake against the container's own address
+      # fails SNI — so the old `--spider http://127.0.0.1:80/` marked a perfectly
+      # healthy Caddy unhealthy forever, and could only ever pass in the local
+      # HTTP-only profile. Found live on the DEPLOY-11 drill, 2026-07-29: the site
+      # was serving 200 over HTTPS while `docker compose ps` said "unhealthy".
+      #
+      # The admin endpoint is plain HTTP on loopback inside the container, which is
+      # exactly what a liveness probe wants: it answers if and only if Caddy's
+      # config is loaded and its process is serving.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    # Caddy's RUNTIME log (`docker compose logs caddy`) is capped (BACKLOG-0267 AC-2, Orly R-1).
+    # Docker's json-file driver keeps a container's stdout/stderr for the container's whole life,
+    # uncapped by default; an upstream failure used to write the request's headers and query
+    # there. The Caddyfile's global `log runtime_errors` filters those lines now, and this bounds
+    # what is kept at all: 3 files of 10 MB, the oldest dropped. The ACCESS log is not here; it
+    # is the file under /var/log/tailor (ADR-0103).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # POSTGRES_USER / POSTGRES_DB are token-substituted at scaffold time.
+      # POSTGRES_PASSWORD comes from .env (env_file) — passed through verbatim
+      # so the password's $ chars don't trigger Compose variable interpolation.
+      POSTGRES_USER: "er-v1110b_user"
+      POSTGRES_DB: "er-v1110b"
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    # Postgres is NEVER exposed publicly in production (T-S3, T-T3 isolation).
+    # Container-internal only; backend reaches it via the docker network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U er-v1110b_user -d er-v1110b"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    # One-shot Alembic migration runner. Exits 0 when migrations are up to date.
+    # env_file passes values through verbatim — bcrypt hashes contain $ chars
+    # that would trigger Compose host-level interpolation if read via ${VAR}.
+    # Images come from GHCR, built by this instance's own `build images` workflow
+    # (ADR-0052) — the box pulls, it never builds. The ${BACKEND_IMAGE:-...} form
+    # keeps a fresh clone runnable on the rolling `:main` tag while letting a deploy
+    # pin an immutable digest in .env: `./scripts/check-images.sh --pin`. The pinned
+    # pair is part of the restore artifact set (ADR-0053). Local dev never sees this —
+    # docker-compose.local.yml does `image: !reset null` and builds from source.
+    #
+    # `upgrade heads` (plural), not `head`: a module instance has MULTIPLE Alembic
+    # heads — one per branch (core + one per table-owning module: own-tables /
+    # extension-table; ADR-0038). `heads` resolves them all. Backward-compatible — a
+    # no-module instance has exactly one head, so `heads == head`.
+    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-backend:main}
+    env_file: .env
+    # Then the app role (BACKLOG-0237): run as the OWNER, every deploy, idempotent — a restored
+    # database (`pg_restore --no-privileges`) and a module's new tables get their grants back
+    # here, not in a migration that runs once. A one-role .env makes it a logged no-op.
+    entrypoint: ["sh", "-c", "alembic upgrade heads && python -m core.db_roles"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-backend:main}
+    restart: unless-stopped
+    env_file: .env
+    # The running app holds ONLY its own least-privilege DSN (BACKLOG-0237). The owner's
+    # credentials are in .env for postgres and migrate; `environment:` wins over env_file, so
+    # blanking them here keeps a code-execution bug in the app from reading its way to DDL.
+    environment:
+      POSTGRES_PASSWORD: ""
+      MIGRATION_DATABASE_URL: ""
+      APP_DB_PASSWORD: ""
+    expose:
+      - "8000"
+    volumes:
+      # Client uploads (ADR-0009; MEDIA_STORAGE=local, MEDIA_ROOT=/data/media).
+      # WITHOUT this mount uploads land in the container's writable layer and are
+      # DESTROYED by every `up --build`, image bump, or host reboot — silently,
+      # surfacing weeks later as "where did our photos go".
+      #
+      # A named volume rather than a host bind-mount because the backend runs as
+      # non-root (`USER app`): Docker seeds a named volume from the image path and
+      # inherits its ownership, so `app` can write with no per-host uid alignment.
+      # A bind-mount source that Docker has to create is owned by root on Linux.
+      - media-data:/data/media
+      # The access log, READ-ONLY (BACKLOG-0265 S1): the Traffic Ledger reads it, never writes
+      # it. The file is 0640 root:tailor-logs; `group_add` gives `app` that group and nothing
+      # more, so no uid has to match between the image and the box.
+      - /var/log/tailor/ember-rye.apps.johnhiemstra.com:/var/log/tailor:ro
+    group_add:
+      - "47470"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-frontend:main}
+    restart: unless-stopped
+    env_file: .env
+    # The frontend never talks to Postgres; it holds no database credential at all (BACKLOG-0237).
+    environment:
+      DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      MIGRATION_DATABASE_URL: ""
+      APP_DB_PASSWORD: ""
+    expose:
+      - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  # Client uploads. Unlike ./postgres-data and ./caddy-data this is NOT a host
+  # directory, so it is not covered by a plain `tar` of the instance folder —
+  # back it up explicitly (docs/runbooks/disaster-recovery.md):
+  #
+  #   docker run --rm -v er-v1110b_media-data:/data -v "$PWD:/backup" alpine \
+  #     tar czf /backup/media.tar.gz -C /data .
+  #
+  # `docker compose down -v` DELETES it. Use plain `down` on a live instance.
+  media-data:

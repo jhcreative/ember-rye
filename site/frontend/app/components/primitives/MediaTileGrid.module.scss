@@ -1,0 +1,150 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// MediaTileGrid (BACKLOG-0434) — the one Workbench tile grid, for gallery images and films. Moved
+// here from workbench.scss's `.tlr-admin-gallery-grid` / `-tile*` (the image gallery's inline
+// grid), so both galleries share one look. Container geometry in px (PQ-16); content-flow from
+// the start, sized to the tiles, never stretched (PQ-13, PQ-15).
+//
+// The tile's frame follows the item as it publishes: a gallery image is the published 4:3 crop at
+// the picker grid's 104px; a film is its aspect. A 16:9 film is 120px tall (PQ-23's preview cap)
+// and a 9:16 one 160px, so the two keep the published rail's 30vh : 40vh proportion (Jony).
+.list {
+  --tile-w: 104px;
+  --tile-ratio: 4 / 3;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--tile-w));
+  gap: $tlr-space-3;
+  justify-content: start;
+
+  &[data-aspect="16:9"] {
+    --tile-w: 213px;
+    --tile-ratio: 16 / 9;
+  }
+  &[data-aspect="9:16"] {
+    --tile-w: 90px;
+    --tile-ratio: 9 / 16;
+  }
+}
+// One scrolling row (the video gallery's slide layout): a row wider than its frame scrolls, never
+// clips (PQ-15).
+.rail {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--tile-w);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: $tlr-space-2; // room for the thin scrollbar without clipping a frame
+  scrollbar-width: thin;
+}
+.item {
+  position: relative;
+  min-width: 0;
+  // A held touch carries the tile; the phone's own long-press menu and text selection would
+  // fight it.
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+// The tile in hand rides above its neighbours, lifted like a surface above the page (PQ-17's
+// exemption), and follows the pointer by transform alone.
+.dragging {
+  z-index: 2;
+  cursor: grabbing;
+
+  .frame {
+    box-shadow: $tlr-elevation-overlay;
+  }
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  width: var(--tile-w);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+
+  // The thumbnail focus language (1px grey → 2px black, no offset, John 2026-07-09), carried by
+  // the frame so a tile with a title under it rings its picture, not the whole card.
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible .frame {
+    border-color: #000;
+    box-shadow: inset 0 0 0 1px #000;
+  }
+  &:hover .frame {
+    border-color: $tlr-color-heading;
+  }
+}
+.frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--tile-ratio);
+  overflow: hidden;
+  border: 1px solid var(--tlr-color-border, rgba(0, 0, 0, 0.12));
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-editor-surface;
+  transition: border-color $tlr-motion-fast $tlr-motion-ease;
+
+  // The host's picture fills the frame, cropped as it publishes.
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: $tlr-color-surface; // grey while the thumb loads (honest, not blank)
+  }
+}
+// What keeps the item from publishing, across the frame's foot. Red to match the panel's own
+// required-field error (John, 2026-07-09): a missing alt or link reads the same colour wherever
+// it surfaces.
+.flag {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  font-family: $tlr-wb-font;
+  font-size: 0.625rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: #ffffff;
+  background: color-mix(in srgb, #{$tlr-color-status-error} 90%, transparent);
+
+  // Advisory: the item saves; this is worth doing, not blocking. Near-black, so the red flag
+  // still means one thing (white on 80% black clears AA over any picture).
+  &[data-tone="advisory"] {
+    background: rgba(0, 0, 0, 0.8);
+  }
+}
+// A film's title under its frame; two lines at most, so a long title never staggers the row. The
+// face is inherited: Plex in the Workbench's own panes, the site's on a block preview surface
+// (ADR-0106's preview surfaces), where the title is the one the page publishes.
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: $tlr-color-heading;
+  overflow-wrap: anywhere;
+}
+.live {
+  @include tlr-visually-hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+}

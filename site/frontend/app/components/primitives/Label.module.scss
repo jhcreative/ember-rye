@@ -1,0 +1,33 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.label {
+  // Canon caption label — the shared mixin is the SINGLE source of truth for the
+  // grey-uppercase-caption presentation (RC util / medium 500 / label size /
+  // uppercase / #646464 $tlr-color-text-subtle, which clears WCAG AA on white ~5.9:1
+  // and on the #ecebee editor surface ~4.98:1). This primitive is the reference
+  // consumer; the Table column + section headers and FeedComposer's field label
+  // @include the same mixin, so they can never drift on size/weight/colour again
+  // (John, 2026-07-10). Whole utility SECTIONS use the display-face label instead —
+  // a separate, intentional standard, not this caption.
+  //
+  // Default 0.08em tracking (a standalone caption). line-height stays here — it's
+  // contextual: the caption sits tight above its value as one compact unit.
+  @include tlr-caption-label;
+  line-height: 1;
+}
+
+// The required marker. The one place red appears in a resting label — it is a SIGNAL, and
+// the status-error hue is the same red the form already uses for a validation message, so
+// "red means something is wrong or needed" stays one idea across the editor.
+//
+// It carries a hair of space and sits slightly raised, so it reads as a mark ON the label
+// rather than a character IN it — the label's own tracking would otherwise make it look like
+// part of the word.
+.required {
+  margin-inline-start: 2px;
+  color: $tlr-color-status-error;
+  vertical-align: super;
+  font-size: 0.9em;
+  line-height: 0;
+}

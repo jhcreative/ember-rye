@@ -1,0 +1,581 @@
+{
+ "_note": "BACKLOG-0265 S2 classifier cases (Jen's strategy §S2). Synthetic: documentation IPs, site.example. Each class has >= 3 positives and >= 1 precedence negative (`precedence_over`). Adding a class means adding rows, not code. UAs are vendors' published example strings.",
+ "ops_ip": "192.0.2.10",
+ "cases": [
+  {
+   "note": "ops IP, our marker",
+   "ua": "tailor-check/deploy",
+   "method": "GET",
+   "uri": "/robots.txt",
+   "status": 200,
+   "client_ip": "192.0.2.10",
+   "expect_class": "ops_checks",
+   "expect_family": ""
+  },
+  {
+   "note": "ops IP with a Googlebot UA is still ours (O-9)",
+   "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "192.0.2.10",
+   "expect_class": "ops_checks",
+   "expect_family": "google.googlebot",
+   "precedence_over": "search"
+  },
+  {
+   "note": "box-local source",
+   "ua": "curl/8.5.0",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "127.0.0.1",
+   "expect_class": "ops_checks",
+   "expect_family": ""
+  },
+  {
+   "note": "docker network source",
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "172.18.0.5",
+   "expect_class": "ops_checks",
+   "expect_family": ""
+  },
+  {
+   "note": "ops_class_requires_ops_ip_not_just_marker",
+   "ua": "tailor-check/deploy",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "203.0.113.50",
+   "expect_class": "other_automation",
+   "expect_family": ""
+  },
+  {
+   "note": "scanner_path_from_browser_ua_is_scanner",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/.env",
+   "status": 404,
+   "client_ip": "198.51.100.20",
+   "expect_class": "scanners",
+   "expect_family": "",
+   "precedence_over": "broken"
+  },
+  {
+   "note": "php probe from Googlebot is a scanner (path beats family)",
+   "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+   "method": "GET",
+   "uri": "/wp-login.php",
+   "status": 404,
+   "client_ip": "198.51.100.21",
+   "expect_class": "scanners",
+   "expect_family": "google.googlebot",
+   "precedence_over": "search"
+  },
+  {
+   "note": "traversal",
+   "ua": "curl/8.5.0",
+   "method": "GET",
+   "uri": "/public/plugins/x/../../../../proc/self/environ",
+   "status": 404,
+   "client_ip": "198.51.100.22",
+   "expect_class": "scanners",
+   "expect_family": "",
+   "precedence_over": "other_automation"
+  },
+  {
+   "note": "sqlite dump",
+   "ua": "Mozilla/5.0",
+   "method": "GET",
+   "uri": "/database.sqlite",
+   "status": 404,
+   "client_ip": "198.51.100.23",
+   "expect_class": "scanners",
+   "expect_family": ""
+  },
+  {
+   "note": "browser_post_to_non_api_path_is_scanner (ruling 3)",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "POST",
+   "uri": "/",
+   "status": 405,
+   "client_ip": "198.51.100.24",
+   "expect_class": "scanners",
+   "expect_family": ""
+  },
+  {
+   "note": "a self-declared scanner UA",
+   "ua": "Mozilla/5.0 (l9scan/2.0.1; +https://leakix.net)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.25",
+   "expect_class": "scanners",
+   "expect_family": ""
+  },
+  {
+   "note": "browser POST to the BigCommerce cart is commerce (commerce precedes the POST rule)",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "POST",
+   "uri": "/remote/v1/cart/add",
+   "status": 405,
+   "client_ip": "198.51.100.30",
+   "expect_class": "commerce",
+   "expect_family": ""
+  },
+  {
+   "note": "cart page",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+   "method": "GET",
+   "uri": "/cart",
+   "status": 200,
+   "client_ip": "198.51.100.31",
+   "expect_class": "commerce",
+   "expect_family": ""
+  },
+  {
+   "note": "legacy cart.php is commerce, not a php probe",
+   "ua": "curl/8.5.0",
+   "method": "GET",
+   "uri": "/cart.php?action=add",
+   "status": 404,
+   "client_ip": "198.51.100.32",
+   "expect_class": "commerce",
+   "expect_family": ""
+  },
+  {
+   "note": "an agent at checkout is commerce, not AI (Orly A.2-4)",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+   "method": "GET",
+   "uri": "/checkout",
+   "status": 200,
+   "client_ip": "198.51.100.33",
+   "expect_class": "commerce",
+   "expect_family": "openai.chatgpt_user",
+   "precedence_over": "ai_answer"
+  },
+  {
+   "note": "perplexity_user_is_not_perplexitybot (its URL says perplexitybot)",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexitybot)",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.40",
+   "expect_class": "ai_answer",
+   "expect_family": "perplexity.user"
+  },
+  {
+   "note": "PerplexityBot indexes",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.41",
+   "expect_class": "ai_answer",
+   "expect_family": "perplexity.bot"
+  },
+  {
+   "note": "OAI-SearchBot",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.42",
+   "expect_class": "ai_answer",
+   "expect_family": "openai.searchbot"
+  },
+  {
+   "note": "Claude-User",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; contact@example.invalid)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.43",
+   "expect_class": "ai_answer",
+   "expect_family": "anthropic.user"
+  },
+  {
+   "note": "Amzn-SearchBot before Amazonbot",
+   "ua": "Mozilla/5.0 (compatible; Amzn-SearchBot/1.0; +https://developer.amazon.com/amazonbot)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.44",
+   "expect_class": "ai_answer",
+   "expect_family": "amazon.searchbot"
+  },
+  {
+   "note": "GPTBot",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.50",
+   "expect_class": "ai_training",
+   "expect_family": "openai.gptbot"
+  },
+  {
+   "note": "ClaudeBot",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; contact@example.invalid)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.51",
+   "expect_class": "ai_training",
+   "expect_family": "anthropic.claudebot"
+  },
+  {
+   "note": "CCBot",
+   "ua": "CCBot/2.0 (https://commoncrawl.org/faq/)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.52",
+   "expect_class": "ai_training",
+   "expect_family": "commoncrawl.ccbot"
+  },
+  {
+   "note": "a training crawler's 404 stays its class (not broken)",
+   "ua": "Mozilla/5.0 (compatible; Bytespider; contact@example.invalid)",
+   "method": "GET",
+   "uri": "/old-page",
+   "status": 404,
+   "client_ip": "198.51.100.53",
+   "expect_class": "ai_training",
+   "expect_family": "bytedance.bytespider",
+   "precedence_over": "broken"
+  },
+  {
+   "note": "Googlebot",
+   "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.60",
+   "expect_class": "search",
+   "expect_family": "google.googlebot"
+  },
+  {
+   "note": "Googlebot-Image token boundary",
+   "ua": "Googlebot-Image/1.0",
+   "method": "GET",
+   "uri": "/assets/a.png",
+   "status": 200,
+   "client_ip": "198.51.100.61",
+   "expect_class": "search",
+   "expect_family": "google.googlebot",
+   "precedence_over": "people_assets"
+  },
+  {
+   "note": "bingbot",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.62",
+   "expect_class": "search",
+   "expect_family": "bing.bingbot"
+  },
+  {
+   "note": "Applebot",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.63",
+   "expect_class": "search",
+   "expect_family": "apple.applebot"
+  },
+  {
+   "note": "MJ12bot",
+   "ua": "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.70",
+   "expect_class": "seo_tools",
+   "expect_family": "seo.mj12"
+  },
+  {
+   "note": "SERanking",
+   "ua": "Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.71",
+   "expect_class": "seo_tools",
+   "expect_family": "seo.seranking"
+  },
+  {
+   "note": "AhrefsBot",
+   "ua": "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.72",
+   "expect_class": "seo_tools",
+   "expect_family": "seo.ahrefs"
+  },
+  {
+   "note": "an SEO tool probing .env is a scanner",
+   "ua": "Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)",
+   "method": "GET",
+   "uri": "/.env",
+   "status": 404,
+   "client_ip": "198.51.100.73",
+   "expect_class": "scanners",
+   "expect_family": "seo.semrush",
+   "precedence_over": "seo_tools"
+  },
+  {
+   "note": "curl",
+   "ua": "curl/8.7.1",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.80",
+   "expect_class": "other_automation",
+   "expect_family": ""
+  },
+  {
+   "note": "empty UA",
+   "ua": "",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.81",
+   "expect_class": "other_automation",
+   "expect_family": ""
+  },
+  {
+   "note": "share preview",
+   "ua": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.82",
+   "expect_class": "other_automation",
+   "expect_family": "meta.preview"
+  },
+  {
+   "note": "Google-Extended is robots-only: a UA claiming it is not Googlebot (Madi M-1)",
+   "ua": "Mozilla/5.0 (compatible; Google-Extended; +http://www.google.com/bot.html)",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.83",
+   "expect_class": "other_automation",
+   "expect_family": ""
+  },
+  {
+   "note": "a bot's 404 stays automation",
+   "ua": "Go-http-client/1.1",
+   "method": "GET",
+   "uri": "/nothing",
+   "status": 404,
+   "client_ip": "198.51.100.84",
+   "expect_class": "other_automation",
+   "expect_family": "",
+   "precedence_over": "broken"
+  },
+  {
+   "note": "favicon 404 from a browser",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/favicon.ico",
+   "status": 404,
+   "client_ip": "198.51.100.90",
+   "expect_class": "broken",
+   "expect_family": "",
+   "precedence_over": "people_assets"
+  },
+  {
+   "note": "a dead link",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+   "method": "GET",
+   "uri": "/old-product",
+   "status": 404,
+   "client_ip": "198.51.100.91",
+   "expect_class": "broken",
+   "expect_family": ""
+  },
+  {
+   "note": "referer_equal_to_self_is_not_a_referer: still broken, but not 'referred'",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:125.0) Gecko/20100101 Firefox/125.0",
+   "method": "GET",
+   "uri": "/gone",
+   "status": 404,
+   "referer": "https://site.example/gone",
+   "client_ip": "198.51.100.92",
+   "expect_class": "broken",
+   "expect_family": ""
+  },
+  {
+   "note": "hashed build asset",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/assets/index-B7xk2abc.js",
+   "status": 200,
+   "client_ip": "198.51.100.100",
+   "expect_class": "people_assets",
+   "expect_family": ""
+  },
+  {
+   "note": "media",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/api/media/abc123/file",
+   "status": 200,
+   "client_ip": "198.51.100.101",
+   "expect_class": "people_assets",
+   "expect_family": ""
+  },
+  {
+   "note": "our own beacon is weight, not a visit (ruling 4)",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "POST",
+   "uri": "/api/analytics/events",
+   "status": 200,
+   "client_ip": "198.51.100.102",
+   "expect_class": "people_assets",
+   "expect_family": "",
+   "precedence_over": "scanners"
+  },
+  {
+   "note": "home page",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/",
+   "status": 200,
+   "client_ip": "198.51.100.110",
+   "expect_class": "people_pages",
+   "expect_family": ""
+  },
+  {
+   "note": "a redirect answered",
+   "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+   "method": "GET",
+   "uri": "/blog/",
+   "status": 301,
+   "client_ip": "198.51.100.111",
+   "expect_class": "people_pages",
+   "expect_family": ""
+  },
+  {
+   "note": "status_zero_classifies_by_ua_and_path (ruling 2)",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/shop",
+   "status": 0,
+   "client_ip": "198.51.100.112",
+   "expect_class": "people_pages",
+   "expect_family": ""
+  },
+  {
+   "note": "a browser's 500 on a page is not a view",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/shop",
+   "status": 500,
+   "client_ip": "198.51.100.120",
+   "expect_class": "unclassified",
+   "expect_family": ""
+  },
+  {
+   "note": "a browser OPTIONS",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "OPTIONS",
+   "uri": "/about",
+   "status": 204,
+   "client_ip": "198.51.100.121",
+   "expect_class": "unclassified",
+   "expect_family": ""
+  },
+  {
+   "note": "a browser 422",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+   "method": "GET",
+   "uri": "/about",
+   "status": 422,
+   "client_ip": "198.51.100.122",
+   "expect_class": "unclassified",
+   "expect_family": "",
+   "precedence_over": "people_pages"
+  },
+  {
+   "note": "a training crawler in the cart is commerce",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)",
+   "method": "GET",
+   "uri": "/cart",
+   "status": 200,
+   "client_ip": "198.51.100.54",
+   "expect_class": "commerce",
+   "expect_family": "openai.gptbot",
+   "precedence_over": "ai_training"
+  },
+  {
+   "note": "a secrets probe under the cart path is a scanner",
+   "ua": "curl/8.5.0",
+   "method": "GET",
+   "uri": "/cart/.env",
+   "status": 404,
+   "client_ip": "198.51.100.34",
+   "expect_class": "scanners",
+   "expect_family": "",
+   "precedence_over": "commerce"
+  },
+  {
+   "note": "KimiBot trains (Moonshot's own page, Madi 4.4)",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; KimiBot/1.0; +https://www.kimi.com/policies/kimi-crawlers",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.60",
+   "expect_class": "ai_training",
+   "expect_family": "moonshot.kimibot"
+  },
+  {
+   "note": "Kimi-SearchBot indexes (Madi 4.4)",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; Kimi-SearchBot/1.0; +https://www.kimi.com/policies/kimi-crawlers",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.61",
+   "expect_class": "ai_answer",
+   "expect_family": "moonshot.searchbot"
+  },
+  {
+   "note": "Kimi-User fetches on a person's request (Madi 4.4)",
+   "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; Kimi-User/1.0; +https://www.kimi.com/policies/kimi-crawlers",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.62",
+   "expect_class": "ai_answer",
+   "expect_family": "moonshot.user"
+  },
+  {
+   "note": "MoonshotBot is not on Moonshot's page: named, never claimed (Madi 4.4)",
+   "ua": "Mozilla/5.0 (compatible; MoonshotBot/1.0; https://kimi.ai/)",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.63",
+   "expect_class": "other_automation",
+   "expect_family": "moonshot.kimi"
+  },
+  {
+   "note": "ExaSearchBot indexes for search and retrieval (Exa's own page, Madi 4.4)",
+   "ua": "Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)",
+   "method": "GET",
+   "uri": "/about",
+   "status": 200,
+   "client_ip": "198.51.100.64",
+   "expect_class": "ai_answer",
+   "expect_family": "exa.searchbot"
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+  "name": "tailor-instance-frontend-react",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tailor-generated React Router v7 frontend (TailorReact variant). Self-hosted Node, SSR. See ADR-0007/0008.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "NODE_ENV=development node server.js",
+    "build": "react-router build && vite build -c vite.public-enhance.config.ts && node scripts/precompress.mjs",
+    "start": "NODE_ENV=production node server.js",
+    "typecheck": "react-router typegen && tsc",
+    "typecheck:modules": "react-router typegen && node scripts/typecheck-modules.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "lint:modules": "node scripts/lint-modules.mjs",
+    "test": "vitest run",
+    "guard:markup": "node scripts/check-markup-integrity.mjs",
+    "check:chunks": "node scripts/check-chunk-budgets.mjs",
+    "e2e": "playwright test",
+    "openapi:json": "cd ../backend && .venv/bin/python scripts/dump_openapi.py ../frontend-react/.openapi.json",
+    "gen:types": "npm run openapi:json && openapi-typescript .openapi.json -o app/lib/api/types.gen.ts && rm -f .openapi.json",
+    "gen:types:check": "npm run openapi:json && openapi-typescript .openapi.json -o .types.gen.check.ts && diff -u app/lib/api/types.gen.ts .types.gen.check.ts && rm -f .openapi.json .types.gen.check.ts"
+  },
+  "dependencies": {
+    "@react-router/express": "7.18.5",
+    "@react-router/node": "7.18.5",
+    "compression": "^1.8.1",
+    "express": "^4.22.2",
+    "isbot": "^5.1.40",
+    "monaco-editor": "^0.57.0",
+    "postcss": "^8.5.15",
+    "postcss-selector-parser": "^6.1.2",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-router": "7.18.5",
+    "sass": "^1.100.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.12.1",
+    "@playwright/test": "1.60.0",
+    "@react-router/dev": "7.18.5",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@typescript-eslint/parser": "8.66.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.3",
+    "vitest": "2.1.9"
+  },
+  "overrides": {
+    "dompurify": "^3.4.17"
+  }
+}

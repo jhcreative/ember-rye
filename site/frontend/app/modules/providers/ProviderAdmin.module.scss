@@ -1,0 +1,391 @@
+@use "../../styles/tokens" as *; // $tlr-wb-font — the Workbench family (ADR-0106)
+// Providers author-surface styling (MOD-01). Uses Tailor runtime tokens so it
+// reads as the editor chrome, not a bolted-on admin. Container geometry in px
+// (PQ-16); type/inner spacing in rem.
+
+.state {
+  min-height: 80px;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+.h3 {
+  margin: 0 0 4px;
+  font-family: $tlr-wb-font;
+  font-size: 1.125rem;
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+.hint {
+  margin: 4px 0;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-size: 0.875rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// --- service vocab + chips ---
+.addRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  background: var(--tlr-color-surface, #fff);
+}
+
+.chipX {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: var(--tlr-color-text-muted, #6b6560);
+
+  &:hover {
+    color: var(--tlr-color-text, #0f0d0b);
+    background: var(--tlr-color-bg, #f4f1ec);
+  }
+}
+
+// --- provider table (thumbnail + name in the first cell) ---
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+// Services cell: grows to fit its badges on ONE line (`width: max-content`) up to a
+// 400px cap; only past 400px do the badges wrap to a second line. `nowrap` keeps each
+// badge whole (a multi-word service never breaks mid-name). The Cluster inside still
+// flex-wraps badges — white-space governs the text, not the wrap.
+.servicesCell {
+  width: max-content;
+  max-width: 400px;
+  white-space: nowrap;
+}
+
+// Locations: the same cell model as Services, at a third of the cap. Region codes are two
+// characters where a service name is two words, so 400px here would reserve width the content
+// can never use — and the table now carries Name + Services + Locations + two action columns,
+// which is real width pressure on a surface that was already clipped at its left edge.
+// Content-sized up to a cap, slack to the right (PQ-15).
+.regionsCell {
+  width: max-content;
+  max-width: 140px;
+  white-space: nowrap;
+}
+
+// THE ROW HEIGHT AND THE PORTRAIT ARE ONE CONSTRAINT, DERIVED FROM ONE NUMBER (BACKLOG-0077).
+//
+// John, 2026-08-12: "default row height should accommodate three rows of tags" and "portrait
+// image should be that tall minimum and presented in 4:5 aspect ratio". Those read as two
+// numbers to pick and are not: the tag stack sets the height, 4:5 sets the width from it, and
+// the portrait — the tallest fixed thing in the row — is what makes the row that tall. So no
+// row-height rule is written anywhere; the row grows to the portrait, which is exactly the
+// growth the Table's floor now permits.
+//
+// The tag box is derived from the facets themselves rather than measured off a screenshot:
+// Badge's font-size × its line-height, plus its 1px borders. Change the badge and the row
+// follows, which is the whole reason BACKLOG-0075 had to land before this number was taken.
+// rem for the type-derived part, deliberately against PQ-16's default: this is not container
+// geometry that happens to hold text — it is a height derived FROM type, so it has to move with
+// the type. A flat px value would drift the moment the badge does, which is the drift this
+// derivation exists to prevent. The borders and the gap are the genuinely fixed parts, so it is
+// a `calc` rather than one unit forced onto both.
+//
+// The numbers are written out because a module ships no second copy of the design system — this
+// file never `@use`s the SCSS token module, so `$tlr-space-2` does not exist in this scope (the
+// same reason `.facet` below writes `padding: 0 8px // $tlr-space-2`). The consequence is worth
+// naming: 8px is the Cluster gap at spacing-scale 1, so on a taste-scaled instance the row is
+// derived against the unscaled gap. Every hardcoded value in this module has that caveat; this
+// one is recorded rather than assumed.
+$tag-line: 0.7rem * 1.6; // Badge.module.scss:11,13 — font-size × line-height = 1.12rem
+$portrait-height: calc(
+  #{$tag-line} * 3 + 6px + 16px
+); // three tag rows + their 1px borders + two 8px Cluster "narrow" gaps
+
+.thumb {
+  flex: 0 0 auto;
+  height: $portrait-height;
+  aspect-ratio: 4 / 5; // width follows the height — ONE number, not two
+  border-radius: 4px; // control radius (PQ-17)
+  // COVER, NOT CONTAIN, and this is the trap in the ticket. `aspect-ratio: 4/5` with `contain`
+  // gives a taller BOX around the same letterboxed square — the frame changes and the picture
+  // does not. Cover is what makes it a 4:5 PRESENTATION.
+  //
+  // And the crop is done in CSS on purpose. `?ar=4x5` on the URL is served at w=400 and w=900
+  // ONLY; at any other width it silently returns an UNCROPPED 200. A table thumb is neither
+  // width, so a URL-param crop would look right in review and be wrong on screen. CSS avoids
+  // the allowlist entirely.
+  object-fit: cover;
+  background: var(--tlr-color-bg, #f4f1ec);
+  // NO BORDER (John, 2026-08-12: "dont dumb borders"). It has none today and does not gain one
+  // as it grows. The edit panel's portrait border is a SEPARATE change and is not made here.
+}
+
+.thumbEmpty {
+  flex: 0 0 auto;
+  height: $portrait-height;
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
+  background: var(--tlr-color-bg, #f4f1ec);
+}
+
+// --- services panel (Add + list with live provider counts) ---
+.serviceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.serviceRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tlr-color-border, #e4e0da);
+}
+
+.serviceName {
+  flex: 1 1 auto;
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+.serviceCount {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// Quiet trashcan (grey at rest, danger on hover) — the .tlr-admin-row-delete idiom,
+// re-scoped locally because the Services panel is not inside a .tlr-admin-table.
+.serviceDelete {
+  flex: 0 0 auto;
+  color: var(--tlr-color-text-muted, #6b6560);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--tlr-color-status-error, #b3261e);
+  }
+}
+
+// --- form (three fixed 450px blocks; blocks 1 & 2 side by side ≥$blocks-row-min) ---
+.formOuter {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+// The block geometry, named once. Both the blocks themselves and the width at which they
+// stop stacking read these, so the two cannot drift apart — which is the whole failure
+// mixins/_breakpoints.scss records (a card grid's local query disagreed with the shared
+// one by 40px, and the fix was to stop writing them locally).
+$block-width: 450px;
+$blocks-gap: 32px;
+
+// This is DELIBERATELY not $tlr-breakpoint-desktop (1024px), and the four pixels are not
+// slack. The shared breakpoint answers a question about the WINDOW — "is there room to set
+// things side by side?" This composition asks a question about ITSELF: "do two 450px blocks
+// and their gap fit inside the admin panel?" Those have different answers, and the doctrine's
+// own guard is that a composition wanting its own number should respond to its own width
+// rather than ask the window something only it cares about.
+//
+// So the number is decomposed rather than left as the literal it was tuned to by eye
+// (John, 2026-07-12): the two blocks and their gap account for 932px of it, and the
+// remaining 96px is the panel's horizontal chrome either side. Written this way it moves
+// when $block-width moves, instead of quietly ceasing to describe the layout.
+// (BACKLOG-0054 — Cesar's condition on accepting ADR-0080 §2.)
+// **No media query, deliberately.** This layout answers its own question intrinsically:
+// the field column asks for $block-width, the portrait asks for $portrait-width, and
+// `flex-wrap` seats the portrait beside the fields whenever both fit and below them when
+// they do not. What varies here is the SidePanel's width, not the window's — which is
+// exactly why asking the window was the wrong question.
+//
+// This SUPERSEDES the `$blocks-row-min: 1028px` breakpoint that stood here
+// (BACKLOG-0054, Cesar's condition on ADR-0080 §2). 0054 decomposed that literal to the
+// geometry it had been tuned from; restructuring for the portrait float removed the need
+// for it entirely — which is the outcome `_breakpoints.scss` recommends over any named
+// value: *"if a composition wants its own number, the honest fix is usually that it should
+// respond to ITS OWN width."* One fewer breakpoint in the tree, not one more.
+.blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // the portrait tops out with the first field (PQ-13)
+  gap: $blocks-gap;
+}
+
+// The field column. Takes the remaining width and wraps the portrait below once it can no
+// longer hold its basis. `min-width: 0` so a long value shrinks the column rather than
+// forcing the whole row wider — the standard flex overflow trap.
+.fields {
+  flex: 1 1 $block-width;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Field inputs fill the column (flush to the right edge), lifting the primitive's
+// default 300px field cap.
+.fields input,
+.fields textarea {
+  width: 100%;
+  max-width: 100%;
+}
+
+// Email grows to fill; phone is only as long as it needs to be, on the right.
+.emailPhoneRow {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.phoneField {
+  flex: 0 0 auto;
+  width: 150px;
+}
+
+// Introduction word counter — quiet, out of the way (the 200-word cap is enforced).
+.wordCount {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  text-align: right;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// Placements ("Appears in these feeds") — a quiet, subordinate section set apart from the
+// identity/facet blocks by a top hairline (PQ-11): it reads as WHERE the provider
+// publishes, not what it is. The `#` chips carry the facet-vs-placement distinction.
+.placements {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tlr-color-border, #e4e0da);
+  // A sibling of .blocks, not a child — it sits directly below block 1 and takes the same
+  // measure so the two left edges and right edges line up. Reads $block-width rather than
+  // repeating 450px, so the alignment survives a change to the block geometry.
+  max-width: $block-width;
+}
+
+// The portrait column — floats RIGHT of the fields on a wide panel, wraps below on a
+// narrow one (John, 2026-08-10). `flex: 0 0 auto` so it never stretches: it is a fixed
+// frame, and the slack belongs to the field column beside it (PQ-15).
+$portrait-width: 240px; // 300px tall at 4:5 — the public card's exact frame
+
+.portraitCol {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// Preview frame, with a blue-utility Replace link (no button chrome) along the bottom
+// (John, 2026-07-12).
+.imageBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  width: $portrait-width;
+  max-width: 100%;
+}
+
+.imagePreview {
+  width: 100%;
+  // 4:5, matching the public card exactly (ADR-0080 / 0.9.4) — the author sees the frame
+  // the site will actually publish, not a differently-shaped proxy (PQ-23).
+  //
+  // This REPLACES a `contain`, top-aligned, uncropped preview (John, 2026-07-12), and the
+  // trade is deliberate rather than overlooked: the author no longer sees what falls
+  // outside the crop, and in exchange stops being surprised by it on the live card. A
+  // portrait cropped to 4:5 is what the visitor gets, so it is what the editor should show.
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--tlr-color-border, #e4e0da);
+  border-radius: 4px; // control radius (PQ-17)
+  overflow: hidden;
+  background: var(--tlr-color-bg, #f4f1ec);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    // `cover`, matching the public card: a PORTRAIT fills its frame. `contain` is for a
+    // logo, and it is what this was before Providers became a directory of people.
+    object-fit: cover;
+  }
+}
+
+.imageEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// Utility-blue Replace/Upload — a plain text trigger, no button border or chrome,
+// sitting along the bottom of the preview.
+.replace {
+  color: var(--tlr-color-link, #0066cc);
+  font-size: 0.9375rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--tlr-color-focus-ring, #0066cc);
+    outline-offset: 2px;
+  }
+}
+
+// The native file input is visually hidden but keyboard-focusable.
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+// Save · Cancel, in the provider panel's pinned toolbar (ADR-0105 canon rule 4). A refused
+// save's message wraps onto its own line under them.
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.formError {
+  color: var(--tlr-color-danger, #b3261e);
+  font-size: 0.875rem;
+  margin: 0;
+}

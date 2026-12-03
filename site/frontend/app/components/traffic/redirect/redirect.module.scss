@@ -1,0 +1,47 @@
+@use "../../../styles/tokens" as *;
+@use "../../../styles/mixins" as *;
+
+// The "Add a redirect" panel's own styles, in its own lazy chunk (BACKLOG-0265 S4): nothing
+// here is imported by the route chunk, so none of it counts against the route's budget and
+// none of it is fetched until an owner presses "Add redirect".
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.label {
+  @include tlr-caption-label;
+  margin: 0;
+}
+.from {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  overflow-wrap: anywhere;
+}
+.help {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  color: $tlr-color-text-subtle;
+}
+.actions {
+  display: flex;
+  gap: $tlr-space-4;
+  align-items: center;
+}
+.cancel {
+  @include tlr-util-link;
+  @include tlr-hit-target(24px);
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+// §8.4 (S6): the 44px touch floor on a phone, height only.
+@include tlr-mobile {
+  .cancel::after {
+    min-height: 44px;
+  }
+}

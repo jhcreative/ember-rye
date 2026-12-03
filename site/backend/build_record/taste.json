@@ -1,0 +1,16 @@
+{
+  "label": "house",
+  "source": "house",
+  "values": {
+    "name": "house",
+    "note": "Tailor's own. The default when a client has no opinion yet — every value is exactly what the committed tokens carry, so a house build compiles byte-for-byte what it compiled before the taste route existed.",
+    "space-scale": 1,
+    "type-scale": 1,
+    "motion-scale": 1,
+    "measure": "720px",
+    "quote-measure": "900px",
+    "radius-sm": "4px",
+    "radius-md": "8px",
+    "footer-air": "64px"
+  }
+}

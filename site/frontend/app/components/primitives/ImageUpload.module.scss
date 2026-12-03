@@ -1,0 +1,98 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  position: relative; // anchor for the absolutely-positioned FieldError (PQ-12)
+}
+
+// The preview (when present) stacks ON TOP, full-width; the trigger + filename sit in a
+// row BELOW it (John, 2026-07-04). Before a pick the control is just the trigger row.
+.control {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: $tlr-space-3;
+}
+.controlRow {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-3;
+  flex-wrap: wrap;
+}
+
+// The styled trigger reads like a secondary button (it wraps the real input).
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  padding: $tlr-space-2 $tlr-space-4;
+  // Secondary button → utility voice (Voice 1), like Button .text/.icon. (Was a display-face leak.)
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util-strong; // RC bold (vendored)
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.02em;
+  color: $tlr-color-heading;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+
+  // Single-edge focus on the trigger's own border — never a detached ring
+  // (policy). Keyed on :focus-within since the real <input> lives inside.
+  @include tlr-field-focus-within;
+}
+.trigger:hover {
+  background: $tlr-color-surface;
+}
+
+// Visually hidden but focusable — the native input still owns the picker + a11y.
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// A fixed 16:9 grey frame, full width; the chosen image is fit INSIDE at its true ratio
+// (object-fit: contain — no crop, letterboxed on the grey) so the author sees the whole
+// file (John, 2026-07-04). The dual hero previews below the toggles show the actual
+// desktop/mobile crop; this drawer preview is the honest "here is your file" view.
+.preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background-color: $tlr-color-surface;
+  border-radius: $tlr-radius-sm;
+  border: 1px solid $tlr-color-border;
+}
+
+.meta {
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}
+
+// BLOCKS-07 — the recommended-minimum guidance (AC-1). Always visible; muted body
+// ink (#555 ≈ 7:1 on white, ≈ 6:1 on the #ecebee editor surface) clears WCAG AA
+// (AC-6). It is help, not a control — quiet, not a scold.
+.guidance {
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+  line-height: 1.45;
+}
+
+// BLOCKS-07 — the honest "may render soft" notice (AC-3). Body ink (#333, the
+// strongest non-heading grey ≈ 12.6:1 on white / ≈ 10.6:1 on #ecebee) so the
+// honest caveat reads clearly. NOT the error red — a small source is a valid
+// upload, this is honest help, not a failure (color-discipline: no accent on text).
+.soft {
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+  line-height: 1.45;
+}

@@ -1,0 +1,89 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The field is the canon label-over-control STACK by default — the same 3px gap TextInput
+// and Select use — so a count lines up with the fields beside it in a form. The `floating`
+// variant (below) lifts the caption out of flow for a control ROW that centres the box
+// against adjacent text.
+.field {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+// Canon uppercase caption (the ONE grey-uppercase label mixin), left-justified above.
+// `line-height: 1` as the Label primitive states it: without it the caption is a 20px
+// line over TextInput's 12px, and the box beneath starts 7px lower than the field beside it
+// (measured on the Commerce tab, 2026-09-20).
+.label {
+  @include tlr-caption-label;
+  line-height: 1;
+}
+
+// Floating: the caption sits ABSOLUTELY above the box (out of flow) so the field's layout
+// box is the input alone — a control row can then vertically-centre the box against
+// adjacent text (a read-only name, a link) instead of against the taller label+input stack.
+.floating {
+  gap: 0;
+}
+.floating .label {
+  line-height: 1;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+// The numeral is a FORM VALUE and reads like one — the same emphasis voice as a TextInput
+// value (the brand sans, demibold, the value size), left-justified with the same inset
+// (John, 2026-09-20: "use the same fonts as other form elements in workbench — this makes
+// no sense as is"). Until then it wore the display face at 24px as a "stat numeral", which
+// put one serif box in a column of sans fields. Stat numerals belong to READ-ONLY counts
+// (GallerySummary's "3 IMAGES"); an input is something the author types into.
+.input {
+  // Wide enough for FIVE tabular numerals plus the native spinner: 60px clipped an inventory
+  // of 9999 to "999‹" (John, 2026-09-20, PQ-26 — a default the author cannot read whole is a
+  // defect no hint repairs). px, container geometry (PQ-16).
+  width: 96px;
+  height: $tlr-control-height;
+  padding: 0 $tlr-space-3;
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  font-size: $tlr-font-size-value;
+  font-variant-numeric: tabular-nums;
+  color: $tlr-color-heading;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+
+  // The placeholder (a Feed/media block shows the feed's DEFAULT count as a placeholder
+  // until the author overrides it) reads in the SAME voice, muted. `::placeholder` does NOT
+  // inherit the input's font (John, 2026-07-16), so it is stated again.
+  &::placeholder {
+    font-family: var(--tlr-font-ui);
+    font-weight: $tlr-font-weight-demibold;
+    font-variant-numeric: tabular-nums;
+    color: var(--tlr-color-text-muted, #{$tlr-color-text-muted});
+    opacity: 1; // some UAs dim ::placeholder; we own the muted colour explicitly
+  }
+
+  // Focus on the field's own border — one edge, never a second ring (policy).
+  @include tlr-field-focus;
+}
+
+// ── Editor config counts match the fields beside them (John, 2026-09-20) ─────────────────
+// TextInput (2026-07-10), Textarea and Select (2026-08-03) each carry the `.tlr-admin` size
+// drop — 0.875rem in a box whose height mirrors the Segmented toggle's — and NumberInput was
+// the FOURTH primitive that never got it. Measured on the Commerce tab: 40px at 16.5px
+// against a TextInput's 33px at 14px, on the same row ("that should never happen" — John).
+// Copied verbatim so the four stay locked; the block-stack exception is copied with it.
+:global(.tlr-admin) .input {
+  font-size: 0.875rem;
+  height: calc((0.875rem * 1.1) + (#{$tlr-space-2} * 2) + 2px);
+}
+:global(.tlr-admin) :global(.tlr-blockstack) .input {
+  font-size: $tlr-font-size-value;
+  height: $tlr-control-height;
+}

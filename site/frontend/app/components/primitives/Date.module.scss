@@ -1,0 +1,10 @@
+@use "../../styles/tokens" as *;
+
+// Label on top, value below — a 3px gap between them (John, 2026-06-25), the same tight
+// label→control rhythm the form `.field` wrappers use (the Value no longer carries its own
+// padding-block, so the column owns the gap now).
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

@@ -1,0 +1,62 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.queue {
+  margin-top: $tlr-space-4;
+  padding-top: $tlr-space-4;
+  border-top: 1px solid $tlr-color-border;
+  @include tlr-wb-bleed; // the divider runs edge to edge; the queue keeps the gutter (ADR-0106)
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  margin: 0 0 $tlr-space-1;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-value;
+}
+.list {
+  list-style: none;
+  margin: $tlr-space-2 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.item {
+  padding: $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-control;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $tlr-space-2 $tlr-space-3;
+}
+.author {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+}
+.when {
+  margin-left: auto;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}
+.text {
+  margin: $tlr-space-2 0;
+  white-space: pre-wrap; // the visitor's line breaks, as typed
+  overflow-wrap: anywhere;
+}
+.reject {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+.error {
+  margin: 0 0 $tlr-space-2;
+  font-family: $tlr-wb-font-util;
+  font-size: $tlr-font-size-sm;
+  color: var(--tlr-color-error, #b00020);
+}

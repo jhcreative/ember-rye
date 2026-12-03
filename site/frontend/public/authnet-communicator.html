@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>.</title>
+  </head>
+  <body>
+    <script>
+      // ECOM-E7 — the Accept Hosted IFRAME COMMUNICATOR (ADR-0045 §1, embedded mode).
+      //
+      // HOW THIS WORKS (the documented Authorize.net relay pattern): the hosted payment
+      // page runs inside OUR payment overlay's iframe, on Authorize.net's origin. It cannot
+      // postMessage to our window directly with useful events, so it loads THIS page (our
+      // origin) in a nested iframe and passes its event in the URL fragment. Same-origin
+      // with the top window, this page relays the raw querystring up.
+      //
+      // SECURITY: the relay TARGETS ONLY OUR OWN ORIGIN (window.location.origin — never
+      // '*'), so the event cannot leak to a hostile parent. The listener side
+      // (cart-enhance) verifies event.origin right back and treats the payload as UNTRUSTED
+      // DISPLAY SIGNAL ONLY: nothing here (or there) can transition an order — fulfillment
+      // authority stays with the signed webhook + server confirmation (AC-E7.11). The very
+      // worst a forged message could do is close a UI overlay.
+      (function () {
+        var payload =
+          window.location.hash.length > 1
+            ? window.location.hash.substring(1)
+            : window.location.search.substring(1);
+        if (payload && window.parent && window.parent.parent) {
+          window.parent.parent.postMessage(payload, window.location.origin);
+        }
+      })();
+    </script>
+  </body>
+</html>

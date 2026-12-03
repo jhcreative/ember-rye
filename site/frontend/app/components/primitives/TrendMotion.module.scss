@@ -1,0 +1,33 @@
+// The interactive Trend's motion (BACKLOG-0284), kept apart from the drawing's styles so a static
+// page (the statement sheet) ships none of it. Kept from the sparkline: the first draw wipes in,
+// and "now" (link-blue) breathes three times (WCAG 2.2.2). Reduced motion and print are still.
+@use "../../styles/tokens" as *;
+
+.live {
+  fill: $tlr-color-link;
+  animation: tlr-trend-breathe calc(var(--tlr-motion-reveal) * 5) var(--tlr-motion-ease) 3;
+}
+.drawIn {
+  animation: tlr-trend-wipe var(--tlr-motion-reveal) var(--tlr-motion-ease) both;
+}
+@keyframes tlr-trend-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes tlr-trend-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .drawIn,
+  .live {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .live {
+    fill: CanvasText;
+  }
+}

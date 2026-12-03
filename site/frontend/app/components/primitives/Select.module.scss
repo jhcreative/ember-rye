@@ -1,0 +1,277 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px; // label sits tight to its control — one rhythm with TextInput (John, 2026-06-25)
+  position: relative; // anchor for the absolutely-positioned FieldError (PQ-12)
+}
+
+// The trigger wrapper — positions the Pointer at the trailing edge over the input.
+// Visually-hidden but screen-reader-available — for `hideLabel` (the group caption
+// already names the field; the inner control's own label is visual noise).
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.control {
+  position: relative;
+  // Same 300px cap as TextInput so the field reads identically — but as a CUSTOM PROPERTY,
+  // because this div is the primitive's own and a caller's `className` lands on `.field`
+  // above it. Before this the root class could only SHRINK a Select (`.tlr-states-field`
+  // works because 16rem < 300px); one that needed to be WIDER had no hook, and the
+  // product-gallery select stayed at its 20-character intrinsic width however wide its
+  // column was (John, 2026-09-20: "gallery select still small"). A caller widens with
+  // `--tlr-select-max` on the root, and — inside a flex-start stack, which shrink-wraps —
+  // gives the root a width to grow into (`width: min(<n>px, 100%)`).
+  max-width: var(--tlr-select-max, 300px);
+}
+
+// The trigger reads EXACTLY like a TextInput (one set of controls), with room on
+// the right for the Pointer. Single-edge focus, same as every other field.
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  // The selected value → emphasis voice (Voice 2), exactly like a TextInput value.
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  // Matches the TextInput 40px so a Select sits flush with text fields in a form.
+  height: $tlr-control-height;
+  padding: 0 calc(#{$tlr-space-3} + 1.1rem) 0 $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+  cursor: pointer;
+
+  @include tlr-field-focus;
+}
+// autocomplete mode renders no chevron, so reclaim the right room the arrow reserved
+// — the type prompt reads at the same inset as any TextInput (AUTOCOMPLETE/SELECT POLICY).
+// The CELL variant (BACKLOG-0186) — the table's column filter. Same trigger, same popup;
+// the root has no label gap and no field measure: it fills its cell, and the control's
+// 300px cap is lifted so a narrow Stars column and a wide Author column each get the
+// width their cell has (px for container geometry, PQ-16). The trigger keeps the shared
+// control height so the filter row's text input beside it reads as one line.
+.cell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+
+  .control {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+// It's a type-to-filter field, not a dropdown trigger, so the caret cursor (not pointer).
+.input.noChevron {
+  padding-right: $tlr-space-3;
+  cursor: text;
+}
+// Disabled (D-01) — a fixed, non-editable value (e.g. the home page's "Home"
+// placement). It reads as a settled fact, not a control: recessed surface, muted
+// text, no pointer affordance, and the chevron is dropped (nothing opens). PQ-11 —
+// the inert field recedes rather than inviting interaction.
+.input.inputDisabled {
+  background: $tlr-color-surface;
+  color: $tlr-color-text-muted;
+  cursor: not-allowed;
+  padding-right: $tlr-space-3; // reclaim the room the (now absent) chevron reserved
+}
+.input::placeholder {
+  // Utility voice (Voice 1) — quiet RC light prompt, parity with the global placeholder.
+  font-family: var(--tlr-font-chrome);
+  color: $tlr-color-text-muted;
+  font-weight: 300;
+}
+.input[aria-invalid="true"] {
+  border-color: $tlr-color-status-error;
+  border-width: 2px;
+}
+
+// While the list is open the trigger squares the corners on the SEAM side so the
+// trigger + list read as one continuous shape (rounded outer edge, square seam).
+.inputOpenDown {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.inputOpenUp {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+// The Pointer (ADR-0019) sits over the trailing edge; it turns down→up on open.
+// Decorative — clicks fall through to the input.
+// Positioner only — the Pointer inside keeps its own rotation transform.
+.chevron {
+  position: absolute;
+  right: $tlr-space-3;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  width: 0.7rem;
+  height: 0.7rem;
+  pointer-events: none;
+  color: $tlr-color-text-muted;
+}
+.chevron svg {
+  width: 100%;
+  height: 100%;
+}
+
+// --- the portaled popup ------------------------------------------------------
+// Floats over everything (portaled to <body>), so a bordered card matching the
+// input surface, with elevation so it reads as a layer above the page.
+.listbox {
+  // The rows inherit their size from here, and Select.tsx overrides this inline with the
+  // trigger's resolved size on open. This value is the FALLBACK for the one frame before
+  // that lands (and for any caller rendering the list without a measured trigger) — never
+  // a size the user sees settle, but never an unsized menu either.
+  font-size: $tlr-font-size-value;
+  // Popover (top-layer) reset: the UA gives [popover] `inset: 0; margin: auto` —
+  // neutralise it so our inline fixed left/top/width drive placement. No gap: the
+  // list TOUCHES the trigger (seam corners + border handled per-direction below).
+  inset: auto;
+  z-index: 1000;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: $tlr-color-bg;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  overflow-y: auto;
+}
+
+// Opens DOWNWARD: the list reads as sliding out from BEHIND the trigger's bottom
+// edge. Square the top corners + drop the top border (the trigger's bottom border
+// is the seam), and throw the shadow DOWN onto the background — the negative spread
+// keeps it from bleeding back up over the trigger. Pairs with .inputOpenDown, which
+// squares the trigger's bottom corners so the two form one continuous shape.
+.below {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: 0 10px 16px -6px rgba(0, 0, 0, 0.18);
+}
+// Opens UPWARD: mirror — square the bottom corners, drop the bottom border, shadow
+// thrown UP onto the background (falls behind, not on the trigger below).
+.above {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 0 -10px 16px -6px rgba(0, 0, 0, 0.18);
+}
+
+// Each option renders in the SAME face/size/padding as the input, plus a leading
+// slot for the selected check so the labels stay aligned.
+.option {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  padding: $tlr-space-2 $tlr-space-3;
+  // Each option is a candidate VALUE → emphasis voice (Voice 2), matching the trigger.
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  // INHERITED from the listbox, which is given its trigger's resolved size in JS
+  // (Select.tsx, PopupPos.fontSize). The listbox is portaled to <body>, so a context rule
+  // — `.tlr-admin`, a theme, anything ancestor-based — cannot reach it; a hard token here
+  // is what let a 14px trigger wear a 16.5px menu. The listbox carries the default.
+  font-size: inherit;
+  color: $tlr-color-heading;
+  // Resting options sit on a recessed grey; the active/hovered row comes forward to
+  // white (PQ-11 — dark/low-contrast recedes, light/high-contrast projects). The
+  // pointer cursor makes the row's clickability unmistakable.
+  background: $tlr-color-surface;
+  cursor: pointer;
+}
+// Keyboard-active OR hovered row projects forward — white, the brightest surface.
+.option.active,
+.option:hover {
+  background: $tlr-color-bg;
+}
+
+// ── Editor config Selects match the fields beside them (John, 2026-08-03) ────────
+// The trigger's comment says it "reads EXACTLY like a TextInput", and at the base size it
+// does — but TextInput has carried a `.tlr-admin` size + height drop since 2026-07-10 and
+// Select never got the matching rule. Measured in the editor: the trigger was 16.5px at 40px
+// tall against a TextInput's 14px at 33px, so a Select and a text field on the SAME ROW sat
+// 7px out of line and a size apart. Third primitive with this gap (Textarea was the second,
+// fixed the same day) — the rule is copied verbatim from TextInput so the three stay locked.
+//
+// The height math MIRRORS the segment/input box: line (0.875rem × 1.1) + block padding
+// ($tlr-space-2 top+bottom) + the 1px border top+bottom. An explicit height, not a
+// padding-derived one, so the invalid state's 2px border cannot reflow the field.
+// The MENU is NOT scoped here — it is portaled to <body> and reads its trigger's resolved
+// size at open time instead (Select.tsx). An ancestor rule for it would compile, ship, and
+// never match.
+:global(.tlr-admin) .input {
+  font-size: 0.875rem;
+  height: calc((0.875rem * 1.1) + (#{$tlr-space-2} * 2) + 2px);
+}
+// EXCEPT Page Content blocks: authored content reads at its own value size, not the compact
+// config band — the same exception TextInput and Textarea carry. The menu follows along for
+// free, because it copies whatever the trigger resolved to.
+:global(.tlr-admin) :global(.tlr-blockstack) .input {
+  font-size: $tlr-font-size-value;
+  height: $tlr-control-height;
+}
+
+// An option that exists but is not available to this site. It RECEDES (PQ-11: lower
+// contrast falls back, and this one is not in hand) and never comes forward on hover —
+// no background change, because a hover response would promise a click that does nothing.
+.option.disabledOption {
+  color: $tlr-color-text-muted;
+  cursor: default;
+
+  &:hover {
+    background: transparent;
+  }
+}
+
+// The reason, in the editor's lightest utility voice (PQ-20) — it assists, it does not
+// compete with the option label it explains. Pushed to the row's end, which is the one
+// place an edge-spread is earned: label and reason are different kinds of thing.
+.optionHint {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding-inline-start: $tlr-space-2;
+  font-family: var(--tlr-font-chrome);
+  font-weight: 300;
+  font-size: $tlr-font-size-label;
+  color: $tlr-color-text-muted;
+}
+.check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--tlr-color-accent, #{$tlr-color-brand-primary}); // brand accent on a grayscale row
+}
+.optionLabel {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: $tlr-space-2 $tlr-space-3;
+  // No-results hint → utility voice (Voice 1).
+  font-family: var(--tlr-font-chrome);
+  font-weight: $tlr-font-weight-util; // 500 (RC vendored)
+  font-size: $tlr-font-size-label;
+  color: $tlr-color-text-muted;
+}

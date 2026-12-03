@@ -1,0 +1,136 @@
+// Shop → Analytics (BACKLOG-0283d). Audience's page rhythm; the charts are the house Trend.
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The layout is Audience's `.page.withPeriod` (the title and the switch on one row, each section
+// a full-width row below); this adds only the vertical rhythm.
+.page {
+  row-gap: $tlr-space-4;
+  // Audience pins its period switch under a section-tab row (`--tlr-site-tabs-bar-h`). The page
+  // editor has no such row, so here the switch pins at the top of the tab panel.
+  --tlr-site-tabs-bar-h: 0px;
+}
+.section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-3;
+}
+.eyebrow {
+  @include tlr-caption-label;
+  margin: $tlr-space-2 0 0;
+}
+.error {
+  margin: 0;
+  font-family: $tlr-wb-font-util;
+  color: $tlr-color-status-error;
+}
+.note {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+
+// Visits: the two charts side by side where they fit, stacked where they don't. Each is a fixed
+// Trend block, so the pair never stretches; spare width stays whitespace (ADR-0108).
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-5 $tlr-space-6;
+}
+.visit {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  width: 360px;
+  max-width: 100%;
+}
+.visitName {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: $tlr-font-size-value;
+}
+.figure {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: $tlr-space-2;
+}
+.total {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-strong;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  color: $tlr-color-heading;
+}
+.delta {
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  font-weight: $tlr-wb-weight-medium;
+  color: $tlr-color-text;
+}
+
+// The funnel: a count, a bar, and the source on every line. Bars share one length scale so the
+// steps read as one sequence; the only percentage is paid of submitted (both orders).
+.funnel {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 720px;
+  font-family: $tlr-wb-font;
+  th,
+  td {
+    padding: $tlr-space-1 $tlr-space-2;
+    text-align: start;
+    vertical-align: middle;
+    border-bottom: 1px solid $tlr-color-border;
+  }
+  th {
+    font-weight: $tlr-wb-weight-medium;
+    white-space: nowrap;
+  }
+}
+.funnel td.count {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: $tlr-wb-weight-strong;
+  width: 4.5rem;
+}
+.barCell {
+  width: 40%;
+}
+.bar {
+  display: block;
+  height: 10px;
+  min-width: 1px;
+  background: $tlr-color-neutral-ink;
+}
+.pct {
+  font-size: $tlr-font-size-sm;
+  white-space: nowrap;
+}
+.source {
+  @include tlr-caption-label(0);
+  white-space: nowrap;
+}
+.vh {
+  @include tlr-visually-hidden;
+}
+
+// On a phone the funnel's five cells become two lines: the step and its count, then the bar and
+// the source. Nothing scrolls sideways (BACKLOG-0268's rule).
+@include tlr-mobile {
+  .funnel tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid $tlr-color-border;
+  }
+  .funnel th,
+  .funnel td {
+    border-bottom: 0;
+  }
+  .barCell {
+    width: auto;
+  }
+}

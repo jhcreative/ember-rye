@@ -1,0 +1,32 @@
+@use "../../../styles/tokens" as *;
+@use "../../../styles/mixins" as *;
+
+// The request explorer's body (BACKLOG-0265 S4), in its own lazy chunk with its own styles, so
+// the route chunk and its CSS budget pay for none of it until the explorer is opened.
+
+.note {
+  margin: $tlr-space-2 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  color: $tlr-color-text-subtle;
+}
+.error {
+  margin: $tlr-space-2 0;
+  font-family: $tlr-wb-font-util;
+  color: $tlr-color-status-error;
+}
+.retry {
+  @include tlr-util-link;
+  @include tlr-hit-target(24px);
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+// §8.4 (S6): the 44px touch floor on a phone, height only.
+@include tlr-mobile {
+  .retry::after {
+    min-height: 44px;
+  }
+}

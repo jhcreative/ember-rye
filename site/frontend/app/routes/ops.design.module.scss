@@ -1,0 +1,128 @@
+@use "../styles/tokens" as *;
+@use "../styles/mixins" as *;
+
+.page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: $tlr-space-8 $tlr-space-4;
+}
+
+// Entrance reveal — expressive motion (design language v1). Honors reduced
+// motion: instant, no transform, no fade (motion is character, never a barrier).
+.reveal {
+  animation: reveal $tlr-motion-reveal $tlr-motion-ease both;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}
+
+.kicker {
+  margin: 0 0 $tlr-space-2;
+  font-family: $tlr-font-ui;
+  font-weight: $tlr-font-weight-ui;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $tlr-color-text-muted;
+}
+
+.lede {
+  max-width: $tlr-measure;
+  color: $tlr-color-text-muted;
+}
+
+.measure {
+  max-width: $tlr-measure;
+}
+
+.tag {
+  font-family: $tlr-font-ui;
+  font-size: $tlr-font-size-sm;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: $tlr-space-1 $tlr-space-2;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  color: $tlr-color-text-muted;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: $tlr-color-brand-primary;
+}
+
+.overlayDemo {
+  position: relative;
+  padding: $tlr-space-6;
+  background: $tlr-color-surface;
+  border-radius: $tlr-radius-md;
+}
+
+.overlay {
+  max-width: 28rem;
+  padding: $tlr-space-4;
+  background: $tlr-color-bg;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  box-shadow: $tlr-elevation-overlay;
+}
+
+.adaptive {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $tlr-space-4;
+
+  > div {
+    padding: $tlr-space-4;
+    background: $tlr-color-surface;
+    border-radius: $tlr-radius-sm;
+    text-align: center;
+  }
+
+  @include tlr-mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.note {
+  margin: $tlr-space-2 0 0;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-muted;
+}
+
+.pointerSample {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  font-size: $tlr-font-size-lg; // a touch larger so the rotation reads
+}
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: $tlr-space-2;
+  background: none;
+  border: none;
+  padding: $tlr-space-1 0;
+  // UI face like every other control — not the inherited content face.
+  font-family: $tlr-font-ui;
+  font-weight: $tlr-font-weight-body-medium; // Voice 2, mid rung
+  font-size: $tlr-font-size-sm;
+  color: var(--tlr-color-link, #0066cc);
+  cursor: pointer;
+}

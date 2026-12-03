@@ -1,0 +1,35 @@
+@use "../../styles/tokens" as *;
+
+// AT REST it is quiet — muted, like every other row control, so a dense list is not a wall of
+// red demanding attention it has not earned (PQ-11: resting states recede).
+//
+// THE DOUBLED CLASS is load-bearing, not decoration. `Button.module.scss`'s `.icon` and
+// `.icon:not(:disabled):hover` are the same specificity as a single class here, and which sheet
+// loads last varies per route bundle — a plain rule loses that tie silently, which is exactly
+// how one surface ended up never reddening at all. Doubling wins on specificity rather than on
+// load order, so this cannot depend on which route the button happens to be on.
+.del.del {
+  color: $tlr-color-text-muted;
+}
+
+// WHERE THERE IS A POINTER: red on hover and on keyboard focus. Focus is not an afterthought —
+// a keyboard user must get the same warning a mouse user does, at the same moment.
+@media (hover: hover) and (pointer: fine) {
+  .del.del:not(:disabled):hover,
+  .del.del:not(:disabled):focus-visible {
+    color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+  }
+}
+
+// WHERE THERE IS NOT: red at rest. A touch device never hovers, so the warning colour would
+// otherwise never appear — the control would look like any other icon until the moment it
+// deleted something. This is the whole reason the rule is capability-based rather than a single
+// hover declaration.
+@media (hover: none), (pointer: coarse) {
+  .del.del:not(:disabled) {
+    color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+  }
+}
+
+// Disabled says "not now" and must not shout: it keeps the muted resting colour and the
+// primitive's own disabled treatment, never the warning red.

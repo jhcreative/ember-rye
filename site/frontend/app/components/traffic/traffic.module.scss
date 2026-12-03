@@ -1,0 +1,471 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// The Traffic tab (BACKLOG-0265 S3; Jony's views). Light only (D-45, ADR-0012). Every mark of
+// data ink is a FIXED token — neutral-ink for the seven signal rows, text-subtle for noise —
+// never a brand token, so a client's palette can't wash out a line (§6.1). No hue in the hero
+// (D-46): hue is kept for status, so when red appears it means something.
+
+.page {
+  display: flex;
+  flex-direction: column;
+  // Condensed (John, 2026-10-02: "condense vertically"), with the titles gone: the rows a view
+  // opens with sit a tight step apart instead of a paragraph's.
+  gap: $tlr-space-2;
+  // No top padding: the gap above the title is the Workbench's one tab gap, owned by the layout
+  // (--tlr-wb-tab-gap, ADR-0105 canon 2026-09-30).
+  padding-block: 0 $tlr-space-8;
+  // The tabpanel's full-bleed card runs one gutter past the viewport's right edge (measured:
+  // 1464px wide at a 1440 viewport, the same on every Workbench tab), so content there ends
+  // flush against the window. A right-aligned toggle and a totals column can't sit flush; this
+  // gives them the gutter the left edge already has.
+  padding-inline-end: var(--tlr-wb-gutter);
+}
+
+// A view that reports on a window (Traffic, Not found; `PeriodHead`): the title, then the period
+// switch right after it — one row, left-aligned, top-aligned — and only the switch pins while
+// the view scrolls under it (John, 2026-09-30; ADR-0105 canon). Both are items of the VIEW, so
+// the switch's sticky range is the view; every other child takes a full row, as in the column.
+// Where the two do not fit on one line, the switch wraps under the title, still left-aligned.
+.page.withPeriod {
+  flex-flow: row wrap;
+  align-items: flex-start;
+  column-gap: $tlr-space-6;
+  > * {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+  > .title,
+  > .pinned {
+    flex: 0 1 auto;
+  }
+}
+// Canon rule 6 (John, 2026-10-01: "never let wayfinding (titles) and actions (buttons) scroll out
+// of sight"): the title pins WITH the switch now; it used to scroll away (rule 1, superseded). Both
+// are sticky items of the view at the same `top`, so they pin side by side. The switch's band
+// paints the panel's full width under them (spread shadow, clipped to its height) so nothing
+// scrolling by shows in the gap; the title sits above that band (z 5 > 4), both below the row (6).
+// THE TAB GAP PINS WITH THE BAR (BACKLOG-0364, John 2026-10-05: "should retain padding above
+// toggle"). At rest the gap under the tabs row is the layout's (--tlr-wb-tab-gap), OUTSIDE the
+// sticky box, so a stuck bar sat flush under the tabs row. Here the gap moves INSIDE the box: a
+// padding of one tab gap, cancelled by a negative margin of one, so nothing moves at rest, and
+// the box (with its band) starts right at the tabs row's bottom, so the room above the controls
+// is the same stuck as at rest, painted, with nothing scrolling through it.
+// `.title` rides too: it pins at the same top beside the bar when a view shows it (PeriodHead
+// without hideTitle — Shop → analytics), and it must keep the same gap as the bar it sits beside.
+.title,
+.pinned {
+  margin-block-start: calc(-1 * var(--tlr-wb-tab-gap, #{$tlr-wb-tab-gap}));
+  padding-block-start: var(--tlr-wb-tab-gap, #{$tlr-wb-tab-gap});
+}
+.title {
+  margin-block-end: 0;
+  margin-inline: 0;
+  position: sticky;
+  top: var(--tlr-site-tabs-bar-h, 44px);
+  z-index: 5;
+}
+.pinned {
+  // Traffic's one bar (John, 2026-10-02): the switch, the counts, the explorer link — one row,
+  // with room above and below so it reads as a bar, not as the first line of the table.
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $tlr-space-2 $tlr-space-5;
+  // Room below; the room above is the tab gap, carried inside the box (above, 0364), so every
+  // Audience tab still opens exactly one tab gap under the tabs row (ADR-0105).
+  padding-block-end: $tlr-space-2;
+  position: sticky;
+  top: var(--tlr-site-tabs-bar-h, 44px);
+  z-index: 4;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  box-shadow: 0 0 0 100vmax var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  clip-path: inset(0 -100vmax);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $tlr-space-3;
+  // A view's title row stays in sight (ADR-0105 rule 6, John 2026-10-01; the wayfinding spec found
+  // Crawlers' scrolling away). Pinned under the section row, full-width band, like PeriodHead's.
+  position: sticky;
+  top: var(--tlr-site-tabs-bar-h, 44px);
+  z-index: 4;
+  background: var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  box-shadow: 0 0 0 100vmax var(--tlr-tab-active-bg, #{$tlr-color-bg});
+  clip-path: inset(0 -100vmax);
+  h1 {
+    margin: 0;
+  }
+}
+
+// The bar's counts and state (Traffic): one line of utility type, the figures in the heavier cut.
+.barCounts,
+.barState {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+.barCounts {
+  white-space: nowrap; // two short figures; the state line WRAPS (it overflowed a 320px phone)
+}
+.barFigure {
+  font-weight: $tlr-wb-weight-strong;
+  color: $tlr-color-heading;
+  font-variant-numeric: tabular-nums;
+}
+.barLink {
+  white-space: nowrap; // the util-link look comes from the .toggle/.linkButton rule
+}
+.periodLine {
+  margin: 0;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+
+.stale::before {
+  content: "◷ ";
+  color: $tlr-color-status-stale; // amber is the icon only, never text (§6.2)
+}
+
+// ---- Period switch: the Segmented skin (Segmented.module.scss), copied — see D-2 ----------
+.switch {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-surface;
+}
+.segment {
+  @include tlr-hit-target(44px);
+  border-radius: calc(#{$tlr-radius-sm} - 1px);
+  padding: $tlr-space-2 $tlr-space-4;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  color: $tlr-color-text;
+  text-align: center;
+  text-decoration: none;
+  &:hover:not([aria-current]) {
+    color: $tlr-color-heading;
+    background: $tlr-color-bg;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+    outline-offset: -2px;
+  }
+  &[aria-current] {
+    background: $tlr-color-bg;
+    color: $tlr-color-heading;
+    font-weight: $tlr-wb-weight-strong;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+}
+
+.why {
+  margin-top: $tlr-space-1;
+  summary {
+    cursor: pointer;
+    @include tlr-util-link;
+  }
+  p + p {
+    margin-top: $tlr-space-2;
+  }
+}
+
+// ---- Sections --------------------------------------------------------------------------------
+.eyebrow {
+  @include tlr-caption-label;
+  margin: 0;
+}
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $tlr-space-3;
+  border-bottom: 1px solid $tlr-color-border;
+  padding-bottom: $tlr-space-1;
+  // The section's header border runs edge to edge; its eyebrow and toggle keep the gutter
+  // (ADR-0106 §2).
+  @include tlr-wb-bleed;
+}
+.toggle,
+.linkButton,
+.barLink {
+  @include tlr-util-link;
+  @include tlr-hit-target(24px);
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.groupEyebrow {
+  @include tlr-caption-label;
+  margin: $tlr-space-2 0 $tlr-space-1; // condensed (John, 2026-10-02)
+}
+.rows {
+  list-style: none;
+  margin-block: 0;
+  padding-block: 0;
+  // The row rules and the hover/pressed fill run edge to edge; each row puts the inset back
+  // (ADR-0106 §2), so the labels sit exactly where they did.
+  @include tlr-wb-bleed;
+  padding-inline: 0;
+  li + li {
+    border-top: 1px solid $tlr-color-border;
+  }
+}
+
+// ---- A row: the whole row is the button (§2.2, §8.2) -----------------------------------------
+.row {
+  appearance: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 360px) 96px 88px; // the Trend's width, never stretched (BACKLOG-0284)
+  align-items: center;
+  column-gap: $tlr-space-3;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: calc(var(--tlr-wb-bleed, 0px) + #{$tlr-space-2});
+  border: 1px solid transparent;
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: $tlr-color-neutral-ink;
+  cursor: pointer;
+  transition: background $tlr-motion-fast $tlr-motion-ease;
+  @include tlr-field-focus;
+  @media (hover: hover) {
+    &:hover {
+      background: $tlr-color-surface;
+    }
+  }
+  &[aria-pressed="true"] {
+    background: $tlr-color-surface-raised;
+    .label {
+      font-weight: $tlr-wb-weight-strong;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 3px;
+      background: $tlr-color-neutral-ink;
+    }
+  }
+}
+.subtle {
+  color: $tlr-color-text-subtle;
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.label {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight-medium;
+}
+.peak {
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+  font-variant-numeric: tabular-nums;
+}
+.total {
+  justify-self: end;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-lg;
+  font-weight: $tlr-wb-weight;
+  font-variant-numeric: tabular-nums;
+  color: $tlr-color-heading;
+}
+.delta {
+  justify-self: end;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  font-weight: $tlr-wb-weight-medium;
+  font-variant-numeric: tabular-nums;
+  color: $tlr-color-text;
+}
+
+// ---- The chart cell (BACKLOG-0284): the house Trend draws inside it -------------------------
+.spark {
+  display: block;
+  min-width: 0;
+}
+
+// ---- Axis + captions (§2.5, §2.6) ------------------------------------------------------------
+.axis {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 360px) 96px 88px; // the Trend's width, never stretched (BACKLOG-0284)
+  column-gap: $tlr-space-3;
+  padding: $tlr-space-1 $tlr-space-2 0;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text-subtle;
+}
+.axisTicks {
+  grid-column: 2;
+  min-width: 0;
+}
+.utc {
+  grid-column: 3;
+}
+.coverage,
+.filtered {
+  margin: $tlr-space-1 0 0;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+}
+.filtered:empty {
+  margin: 0;
+}
+
+// ---- The table equivalent (§8.1) -------------------------------------------------------------
+.tableWrap {
+  overflow-x: auto;
+  // The containing block for the table's visually-hidden "no record" spans (absolutely placed):
+  // without it they escaped the scroller and widened the panel 17px on a 320px phone (Tier 3,
+  // reflow, 2026-10-02) — an empty cell's words must scroll with the table they belong to.
+  position: relative;
+  margin-top: $tlr-space-2;
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #{$tlr-color-focus-ring});
+  }
+}
+.table {
+  border-collapse: collapse;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  font-variant-numeric: tabular-nums;
+  caption {
+    text-align: start;
+    padding-bottom: $tlr-space-2;
+    color: $tlr-color-text-subtle;
+  }
+  th,
+  td {
+    padding: $tlr-space-1 $tlr-space-2;
+    border-bottom: 1px solid $tlr-color-border;
+    white-space: nowrap;
+  }
+  td {
+    text-align: end;
+  }
+  thead th,
+  th[scope="rowgroup"] {
+    @include tlr-caption-label(0);
+    text-align: start;
+  }
+  tbody th[scope="row"],
+  thead th:first-child {
+    position: sticky;
+    left: 0;
+    background: $tlr-color-editor-card;
+    text-align: start;
+  }
+}
+
+// ---- States and placeholders -----------------------------------------------------------------
+.notice {
+  margin: $tlr-space-2 0 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+}
+.error {
+  margin: 0;
+  font-family: $tlr-wb-font-util;
+  color: $tlr-color-status-error;
+}
+.placeholder {
+  border: 1px dashed $tlr-color-border;
+  padding: $tlr-space-3;
+  p {
+    margin: $tlr-space-2 0 0;
+    font-family: $tlr-wb-font;
+    font-weight: $tlr-wb-weight;
+    color: $tlr-color-text-subtle;
+  }
+}
+.slice {
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+}
+.vh {
+  @include tlr-visually-hidden;
+}
+
+// ---- Phone and tablet: its own composition, not the desktop squeezed (§1.4, D-16) -------------
+@include tlr-below-desktop {
+  // (The switch no longer turns into a full-width grid here: it sits after the title at its own
+  // width on every screen — John, 2026-09-30 — and wraps under the title only where both do not
+  // fit — at 390px "Traffic" and its switch share a line; "Not found" wraps.)
+  .row {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      "label total delta"
+      "spark spark spark"
+      "peak peak peak";
+    min-height: 72px;
+    padding-block: $tlr-space-1;
+  }
+  .name {
+    display: contents;
+  }
+  .label {
+    grid-area: label;
+  }
+  .peak {
+    grid-area: peak;
+  }
+  .spark {
+    grid-area: spark;
+  }
+  .total {
+    grid-area: total;
+  }
+  .delta {
+    grid-area: delta;
+    min-width: 4.5em;
+    text-align: end;
+  }
+  .axis {
+    grid-template-columns: 1fr auto;
+  }
+  .axisTicks {
+    grid-column: 1;
+  }
+  .utc {
+    grid-column: 2;
+  }
+}
+// §8.4: the 44px touch floor on a phone for the section's text buttons (toggle, Clear filter, Keep
+// counting, Try again, Show 10 more) — height only, so neighbours on a line never overlap.
+@include tlr-mobile {
+  .toggle::after,
+  .linkButton::after,
+  .barLink::after {
+    min-height: 44px; // the bars' links too (Request explorer, Gap analysis)
+  }
+}
+
+// Forced colors (§6.1.3): system colors, explicitly, and only the SVG opts out of adjustment.
+@media (forced-colors: active) {
+  .row[aria-pressed="true"]::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

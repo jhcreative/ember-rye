@@ -1,0 +1,166 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tailor-backend"
+version = "0.1.0"
+description = "Tailor-generated instance backend (er-v1110b)."
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+authors = [{ name = "JHC" }]
+
+# Runtime dependencies — locked by ADR-0001.
+# NOTE: python-jose is deliberately absent. JWT goes through PyJWT only.
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    # 2.1 adopted on purpose (BACKLOG-0255): the version actually installed is the one the lock pins
+    # (requirements*.lock, BACKLOG-0246). A future minor is adopted the same way, never by resolve.
+    "sqlalchemy[asyncio]>=2.1,<2.2",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+    "pydantic-settings>=2.2",
+    "PyJWT>=2.8",
+    "bcrypt>=4.1",
+    # cryptography — AES-GCM for ESP credentials stored at rest (EMAIL-F2f). Python has no
+    # AEAD in the standard library and hand-rolling authenticated encryption is not a thing
+    # we do, so this is the dependency that earns its place rather than a workaround. It is
+    # the reference implementation, ships manylinux wheels (no build step in the image), and
+    # is already a transitive dependency of most of the ecosystem.
+    "cryptography>=42.0",
+    "python-multipart>=0.0.9",
+    "markdown-it-py>=3.0",
+    "bleach>=6.1",
+    # httpx — outbound HTTP for the integration layer (Plan 1 RSS, Plan 2 keyed
+    # sources). Promoted from dev to runtime: it is now exercised in production,
+    # not just by the test client. First runtime outbound dependency.
+    "httpx>=0.27",
+    # defusedxml — XML-bomb-safe RSS/Atom parsing (entity-expansion / billion-laughs
+    # defense). Feed bytes are untrusted; the stdlib XML parser is unsafe on them.
+    "defusedxml>=0.7",
+    # Pillow — server-side image processing for the brand-logo pipeline
+    # (SITE-LOGO-01): one uploaded logo → exactly-sized header WebP (×1/×2) +
+    # favicon PNG so the browser never downscales (BP-3). Wheels are
+    # self-contained for the basic ops we use (open/convert/resize/save WebP+PNG);
+    # no extra system libraries needed in the Docker image.
+    # Floor 13.0 (v1.1.3, Orly): 12.3.0 carries 15 decoder CVEs (CVE-2026-96636..96644,
+    # -112393..112892, GHSA-78g4-xqwv-q3g8), fixed only in 13.0.0, on the upload path (core/images.py).
+    "Pillow>=13.0",
+    # resvg-py — SVG → PNG rasterizer for the icon set (ICON-01). An uploaded SVG
+    # mark/favicon must still yield a multi-res .ico + apple-touch PNG (SVG favicons
+    # aren't universal), so we ALWAYS rasterize. resvg ships a self-contained binary
+    # wheel (Rust) — accurate on modern SVG and, unlike cairosvg, needs NO cairo/GTK
+    # system libraries in the Docker image. API: svg_to_bytes(svg_string, width, height).
+    "resvg-py>=0.3.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "aiosqlite>=0.19",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[tool.setuptools]
+# Ship as a flat layout — main.py, core/, routers/, etc. all sit at the repo root.
+py-modules = ["main"]
+packages = [
+    "core",
+    "core.integrations",
+    "core.portability",
+    "core.traffic",
+    "routers",
+    "routers._pages",
+    "models",
+    "schemas",
+    "migrations",
+]
+
+[tool.setuptools.package-data]
+# The Traffic Ledger's taxonomy is data, loaded at startup (BACKLOG-0265): it must ship.
+"core.traffic" = ["taxonomy.json"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests", "modules/blog/backend/tests", "modules/ecom/backend/tests", "modules/email/backend/tests", "modules/providers/backend/tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Alembic revisions are append-only historical records: once applied they are never
+# reformatted, so linting them only ever produces churn on files we must not touch. Core
+# revisions live at migrations/versions; a MODULE's live at modules/<name>/backend/migrations
+# (ADR-0038's per-module branch). Both patterns are needed — the second was missing, which is
+# why a vendored module's migrations were the loudest source of findings the moment anything
+# looked at them (ECOM-FRESH: a hardcoded-constant DELETE in a providers downgrade read as an
+# S608 injection vector).
+extend-exclude = ["migrations/versions", "modules/*/backend/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+# S101 (assert) is fine in tests; S105/S106 (hardcoded password strings) are
+# routinely tripped by example values in stubs and tests.
+ignore = ["S101", "S105", "S106"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+# A vendored module's tests are tests — same exemptions as core's. F811 additionally: a
+# module conftest legitimately REDEFINES a core fixture (that is how pytest fixture
+# overriding works), which ruff cannot distinguish from an accidental shadow.
+"modules/*/backend/tests/**" = ["S101", "S105", "S106", "F811"]
+# A module conftest re-exports core fixtures purely for their SIDE EFFECT (that is how pytest
+# fixture inheritance across packages works), so every one reads as an unused import. Scoped to
+# conftest rather than all module tests, and expressed here rather than per-line — ruff's
+# suppression parser consumes the rest of the line as codes, so it can never coexist with the
+# `# type: ignore` mypy needs on the same import.
+"modules/*/backend/tests/conftest.py" = ["S101", "S105", "S106", "F811", "F401"]
+# BACKLOG-0260: runs `alembic` and `core.db_roles` as the migrate container does, in a subprocess
+# with a scratch database's env. In-process Alembic would read get_settings()'s CACHED test URL
+# and migrate the wrong database. argv is sys.executable + fixed module names; nothing untrusted.
+"tests/test_postgres_migrations.py" = ["S101", "S105", "S106", "S603"]
+# T-1 (v1.0.6 DOD-3): runs an OLD release's `PageBlock` (git archive of a tag) in a subprocess, the
+# one honest way to ask a rollback box whether it reads what this release stored. argv is
+# sys.executable + a fixed script + a temp path; nothing untrusted.
+"tests/test_blocks_downversion.py" = ["S101", "S603"]
+# BACKLOG-0514: exiftool is the oracle for the metadata strip, and writes its fixtures. Its path
+# is resolved with shutil.which and every argument is ours.
+"tests/test_media_metadata_strip_0514.py" = ["S101", "S603"]
+"tests/fixtures/metadata/build.py" = ["S101", "S603"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
+mypy_path = "."
+exclude = ["migrations/versions"]
+
+[[tool.mypy.overrides]]
+module = ["bcrypt", "jwt", "bleach", "markdown_it.*", "alembic.*", "defusedxml.*", "asyncpg.*"]
+ignore_missing_imports = true
+
+# Test functions are exempt from the annotation requirement — and ONLY that.
+# Every other --strict check still applies to tests: arg-type, union-attr,
+# type-arg and the rest continue to fail the build here, because those catch
+# a test asserting against the wrong shape (a test that lies is worse than no
+# test). What is relaxed is `def test_foo():` needing `-> None`, which buys
+# nothing on a pytest function.
+#
+# Same stance the project already takes for ruff, which per-file-ignores
+# S101/S105/S106 under tests/** — assert and example credentials are fine in a
+# test and not in shipped code. This is that principle applied to mypy, not a
+# new concession. (John, 2026-07-25.)
+#
+# `modules.*.backend.tests.*` is the SAME exemption at the vendored path. A module's tests
+# reach a type checker only after the scaffold copies them to backend/modules/<name>/backend/
+# (BACKLOG-0009), so the bare `tests.*` pattern — which matches core's top-level package —
+# never covered them. Ruff's per-file-ignores were extended for the vendored layout and this
+# was not, which is why the module job's first honest run reported 71 [no-untyped-def] that
+# are the config's absence rather than anything about the code. Same stance, both trees.
+[[tool.mypy.overrides]]
+module = ["tests.*", "modules.*.backend.tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false

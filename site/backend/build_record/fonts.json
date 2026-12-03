@@ -1,0 +1,31 @@
+{
+  "pair": null,
+  "display": {
+    "family": "IM Fell Great Primer",
+    "cuts": [
+      400
+    ],
+    "source_dir": "/Users/johnhiemstra/jhc/curation/ember-rye/fonts"
+  },
+  "body": {
+    "family": "IBM Plex Sans",
+    "cuts": [
+      400,
+      500,
+      600
+    ],
+    "source_dir": null
+  },
+  "utility": {
+    "family": "Roboto Condensed",
+    "cuts": [
+      300,
+      500,
+      700
+    ],
+    "source_dir": null
+  },
+  "substitutions": [
+    "display heading → 400 (IM Fell Great Primer ships one cut; headings differ by size, not weight)"
+  ]
+}

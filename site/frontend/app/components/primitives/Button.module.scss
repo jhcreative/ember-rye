@@ -1,0 +1,104 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// Shared button skin. The DEFAULT voice is utility (Voice 1, Roboto Condensed) — it
+// covers the secondary/text + icon buttons; the solid/primary button overrides to the
+// emphasis voice below. Consistent radius + focus ring across all three variants.
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $tlr-space-2;
+  font-family: $tlr-font-util; // Voice 1 — utility (secondary/text + icon)
+  font-weight: $tlr-font-weight-util-strong; // RC bold (vendored)
+  font-size: $tlr-font-size-sm;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  border-radius: $tlr-radius-sm;
+  text-decoration: none;
+  cursor: pointer;
+  // ADR-0065. The text/icon variants carry no padding, so a short label renders a 16px-tall
+  // button — "Sign out" measured 48×16 at 390px. Applied on the shared skin rather than per
+  // variant so every button reached through this primitive clears the floor by construction.
+  @include tlr-hit-target;
+}
+
+.button:focus-visible {
+  // A button sits on a brand fill where the field brand-ring would vanish, so it
+  // keeps a DISTINCT ring (John, 2026-06-09): a quiet near-ink line, offset onto
+  // the page so it contrasts whatever the button fill is — WCAG-visible without
+  // the loud blue. Deliberately NOT --tlr-color-focus-ring (that's the field ring).
+  outline: 2px solid var(--tlr-color-text, #{$tlr-color-text});
+  outline-offset: 2px;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+// 1 — solid (submit / primary): brand bg + WCAG-safe label, or the blue fallback.
+.solid {
+  // Primary action → Voice 2 (emphasis): the brand's own sans, demibold. The cascade
+  // floor keeps it sans for any palette; the body face's strong cut is the ceiling (700 not vendored).
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-emphasis;
+  padding: $tlr-space-2 $tlr-space-4;
+  background: var(--tlr-btn-solid-bg, #{$tlr-color-link});
+  color: var(--tlr-btn-solid-text, #{$tlr-color-text-on-link});
+}
+.solid:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+
+// 2 — text (secondary / inline link-button): no chrome, bold, brand-or-blue text.
+.text {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--tlr-btn-link-color, #{$tlr-color-link});
+}
+.text:not(:disabled):hover {
+  text-decoration: underline;
+}
+
+// tone="danger" — destructive action (delete). The text variant carries the
+// error hue; the solid variant gets an error-red fill with white text. One token
+// (status-error) so it tracks the stoplight palette.
+.text.danger {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+.solid.danger {
+  background: var(--tlr-color-status-error, #{$tlr-color-status-error});
+  color: #fff;
+}
+
+// 3 — icon-only: square, ≥44px touch target (BP-3 / PQ-6), holds an svg.
+.icon {
+  padding: $tlr-space-2;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--tlr-color-text, #{$tlr-color-text});
+}
+.icon:not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--tlr-color-heading, #{$tlr-color-heading});
+}
+// tone="danger" icon (e.g. the block trash Remove) — the error hue, and it STAYS red on
+// hover (the generic .icon:hover would otherwise pull it to heading ink). The host may
+// darken --tlr-color-status-error locally to clear AA under a recessed rail opacity.
+.icon.danger,
+.icon.danger:not(:disabled):hover {
+  color: var(--tlr-color-status-error, #{$tlr-color-status-error});
+}
+
+.glyph {
+  display: inline-flex;
+}
+.glyph svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}

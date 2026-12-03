@@ -1,0 +1,27 @@
+@use "../styles/tokens" as *;
+
+// ListThumb (ADR-0105) — the one thumbnail every Content list leads its first cell with: a
+// page's cover, a gallery's first image, a document's file type. A 40px square so a row keeps
+// the list's scannable height; the picture is cropped to its focal point (a cover is a card
+// crop already). The frame stays when there is nothing to show, so the titles still align.
+// Layout only: the row's padding, rules and type belong to the Table primitive.
+.tlr-list-thumb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-inline-end: $tlr-space-3;
+  vertical-align: middle;
+  overflow: hidden;
+  border-radius: $tlr-radius-control;
+  background: $tlr-color-editor-surface;
+}
+
+.tlr-list-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

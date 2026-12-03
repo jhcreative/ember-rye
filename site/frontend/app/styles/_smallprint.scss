@@ -1,0 +1,30 @@
+// The small print on the public page (BACKLOG-0414): one paragraph of fine print, a step smaller
+// and muted. px for container geometry, rem for content (PQ-16).
+//
+// COLOUR (PQ-31): $tlr-color-text-muted #555555, the image caption's voice, on the light grounds:
+//   #ffffff  7.46:1 · default cream #f7f4ed  6.79:1 · surface #f7f7f8  6.96:1 — AA at 13px
+//   (AA holds on any ground of luminance ≥ 0.584, about #c9c9c9 or lighter).
+// A link inside is the house prose link (`.tlr-prose-link`: link ink + underline, ADR-0100):
+//   #0066cc 5.57:1 on #ffffff · 5.07:1 on #f7f4ed — AA, and never colour alone.
+//
+// PLACES (AC-4): at the end of a post it sits at the reading measure like a paragraph; right
+// after a blockquote (ST-10: small print OUTSIDE the quote marks) it closes up under the quote
+// and takes its centring, so it reads as the quote's note, not as the next paragraph.
+@use "./tokens" as *;
+
+.tlr-smallprint {
+  width: 100%;
+  max-width: $tlr-measure;
+  margin: $tlr-space-6 auto;
+  font-family: $tlr-font-body;
+  font-weight: $tlr-font-weight-body;
+  font-size: $tlr-font-size-sm;
+  line-height: 1.5;
+  color: $tlr-color-text-muted;
+  overflow-wrap: anywhere; // a pasted URL in fine print never widens a phone page
+}
+// The quote has no block margin (BACKLOG-0453), so the gap is a plain $tlr-space-3.
+.tlr-quote + .tlr-smallprint {
+  margin-block-start: $tlr-space-3;
+  text-align: center;
+}

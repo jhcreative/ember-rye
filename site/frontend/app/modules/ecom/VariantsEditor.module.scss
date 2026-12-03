@@ -1,0 +1,70 @@
+@use "../../styles/tokens" as *;
+
+// The variants section of the Commerce tab (BACKLOG-0177). Container geometry in px (PQ-16);
+// the fields are the house primitives and bring their own type.
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// The option's name is one word ("metal"); a value is a short phrase. Drawn for them, not the
+// generic 300px field (PQ-15), via the wrapper idiom TextInput uses elsewhere.
+.keyField input {
+  width: 140px;
+}
+.valueField input {
+  width: 180px;
+}
+
+// The matrix: a fixed combination column, a price box, a count box. Rows share the field
+// primitives' 33px editor height, so the grid reads as a table without table chrome (PQ-2).
+.matrix {
+  display: grid;
+  grid-template-columns: max-content 96px 96px;
+  column-gap: 16px;
+  row-gap: 6px;
+  align-items: center;
+}
+.matrixHead,
+.matrixRow {
+  display: contents;
+}
+.matrixHead > span {
+  font-family: $tlr-wb-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: $tlr-font-size-label;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $tlr-color-text-subtle;
+}
+.priceCell input {
+  width: 96px;
+}
+
+// ECOM-VAR-01 — a value's picture on its chip (the 24px the chip's line affords), and the
+// price-only set's value · adds table, the matrix's two-column sibling.
+.chipThumb {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.chipAction {
+  margin-left: 6px;
+  cursor: pointer;
+}
+.adjustments {
+  display: grid;
+  grid-template-columns: max-content 96px;
+  column-gap: 16px;
+  row-gap: 6px;
+  align-items: center;
+}

@@ -1,0 +1,15 @@
+@use "taste-generated" as taste;
+
+// Motion tokens — a small expressive vocabulary (design language v1 / ADR-0014).
+// Short durations, one easing. Every consumer must honor prefers-reduced-motion
+// (motion is character, never a barrier — PQ-6).
+// THE PER-SITE MOTION MULTIPLIER (ADR-0064 / BACKLOG-0003). 1 is Tailor's own pace.
+// The three durations move together, so the vocabulary keeps its proportions — a site can
+// read brisker or more deliberate without any surface deciding that on its own. The EASING
+// is not per-site: one curve is what makes the whole app feel like one hand.
+$tlr-motion-scale: taste.$motion-scale;
+
+$tlr-motion-fast: 120ms * $tlr-motion-scale; // micro-interactions (hover, focus)
+$tlr-motion-base: 200ms * $tlr-motion-scale; // disclosure (dropdowns, expanders)
+$tlr-motion-reveal: 320ms * $tlr-motion-scale; // entrance (page / feed reveal)
+$tlr-motion-ease: cubic-bezier(0.2, 0, 0, 1); // ease-out

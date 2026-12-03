@@ -1,0 +1,26 @@
+@use "../../styles/tokens" as *;
+
+.value {
+  display: block;
+  line-height: 1; // tight — pairs with the label's line-height:1 for a compact stat stack
+  // No block padding — the value sits directly under its label, line-height carrying the
+  // only gap, so a label+value reads as one tight unit (John, 2026-06-25). The .field gap
+  // (3px) handles the label→control rhythm for the editable inputs; this is the read-only
+  // display twin of that, a touch tighter.
+}
+
+// default — prominent display value.
+.default {
+  font-family: var(--tlr-font-ui); // Voice 2 — emphasis/value (the body face this brand)
+  font-weight: $tlr-font-weight-demibold; // 600 (the body face's strong cut, vendored)
+  font-size: $tlr-font-size-value; // larger than the label (hierarchy)
+  color: $tlr-color-heading; // black
+}
+
+// readonly — the read-only convention (metadata, dates).
+.readonly {
+  font-family: var(--tlr-font-chrome); // Voice 1 — utility (Roboto Condensed); metadata / dates
+  font-weight: $tlr-font-weight-readonly; // 500 (RC medium, vendored)
+  font-size: $tlr-font-size-value-readonly; // 1.2× the label
+  color: $tlr-color-text; // body grey #333 — darker than the label's #555
+}

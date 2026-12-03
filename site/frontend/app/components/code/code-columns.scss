@@ -1,0 +1,95 @@
+@use "../../styles/tokens" as *;
+
+// The three-column Code editor fills the editor tab panel and scrolls INTERNALLY (each
+// Monaco scrolls its own content). The fill depends on an unbroken `min-height: 0` chain
+// from `.tlr-admin-tabpanel` down — CodeColumns is rendered as a direct flex child of
+// the panel (outside the Stack) so nothing in between re-introduces intrinsic height.
+.tlr-code-columns {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0; // shrink to the panel — without this the fixed-width columns overflow
+  display: flex;
+  flex-direction: column;
+}
+
+// BACKLOG-0437 — an INLINE editor (Code block, Text Hero code slot) is not a fill: CodeColumns
+// sets its height from the code (168px empty, growing to 420px), so it takes its own size in the
+// block stack rather than a flex share of a parent that no longer has a height to share.
+.tlr-code-columns--grow {
+  flex: 0 0 auto;
+}
+
+.tlr-code-row {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0; // let the columns row fit the available width (the ResizeObserver measures it)
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+// One column. Width (flex basis) is set inline by CodeColumns. `min-width: 0` lets a
+// column shrink to the collapsed strip without forcing overflow.
+.tlr-code-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid $tlr-color-border;
+
+  & + & {
+    border-left: 0; // dividers carry the seam between adjacent columns
+  }
+}
+
+// Horizontal header — the title + a disclosure triangle; the whole bar toggles collapse.
+// Chrome speaks the UI face (Roboto Condensed), never the display face.
+.tlr-code-col-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $tlr-space-2;
+  width: 100%;
+  padding: $tlr-space-1 $tlr-space-2;
+  background: $tlr-color-surface;
+  border: 0;
+  border-bottom: 1px solid $tlr-color-border;
+  cursor: pointer;
+  font-family: $tlr-wb-font;
+  font-size: 0.8rem;
+  font-weight: $tlr-wb-weight-medium; // Plex medium (ADR-0106)
+  letter-spacing: 0.04em;
+  color: $tlr-color-heading;
+  white-space: nowrap;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: 2px solid $tlr-color-focus-ring;
+    outline-offset: -2px;
+  }
+}
+
+.tlr-code-col-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tlr-code-col-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Sub-tab fallback (narrow viewport): the Segmented language strip over one editor.
+.tlr-code-columns--subtab {
+  gap: $tlr-space-2;
+}
+
+.tlr-code-subtab-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid $tlr-color-border;
+}

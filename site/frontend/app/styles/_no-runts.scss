@@ -1,0 +1,27 @@
+// No runts (BACKLOG-0512, PQ-5e; John, 2026-11-23, after "40." sat alone on a quote's last line on HRH). No block on
+// a public page ends on a last line of one word, or of two in a block of seven lines or more.
+//
+// Two halves. Here, the browser's line breaker: headings, quotes and the hero standfirst BALANCE their
+// lines (even lengths, never a long line over a short one); body copy is set PRETTY (the breaker looks ahead and
+// avoids a short last line). And in the renderer (lib/no-runts.ts), the last words of each block tied with no-break
+// spaces, because `balance` gives up past a handful of lines and `pretty` is not in every engine. Both degrade to
+// ordinary wrapping where unsupported; neither moves a block's box, only where its lines break.
+//
+// Scoped to the public page's column and its cards, so the workbench's own type is untouched. A site layer that
+// wants a different setting on one element writes `text-wrap` there; its selectors outrank these.
+// e2e: e2e/no-runts-0512.spec.ts measures every block's last line at 320, 390, 768, 1024 and 1440.
+
+.tlr-page-column :is(p, li),
+// Card titles are clamped (two lines, one on a phone): `balance` would carry fewer words before the
+// ellipsis, so they take `pretty`, which only lifts the last line (Angela for Jony, 2026-11-24).
+.tlr-page-card-title,
+.tlr-page-card-grid-title,
+.tlr-blog-card-title {
+  text-wrap: pretty;
+}
+
+.tlr-page-column :is(h1, h2, h3, h4),
+.tlr-quote-text,
+.tlr-hero__body p {
+  text-wrap: balance;
+}

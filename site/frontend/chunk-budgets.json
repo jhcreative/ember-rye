@@ -1,0 +1,16 @@
+{
+  "$comment": "Gzipped byte budgets per React Router route id (Cesar, BACKLOG-0265 contract §5.1 / C-16). Enforced by scripts/check-chunk-budgets.mjs, the `chunk-budget` step of scripts/local-gate.sh. Raising a number is a decision with a reason in the commit, never a fix for a red run: split the route instead.",
+  "initialMaxGz": 204800,
+  "newSharedChunkMaxGz": 2048,
+  "cssMaxGz": 4096,
+  "routes": {
+    "routes/workbench.audience.traffic": { "jsMaxGz": 14336, "cssMaxGz": 4608, "$why": "4352 → 4608 (v1.0.1, John 2026-10-02 snaps): the pinned Traffic bar (counts + Request explorer link) and the Crawlers matrix in the Table primitive's styles, in the shared Audience sheets, put this route ~100 B over with BeaconGap's CSS already removed; the Trend chart's CSS still ships behind TABLE_ONLY (off for now, kept to come back). Was 4096 → 4352 (v0.9.99, BACKLOG-0284 / ADR-0108): the house Trend replaced the stretched sparkline. Decision recorded for Cesar and John." },
+    "routes/workbench.audience.crawlers": { "jsMaxGz": 8192, "cssMaxGz": 4096 },
+    "routes/workbench.audience.not-found": { "jsMaxGz": 8192, "cssMaxGz": 4096 },
+    "routes/workbench.audience.statements": { "jsMaxGz": 4096, "cssMaxGz": 4096 },
+    "routes/workbench.audience.statements.$month": {
+      "jsMaxGz": 6144,
+      "cssMaxGz": 2048
+    }
+  }
+}

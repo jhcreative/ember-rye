@@ -1,0 +1,45 @@
+// Hero mixins shared by the hero shell and its two layouts (image-hero, text-hero).
+
+// THE STATIC ARRIVAL'S ROOT, AT FIRST PAINT (BACKLOG-0165, 2026-09-22).
+//
+// Under `prefers-reduced-motion` the hero is a plain in-flow banner: no spacer, no fixed
+// image, no settle. Every rule for that used to be keyed on `[data-hero-static]` alone — an
+// attribute `hero-settle.ts` sets from the public bootstrap, i.e. AFTER first paint. So a
+// reader who asked for less motion was first painted the SETTLE's geometry (a 120svh spacer,
+// a fixed full-viewport image, the identity and title at their takeover anchors) and then
+// had all of it pulled out from under them when the script ran: the spacer collapsed, the
+// image dropped into flow, the content column jumped up a whole viewport. Measured on a
+// seeded instance with the preference emulated: 0.180 CLS on the image-hero home, 0.144 on a
+// text-hero page — over the 0.1 "good" line, and invisible to Lighthouse, which never
+// emulates the preference. The ticket's own words describe it exactly: a hook that moves the
+// hero after mount is a layout shift by definition.
+//
+// CSS knows the preference at first paint; JS only learns it later. app.scss already made
+// this move for the site header under the same query (2026-09-11) — "keying on it would
+// leave the header hidden until script ran". This does the same for the hero's geometry.
+//
+// EMITTED TWICE, AND BOTH ARE LOAD-BEARING:
+//   1. `[data-hero-static]` — the JS-published state. Kept because it is what the enhancer
+//      actually DID: a reader who switches the OS preference off mid-visit still has a hero
+//      with no settle listeners bound, and the static layout is the one consistent with that.
+//      Tests and the site layer read the attribute too; it is not retired.
+//   2. The media query — the first-paint path. `:is([data-hero-static], *)` matches every
+//      hero root, but at the SAME specificity as (1): `:is()` takes its most specific
+//      argument. That matters, because the rules inside override the settle's own rules
+//      (`.tlr-hero .tlr-primary-nav .tlr-menu-list`, the image's fixed positioning) and a
+//      bare `.tlr-hero` would lose to them by one attribute's weight.
+//
+// Only reduced motion reaches the second copy, and on that path the settle never binds a
+// listener (hero-settle.ts returns before any of them), so nothing here can touch the settle
+// canon in docs/architecture/hero-settle-on-mobile.md — this changes WHEN the static layout
+// is reached, never what it is or how a scrolling hero behaves.
+@mixin tlr-hero-static-arrival {
+  .tlr-hero[data-hero-static] {
+    @content;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tlr-hero:is([data-hero-static], *) {
+      @content;
+    }
+  }
+}

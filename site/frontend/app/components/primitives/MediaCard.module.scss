@@ -1,0 +1,98 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// MediaCard — the ONE image-card look, shared by every grid that shows a thumbnail + title
+// (John/Nathan, 2026-09-01). Previously two independent, drifted implementations: the page
+// Images tab's `.tlr-admin-image-card` (fixed 180px height, object-fit: contain, filename
+// hidden behind an "i" popover, no hover/selected state, a static <li>) and ImagePicker's
+// `.cell` (fixed 96px width, object-fit: cover — CROPPED — filename always visible, full
+// hover/selected/focus state, a real listbox option). Neither was the target; this merges
+// ImageUpload.module.scss's letterbox technique (aspect-ratio box + object-fit: contain — no
+// crop, whatever the source ratio) with ImagePicker's always-visible title and interaction
+// token language.
+//
+// `.card` is the shared rest state. `.interactive` is added ONLY where the card is a real
+// pick target (ImagePicker) — an honest affordance, not a hover-highlight where clicking does
+// nothing (the page Images tab, now pure view, gets `.card` alone).
+
+// For the caller's <li> (the actual CSS grid item MediaCard sits inside — grid items
+// default to min-width: auto, which is where the blowout described on .card above
+// actually needs stopping FIRST: `.card`'s own min-width: 0 constrains how `.card` behaves
+// AS a flex/grid item, but the `<li>` is what the grid track sizes against, and its
+// default "don't shrink below your content's min-content size" is what a long nowrap
+// filename was actually blowing out. Apply to every `<li>` wrapping a MediaCard.
+.gridItem {
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+  padding: $tlr-space-1;
+  background: $tlr-color-editor-surface;
+  border-radius: $tlr-radius-control;
+  text-align: left;
+  transition:
+    background-color $tlr-motion-fast $tlr-motion-ease,
+    border-color $tlr-motion-fast $tlr-motion-ease;
+  // The interactive variant renders a <button> (see MediaCard.tsx). Form controls use
+  // shrink-to-fit sizing for `width: auto` even with `display: flex` set — a SEPARATE
+  // quirk from the grid-item min-width issue below, and the one that was still causing
+  // the overlap after that first fix (John, 2026-09-01, caught live): confirmed via
+  // computed style that `.card` was rendering ~23px wider than its own `<li>` parent,
+  // exactly the width `.name`'s full unwrapped text wanted. Explicit `width: 100%` makes
+  // the button actually fill its grid cell instead of sizing to its content; harmless on
+  // the static <div> variant, which already filled correctly on its own.
+  width: 100%;
+  // The classic CSS grid/flex "blowout": a grid/flex item's default min-width is `auto`,
+  // which means "never shrink below your content's own minimum size" — and `.name`'s
+  // `white-space: nowrap` gives a long, space-less filename a minimum size equal to its
+  // FULL unwrapped width. Without this, that forces the card (and the grid track it sits
+  // in) wider than its column, which is what read as "occasional overlap forced by long
+  // titles" (John, 2026-09-01). `min-width: 0` opts the card back into being sized by its
+  // actual available space, so `.name`'s overflow/ellipsis below can finally do its job
+  // instead of the box growing to dodge it.
+  min-width: 0;
+
+  @include tlr-thumb-focus;
+}
+
+// Hover AND the touch equivalent (John: "half touch highlight") — :active covers a
+// touch-and-hold before the tap commits, the same moment :hover covers for a mouse.
+.interactive {
+  cursor: pointer;
+}
+.interactive:hover,
+.interactive:active {
+  background: $tlr-color-editor-card;
+}
+
+.selected {
+  background: $tlr-color-editor-card;
+  border-color: $tlr-color-heading;
+}
+
+// Full image, real aspect ratio, no crop — whatever ratio the source is (portrait,
+// landscape, square), the WHOLE file shows, letterboxed on the surface fill as needed. A
+// fixed 4:3 box (not a magic-number fixed height) keeps every card the same shape for grid
+// alignment; object-fit: contain is what keeps the image itself uncropped inside it.
+.thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: $tlr-color-surface;
+  border-radius: 2px;
+}
+
+// Always visible — never hidden behind a popover/hover reveal (the media-tab card's old
+// behavior). Truncated to one line; the full name is the card's title attribute.
+.name {
+  font-family: var(--tlr-font-chrome);
+  font-size: 0.6875rem;
+  color: $tlr-color-text-muted;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

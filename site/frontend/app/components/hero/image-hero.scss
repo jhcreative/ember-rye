@@ -1,0 +1,505 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+// HERO-01 — the Image Hero's CENTRE: the page title, and the title alone.
+//
+// The chrome this sits inside — the settle, the image layer, the glass band, the
+// identity, the nav, the scroll cue, the static arrival — moved to hero-shell.scss when
+// the Text Hero landed (HERO-02) and is shared by both layouts. Nothing here changed in
+// that move; what is left is what is genuinely ABOUT a title.
+
+// page title — the focal point of the arrival, largest in the rest stack, settling into
+// the band. Lives HERE, not in the content column (the named canon Image-Hero exception).
+// Real font-size interpolation, not transform scale, so it stays CRISP at rest.
+//
+// The rest size is SCREEN-AWARE: clamp(2.5rem, 11vw, 6rem). Above ~873px it pins at 6rem,
+// so desktop composition is unchanged; below that it tracks the viewport instead of
+// overflowing a phone at a fixed 96px. The settle then interpolates rest → docked in the
+// standard A + (D − A)·p form, with max() holding the docked floor (the title once
+// animated to 0×0 and vanished).
+// The positioned block that carries BOTH the title and the cue. All the fixed placement
+// and the settle interpolation live here; the title inside is static type and the cue
+// hangs below it (HeroShell renders the cue as this block's last child). Before this the
+// two were independent fixed elements anchored to opposite edges of the viewport — title
+// from the top, cue from the bottom — so nothing related their positions and a two-line
+// title landed on the arrow at 1200×900 (John, 2026-07-27).
+// THE IDENTITY NEVER REACHES THE TITLE (John, 2026-07-30 — reported from an iPhone, then
+// measured at 1270×747 where it overlapped by 8px, so it was never a phone bug).
+//
+// The two blocks are independently fixed: the identity rests at `--hero-identity-top`
+// (30dvh) and the title block at `--hero-title-rest-top` (44dvh). Both anchors scale with
+// the viewport — but the identity's HEIGHT does not: a 96px mark plus 0.35rem plus the site
+// name is ~137px on any screen. So the 14dvh between the anchors shrinks in absolute terms
+// as the window shortens while the block it has to clear does not, and below ~1086dvh the
+// name lands inside the title's first line. The overlap John photographed on a phone and the
+// one a 747px-tall laptop window shows are the SAME defect; gating it on width would have
+// fixed the screenshot and left the laptop broken.
+//
+// So the rest position is DERIVED rather than tuned: take the 30dvh composition, except
+// where it would leave less than `--hero-identity-clear` above the title, and then take
+// exactly the position that leaves that much. Above ~1086dvh the min() picks 30dvh and the
+// signed-off composition is untouched (PP-8); below it the identity rises by precisely the
+// amount needed — which is also what John asked for ("move icon and name up a bit"), applied
+// where it is actually needed instead of at a breakpoint that only stands in for it.
+//
+// `--hero-title-rest-top` exists so the two blocks read the title's rest position from ONE
+// declaration. A copied 44dvh would not fail when someone changed one of them — it would
+// just stop being one rule (the cycle-two lesson).
+.tlr-hero:not(.tlr-hero--text) {
+  // svh, NOT dvh, for every anchor below (John, 2026-09-01 — reported from a phone with the
+  // toolbar showing: the wordmark landed inside the title). dvh is the CURRENT toolbar state
+  // and changes as it animates — the shell's own image/spacer sizing wants that (they should
+  // track the real screen), but an anchor computed from a value that is still moving means the
+  // identity and the title can each recompute on a different frame of that animation and briefly
+  // overlap before settling apart. svh is the smallest the viewport ever is (both bars shown) —
+  // static, so no recompute — and it is also the worst case for clearance, so an anchor placed
+  // against it is safe at every OTHER toolbar state too. The tuned numbers below are unchanged;
+  // only the unit is, so this composition (PP-8) is untouched, just no longer able to jitter.
+  --hero-title-rest-top: 29svh;
+  // The identity stack's height: the mark, its 0.35rem gap, and the site-name line. Fixed
+  // px because every part of it is (96px mark, 1.4rem name) — measured, not guessed.
+  --hero-identity-block: 137px;
+  // The air John wants between the name and the title's first line.
+  --hero-identity-clear: 40px;
+  // Rest = top − lift, so clearance = title − (top − lift) − block ≥ clear
+  //   ⇒ top ≤ title + lift − block − clear.
+  --hero-identity-top: min(
+    30svh,
+    calc(
+      var(--hero-title-rest-top) +
+        var(--hero-identity-lift) - var(--hero-identity-block) - var(
+          --hero-identity-clear
+        )
+    )
+  );
+}
+
+// A SECOND LINE MAKES THE IDENTITY TALLER — so the 137px above, which is a MEASURED constant
+// for the one-line stack, is no longer the height being cleared (John, 2026-08-01). Left
+// alone, the derivation would think the block is shorter than it is and the name would drift
+// back into the page title's first line on a short viewport — precisely the defect cycle four
+// derived this rule to kill, reintroduced by a change nowhere near it.
+//
+// So the block is re-derived rather than re-measured, from the same two declarations the
+// lockup itself uses. The mark and the gap are unchanged; what replaces the old single name
+// line is the lockup's two lines, both at the tight 0.92 leading that binds them:
+//
+//     mark + gap + (name + name × ratio) × leading
+//
+// EVERY input is READ, not restated. An earlier draft wrote the mark as `96px`, the gap as
+// `0.35rem` and the leading as `0.92` — all three true at the time and all three copies of a
+// value owned somewhere else. Retuning the mark size or the lockup's leading would then have
+// left this arithmetic quietly describing a block that no longer exists, and the failure is
+// the one this rule was written to prevent: the name drifting into the page title, on short
+// viewports only, with nothing red anywhere.
+//
+// `:has()` again, flat, and one specificity step above the rule it refines.
+.tlr-hero:not(.tlr-hero--text):has(.tlr-lockup__sub) {
+  --hero-identity-name: var(--tlr-lockup-mark-size);
+  --hero-identity-block: calc(
+    var(--hero-identity-mark) + var(--hero-identity-gap) +
+      (
+        var(--hero-identity-name) + var(--hero-identity-name) *
+          var(--tlr-lockup-ratio)
+      ) *
+      var(--tlr-lockup-leading)
+  );
+}
+
+.tlr-hero__titleblock {
+  // ABSOLUTE, NOT FIXED (John, 2026-08-11). The title and its subtitle sit at their resting
+  // place inside the hero and scroll away with it, landing in the body as page content.
+  //
+  // It used to be `position: fixed` with `top` interpolated from the rest position to 25px as
+  // `--hero-p` ran 0 → 1, which parked it in the 50px header band at the end of the settle —
+  // on top of the wordmark and the nav, the three of them sharing one line.
+  //
+  // CORE ALREADY DID THIS, on phones. Below 600px the arrival title fades out before reaching
+  // the band — the note further down says why in as many words, "where it collided with the
+  // identity + nav" — and an in-column title takes over "so the title lands as page content,
+  // not header chrome". `[data-hero-static]` reaches the same place for reduced motion. Desktop
+  // was the only viewport still docking, and it was the only one where the collision shipped.
+  position: absolute;
+  z-index: 51;
+  // DESKTOP-ONLY SAFETY FADE (John, 2026-08-17): this block is ABSOLUTE, not FIXED (see
+  // above), so it physically scrolls away with the page rather than being faded like the
+  // fixed image/band/identity layers. At ≥600px nothing previously gated its opacity, so
+  // any drift between the settle's landing distance and this block's true rendered
+  // position — the same class of dvh-vs-measured-height slack `useHeroSettle.ts` already
+  // documents for Android/Chrome toolbar animations — could leave a sliver of the title
+  // still painted, right at the viewport's top edge, ABOVE the docked band (z-index 51 vs
+  // the band's 50): a tease of hero content peeking under the browser chrome once "settled
+  // out." Mirrors the mobile fade below (opacity: calc(1 - var(--hero-p))), scoped to
+  // desktop only so it never touches that already-tuned, signed-off phone curve (PP-8) —
+  // it only has to guarantee ZERO opacity once fully docked, not reproduce mobile's
+  // earlier fade-before-the-band timing.
+  @include tlr-compose-tablet-up {
+    opacity: calc(1 - var(--hero-p));
+  }
+  left: 50%;
+  // Rest only. The identity derives its own rest from this value (above), so the title stays
+  // exactly where John placed it and the identity yields.
+  top: var(--hero-title-rest-top, 44svh);
+  transform: translateX(-50%);
+  // `max-content`, and it matters. A fixed element with `left: 50%` and no width shrinks to
+  // fit the space between that edge and the viewport's right — HALF the screen. So the
+  // title had only ever had 50vw to work with and wrapped far earlier than it needed to,
+  // while the max-width cap sat there doing nothing because the shrink-to-fit cap was
+  // always the smaller of the two. Sizing to content first lets that cap be the real
+  // constraint.
+  //
+  // `92vw` → `min(1080px, 92vw)` (John, 2026-08-16, hotfix — corrected same day: a bare
+  // `1080px` doesn't shrink on a narrow viewport at all, and shipped exactly that, measured
+  // on bih-25-1 — the title overflowed both edges of a phone screen). `92vw` alone kept
+  // growing past any sensible measure on an ultra-wide viewport, which is what the ceiling
+  // is for; `min()` keeps BOTH jobs — the 1080px ceiling on a wide screen, the original vw
+  // shrink below it — rather than the fixed number replacing the fluid one outright.
+  //
+  // `max-content` → `fit-content` (same hotfix, same measurement): the overflow above was
+  // ALSO not wrapping — one long unbroken line running past both edges rather than folding
+  // to fit the (correctly capped) box. `max-content` sizes to the content's UNWRAPPED
+  // width and only clamps the final box after the fact, which is too late for the text
+  // inside to know it should have wrapped. `fit-content` folds the max-width constraint
+  // INTO its own sizing, so a title that exceeds the cap wraps within it instead of
+  // spilling past it — while a short title (the common case) still hugs its own width
+  // exactly as `max-content` did, which is the behaviour the original 2026-08-11 comment
+  // above is protecting.
+  width: fit-content;
+  max-width: min(1080px, 92vw);
+}
+
+.tlr-hero__title {
+  // −20% on every stop of the previous clamp(2.5rem, 15vw, 6rem) — John, 2026-08-11. All three
+  // move together so the curve keeps its shape and only its scale changes; dropping the cap
+  // alone would have left the phone size untouched, which is the size he called too large.
+  //
+  // The 12vw middle stop is what does the mobile work: 15vw put 59px on a 390px phone, against
+  // a 40px floor that never engaged, so the title was effectively viewport-sized all the way
+  // down with no relief. 12vw gives 47px there and reaches the 4.8rem cap at 640px, so desktop
+  // composition pins exactly as it did before, one step smaller.
+  // Cap lowered to 50px, a hard px ceiling rather than another rem stop (John, 2026-09-01)
+  // — was clamp(2rem, 12vw, 4.8rem)/76.8px, reachable at 640px+. line-height's cap moves
+  // WITH it, to 50px as well: the file's own leading-ratio design (see the comment on
+  // line-height below) ties the two caps together on purpose so the ratio still lands at
+  // exactly 1.0 once both are capped — capping only the font-size here and leaving
+  // line-height at 4.8rem would reopen a 76.8px gap under a 50px line, undoing that.
+  --hero-title-rest: clamp(2rem, 12vw, 50px);
+  --hero-title-dock: 1.43rem;
+
+  margin: 0;
+  color: var(--tlr-hero-text);
+  text-align: center;
+  font-family: var(--tlr-font-display, sans-serif);
+  font-weight: $tlr-font-weight-heading;
+  // LEADING TIGHTENS AS THE TYPE SHRINKS (John, 2026-08-11) — a length that tracks the
+  // viewport on a SHALLOWER curve than the font does, so the ratio itself falls:
+  //
+  //     390px   47px / 37px = 0.80     phone — two lines read as one mass
+  //     640px   77px / 61px = 0.80     the font caps here; leading keeps climbing
+  //     800px+  77px / 77px = 1.00     desktop, exactly the 1.0 it has always been
+  //
+  // Unitless line-height cannot do this: it is a constant ratio by definition, and clamp()
+  // rejects mixing a <number> with a <length>. Two lengths on different slopes is the only way
+  // to make the RATIO a function of viewport.
+  //
+  // This REPLACES the `< 600px { line-height: 12vw }` special case below rather than fighting
+  // it. That rule existed to put 0.8 leading on a phone (12vw against a 15vw face, John,
+  // 2026-07-27) and this preserves that number exactly — 0.8 is now reached by one rule that
+  // holds at every width instead of a breakpoint that only held below 600.
+  line-height: clamp(1.6rem, 9.6vw, 50px); // capped with --hero-title-rest above, same reason
+  font-size: var(--hero-title-rest);
+  // Break at even line lengths so two lines sit as a balanced block rather than a long line
+  // and an orphan. `balance` degrades to normal wrapping where unsupported. Width and
+  // placement belong to .tlr-hero__titleblock — this element is static type now.
+  text-wrap: balance;
+  // Takeover shadow fades with the settle; a tight shadow is RETAINED in the docked band
+  // so the title stays legible over the blurred backdrop.
+  text-shadow:
+    0 2px 28px rgba(0, 0, 0, calc(0.45 * (1 - var(--hero-p)))),
+    0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+// The deck under the arrival title. 28px against the title's 96px — 0.29×, John's call
+// 2026-08-11 from a measured A/B/C at 22 / 28 / 34. Subordinate, but with enough mass to
+// belong to the title block rather than caption it.
+//
+// ROMAN, not italic (John, same pass). The no-hero page deck (`.tlr-page-subtitle`) stays
+// italic and is deliberately untouched: italic reads as a deck at 17px in a column and closer
+// to a pull quote at 28px over a photograph. Two layouts, two answers, on purpose.
+//
+// ONE LINE WHERE IT FITS. The measure is the title block's, not a ch cap — a 46ch cap wrapped
+// this to two lines on a 1373px viewport while the SAME sentence sat on one line in the column
+// below, so one string was reading two different ways on one page. `max-width: 100%` inherits
+// the block's own 92vw ceiling, so a deck longer than its title still cannot run to the edge,
+// and a narrow viewport wraps it naturally.
+//
+// It shares the title's fade so the pair leaves together: a subtitle outliving its own h1
+// would read as a caption for the content below it, which is not what it is.
+.tlr-hero__subtitle {
+  margin: $tlr-space-3 auto 0;
+  max-width: 100%;
+  color: var(--tlr-hero-text);
+  text-align: center;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: $tlr-font-weight-body;
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  // Matches the title's retained shadow — same backdrop, same legibility problem, and at this
+  // size the text has less mass to carry it over a busy image, not more.
+  text-shadow:
+    0 2px 28px rgba(0, 0, 0, calc(0.45 * (1 - var(--hero-p)))),
+    0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+// ---- Static arrival (prefers-reduced-motion) --------------------------------
+// The shell hides the spacer/band/nav and unfixes the image; the title block places
+// itself within that in-flow banner.
+// At first paint too, not only once the attribute lands — see `tlr-hero-static-arrival`.
+@include tlr-hero-static-arrival {
+  .tlr-hero__titleblock {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    transform: translateX(-50%);
+  }
+}
+
+// ---- Mobile (< 600px): keep the full settle; the H1 hands off to a page title ----
+// The full-screen takeover + scroll/snap is IDENTICAL to desktop (John, 2026-07-20). The
+// arrival title still shrinks + rises with the settle, but on a phone it FADES OUT before
+// it reaches the 50px band (where it collided with the identity + nav) — and the in-column
+// .tlr-hero-column-title (below) takes over as the proper page title. So the effect is kept
+// and the title lands as page content, not header chrome.
+//
+// The phone was FIRST here, not special: since 2026-08-11 every width hands off to that
+// in-column title. This block is now only about HOW the phone leaves (a fade, early) rather
+// than about whether it hands off at all.
+@include tlr-compose-phone {
+  // THE PHONE COMPOSITION SITS LOWER — 29dvh → 36dvh (John, 2026-08-13, from a phone).
+  //
+  // Measured at 390×844 before the change: identity top 56px and 146px tall, title block
+  // 245→500. The whole composition finished at 59% of the viewport with 344px of dead
+  // image under it — "crowded to the top of the screen". Desktop is untouched (PP-8): the
+  // 29dvh above is a composition signed off on 2026-08-11 and this is a phone-only defect.
+  //
+  // ONE DECLARATION, because the identity derives its rest from this value through the
+  // min() above — which is the entire reason `--hero-title-rest-top` exists. At 36dvh on a
+  // 844px viewport the min() picks the derived branch and everything follows:
+  //
+  //     title    = 36dvh                     = 304px   (was 245)
+  //     identity = title + lift − block − clear
+  //              = 304 + 25 − 148 − 40       = 141 → rendered 116px (was 56)
+  //     clearance between them               = 40px, unchanged and still derived
+  //
+  // So the name/icon and the text below it move down TOGETHER and keep the exact air they
+  // were given. There is no second number to remember, and no way to move one without the
+  // other — the failure mode this variable was introduced to end.
+  //
+  // Still correct on a SHORT phone, which is the case that made this derived in the first
+  // place: at 667px the min() picks 36dvh + 25 − 148 − 40 = 77px rather than 30dvh, so the
+  // identity rises exactly as far as it must to keep its 40px above the title and no
+  // further. A hard-coded top would have overlapped there.
+  .tlr-hero:not(.tlr-hero--text) {
+    // 36dvh → 20dvh → 18dvh (John, 2026-08-18: a design-tool pass, then a real-iPhone pass
+    // the same day). The second cut is the same across-the-board ~8% shrink as the title,
+    // the identity and the scroll cue below — Safari's own browser chrome on a real device
+    // gives back less vertical room than the simulator did, and the cue was landing off the
+    // bottom of the screen on longer headlines. The identity does NOT move with this value —
+    // see the override two rules down, which sets --hero-identity-top directly and no longer
+    // reads this variable at all (it did, through the min() derivation, before the first
+    // 2026-08-18 pass).
+    --hero-title-rest-top: 18svh;
+
+    // Identity match to the Text Hero, mobile only (John, 2026-08-18, both passes). The
+    // Image Hero's wordmark read noticeably bigger and lower than the Text Hero's on a
+    // phone — the two heroes were never meant to converge (John, 2026-08-01, see the top of
+    // this file), but on mobile specifically he asked for one wordmark treatment across
+    // both, and these three values are copied from text-hero.scss's own mobile block, kept
+    // in sync by hand (there is no shared variable to read across the two files' identical
+    // media queries). --hero-identity-top set HERE, directly, supersedes the min()-derived
+    // value above for mobile only — the derivation exists to keep the identity clear of the
+    // title's own rest position, and that job is moot once the identity is this small and
+    // this high. Desktop keeps the derived value untouched (PP-8).
+    --hero-identity-mark: 48px; // was 96px, then 52px — text-hero.scss's own mobile value
+    --hero-identity-top: 4.5svh; // was the derived ~116px, then 5dvh — ditto; svh 2026-09-01
+    --hero-identity-lift: 0px; // was the shell default 25px — the Text Hero never lifts
+  }
+
+  // `:has(.tlr-lockup__sub)` is more specific than the bare selector above and would
+  // otherwise keep resolving --hero-identity-name from --tlr-lockup-mark-size (2.25rem/36px,
+  // app.scss) — override it here too, to the Text Hero's own has-sub value (text-hero.scss),
+  // so the two-line lockup matches in size as well as position.
+  //
+  // --hero-title-rest-top ALSO overridden here (John, 2026-09-02 — reported from a real
+  // phone, twice: first "John Hiemstra" / "CREATIVE" landing inside "Analog", then — after
+  // an attempt that instead RAISED --hero-identity-top to clear the title — the wordmark
+  // pushed above the top of the frame entirely. That attempt reused the desktop min()-
+  // derivation (lines 62-70) squeezing the identity UP to clear the title; the arithmetic
+  // (18svh title minus a 105px two-line block minus 40px clearance) goes NEGATIVE on a
+  // phone, because mobile's whole composition starts far closer to the top than desktop's
+  // and simply has no room above it to give.
+  //
+  // So this moves the TITLE down instead of squeezing the identity up — matching how the
+  // Text Hero handles the same two-line wordmark: identity stays at its tuned, fixed 4.5svh
+  // (untouched, PP-8) and the CONTENT below it is what makes room. Same derivation shape as
+  // the desktop rule, solved for the opposite variable: identity's fixed rest, plus the
+  // block's real (has-sub) height, plus the standard clearance.
+  .tlr-hero:not(.tlr-hero--text):has(.tlr-lockup__sub) {
+    --hero-identity-name: 1.6rem; // was --tlr-lockup-mark-size (2.25rem/36px), then 1.75rem
+    --hero-title-rest-top: calc(
+      4.5svh + var(--hero-identity-block) + var(--hero-identity-clear)
+    );
+  }
+
+  .tlr-hero__title {
+    // −20%, then a further ~8% (John, 2026-08-18, two passes the same day) — mobile only,
+    // same treatment as the 2026-08-11 pass above (that comment's own header), scaling all
+    // three clamp stops together so the curve keeps its shape each time. The second cut is
+    // the real-iPhone fit pass (see the --hero-title-rest-top comment above). Desktop
+    // (≥600px) reads the base rule above and is untouched (PP-8).
+    // Cap lowered to 50px (John, 2026-09-01), matching the desktop rule above — was
+    // clamp(1.47rem, 8.83vw, 3.53rem)/56.5px. line-height below is intentionally NOT tied
+    // to this cap (it was opened up on purpose in the 2026-08-18 pass, its own comment
+    // below) — untouched here, only the font-size ceiling moves.
+    --hero-title-rest: clamp(1.47rem, 8.83vw, 50px);
+    // Line-height OPENED UP 10% (John, 2026-08-18, second pass of the day), deliberately
+    // breaking the 0.8 leading-to-font ratio the first pass preserved: he wanted more air
+    // between lines at the same letter size, not a proportionally smaller block. Then pulled
+    // back down ~8% in the THIRD pass the same day, alongside the font-size above, once a
+    // real iPhone showed the opened-up leading costing room the scroll cue needed — net
+    // effect across the day is opened up from the very first pass, tightened from the second.
+    line-height: clamp(1.3rem, 7.77vw, 3.89rem);
+    // Gone by ~p=0.67 — well before the dock (p≈0.85+), so it never enters the band.
+    opacity: clamp(0, calc(1 - var(--hero-p) * 1.5), 1);
+    // The phone leading that used to live here (`line-height: 12vw`, John 2026-07-27) is GONE
+    // from this block, not dropped: the base rule's clamp now resolves to the same 0.8 ratio at
+    // every width below 640px, so the value it set is still the value that applies. Kept as one
+    // rule instead of two so the phone and the desktop cannot drift apart again.
+  }
+
+  // The deck leaves WITH its title, on the same curve. A subtitle that outlived the h1 it
+  // modifies would sit alone over the image and read as a caption for the content below.
+  .tlr-hero__subtitle {
+    // Same ~8% real-iPhone shrink as everything else in this pass (John, 2026-08-18) — no
+    // prior mobile override existed for this element's size, so the base rule's desktop-
+    // tuned clamp was reaching all the way down to phone widths untouched until now.
+    font-size: clamp(1.15rem, 2.21vw, 1.61rem);
+    line-height: 1.29;
+    opacity: clamp(0, calc(1 - var(--hero-p) * 1.5), 1);
+  }
+}
+
+// The in-column page title — what remains of the title once the arrival has scrolled away.
+// Shown at EVERY width. aria-hidden — the arrival <h1> stays the single semantic heading, so
+// there is still exactly one <h1> on the page (AEO).
+//
+// REGRESSION FIXED HERE (John, 2026-08-11): "on first scroll the page title does not render
+// at all in main column". This rule used to be `display: none` with a
+// `@media (max-width: 599px)` block turning it back on, and the reason was written right
+// here — "≥600 the hero title docks", so a column title would have been a duplicate.
+//
+// That premise DIED the same day. `2365e4c0` made `.tlr-hero__titleblock` `position: absolute`
+// instead of `fixed`, so the arrival title now scrolls away at EVERY width instead of parking
+// in the 50px header band. The gate outlived the condition it was gating on: above 600px the
+// hero title left and nothing replaced it, so a scrolled desktop page had no title anywhere.
+//
+// The lesson worth keeping: this gate encoded a fact about ANOTHER rule's positioning, in a
+// comment, with nothing connecting the two. When that rule changed, only the comment was
+// falsified — the CSS still compiled and still looked deliberate.
+//
+// Deliberately NOT mirrored by the Text Hero: its centre IS the page's opening content,
+// so duplicating it below the fold would repeat the body copy rather than restore a title
+// the reader lost (HERO-02).
+//
+// H3, NOT AN EYEBROW AND NOT A SECOND H1 (John, 2026-08-11). Three sizes have been tried on
+// this element in one day and the reasoning for each is worth keeping, because the right
+// answer depends on what else is in the column:
+//
+//   0.7 × h1   the original. A second full-size page title twenty pixels under the one still
+//              leaving the screen — a repetition, not a hierarchy.
+//   13px util  the eyebrow. Correct while it was PHONE-ONLY and the deck carried the column,
+//              but far too quiet to be the only title a scrolled desktop page has.
+//   h3         this. The reader has already met the title at full size over the image; in the
+//              column it is a marker of where you are, sized to be found rather than read.
+//
+// THE RAMP the column now reads:
+//
+//     title      h3     — where you are, in the display face
+//     subtitle   body   — what this page is, in the reading face
+//     first h2   h2     — the content proper begins
+//
+// COMPOUND SELECTOR, same trap as the deck below: this element also carries
+// `.tlr-page-title-display`, which is emitted from app.scss AFTER this file. A single-class
+// rule ties at (0,1,0) and loses on source order — silently, with the SCSS reading correctly.
+.tlr-page-title-display.tlr-hero-column-title {
+  // Shown at every width — see the regression note above. There is no longer any width at
+  // which the arrival title survives the scroll, so there is no width that wants this hidden.
+  display: block;
+  // Inherits the display face, heading weight and centring from `.tlr-page-title-display`;
+  // only the size and the spacing are this element's own. The base rule's `calc(h1 * 0.7)`
+  // is what made it a second page title, so that is the one value that has to go.
+  margin: $tlr-space-6 0 $tlr-space-2;
+  font-size: $tlr-font-size-h3;
+}
+
+// The in-column deck. UNLIKE the mobile title above, this shows at EVERY width (John,
+// 2026-08-11): the ask is that the subtitle reads in the hero AND again in the main content
+// column once you have scrolled, so it is page content here rather than a mobile fallback for
+// something the phone lost. It inherits `.tlr-page-subtitle`'s type — the same deck treatment
+// a no-hero page gets — and only re-states the spacing, because there is no in-column <h1>
+// above it at ≥600px to hang the `title + subtitle` margin rule off.
+// COMPOUND SELECTOR, and it is load-bearing. This element carries both classes, and a bare
+// `.tlr-hero-column-subtitle` ties with `.tlr-page-subtitle` on specificity (0,1,0) — so the
+// winner is decided by source order, and app.scss is emitted AFTER this file. The first attempt
+// therefore compiled, shipped, and silently lost: measured 17px italic on a rule that reads
+// 16px roman. Naming both classes takes it to (0,2,0) and settles it by the cascade rather than
+// by which file the bundler happened to put last.
+.tlr-page-subtitle.tlr-hero-column-subtitle {
+  margin-top: 0;
+  // BODY SIZE — John, 2026-08-11: "the subtitle body font size". This supersedes the h4 set
+  // earlier the same day, and h4 was not merely a bit large — it was the LARGEST TYPE IN THE
+  // COLUMN, which is why it read as "freaking huge" next to a title that had gone missing.
+  //
+  // The arithmetic, because it is genuinely counter-intuitive and will catch the next person:
+  //
+  //     h4   clamp(1.333rem…1.777rem × scale)     <- NOT reduced
+  //     h3   clamp(1.12rem …1.658rem × scale)     <- reduced 30% (2026-06-26)
+  //     h2   clamp(1.4rem  …2.21rem  × scale)     <- reduced 30%
+  //
+  // h2 and h3 were cut 30% for the page content scale and h4 never was, so IN THIS SCALE H4 IS
+  // BIGGER THAN H3. Reaching for "one step below h3" and typing h4 gets you something larger
+  // than the thing you were stepping down from. The ramp did not just fail to build — it
+  // inverted, and nothing anywhere goes red when it does.
+  //
+  // Body size also puts the deck in the reading face at reading size, which is what a deck
+  // under a quiet in-column title should be: the first line you actually read on the page.
+  //
+  // Overriding rather than editing `.tlr-page-subtitle` keeps every page WITHOUT an image hero
+  // exactly as it was (PP-8) — those pages were not in this pass and are not being looked at.
+  font-size: $tlr-font-size-base;
+  font-style: normal;
+}
+
+// The in-column title + subtitle pair, mobile only (John, 2026-08-18). Walking a real page
+// on a phone, the pair read too large and too loose against the tighter body copy right
+// below them — the h3 clamp (~18-20px at phone widths) at heading line-height next to a
+// body-size (16px) subtitle at 1.5 line-height, both sized for a desktop content column
+// that has more room to spend on a "where you are" marker than a phone does.
+//
+// Both drop a step and tighten their leading; the subtitle also gets MORE room below it
+// before the page's real content starts (`$tlr-space-8`, up from the inherited
+// `.tlr-page-subtitle` `$tlr-space-6`) — the two changes point the same way: less weight
+// spent on the caption pair itself, more air separating it from what follows. Desktop
+// (≥600px) reads the rules above, untouched (PP-8).
+@include tlr-compose-phone {
+  .tlr-page-title-display.tlr-hero-column-title {
+    font-size: 0.9rem;
+    line-height: 1.15;
+  }
+  .tlr-page-subtitle.tlr-hero-column-subtitle {
+    font-size: 0.875rem;
+    line-height: 1.3;
+    margin-bottom: $tlr-space-8;
+  }
+}

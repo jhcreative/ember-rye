@@ -1,0 +1,88 @@
+@use "../../styles/tokens" as *;
+
+// The floating detail panel — a raised card in the top layer. Position (fixed + top/left) is
+// set inline by Popover.tsx; this owns the look + the branded reveal. Depth is a soft cast
+// shadow (a genuinely floating element, unlike resting chrome which uses contrast — PQ-11/17).
+.panel {
+  inset: auto; // override the UA [popover] { inset: 0 } — we position by top/left inline
+  margin: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: $tlr-space-3 $tlr-space-4;
+  background: #ffffff; // pure white — matches the tab exactly (John, 2026-07-09)
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-md;
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.28);
+  color: $tlr-color-text;
+  overflow: visible;
+
+  // Unfold from the tab (the "i"): scale up from the connecting edge AT the tab's x + fade, on
+  // the base token. @starting-style for the enter, allow-discrete display/overlay for a true
+  // in/out (the SidePanel pattern). Origin + mask edge flip with the placement.
+  transform-origin: var(--tab-x, 50%) top; // default: tab on TOP (card below) — unfold down
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity $tlr-motion-base $tlr-motion-ease,
+    transform $tlr-motion-base $tlr-motion-ease,
+    overlay $tlr-motion-base allow-discrete,
+    display $tlr-motion-base allow-discrete;
+
+  &[data-side="above"] {
+    transform-origin: var(--tab-x, 50%) bottom; // flipped (tab on bottom) — unfold up
+    // Cast the shadow UP, away from the tab (which is now on the bottom) so it doesn't grey the
+    // connection — the down position already casts away from its top tab (John, 2026-07-09).
+    box-shadow: 0 -8px 24px -6px rgba(0, 0, 0, 0.28);
+  }
+
+  &:popover-open {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  // Square the corner where the tab connects, so the tab's flat edge meets a flat card edge
+  // (not a rounded one) — John, 2026-07-09.
+  &[data-side="below"][data-halign="left"] {
+    border-top-left-radius: 0;
+  }
+  &[data-side="below"][data-halign="right"] {
+    border-top-right-radius: 0;
+  }
+  &[data-side="above"][data-halign="left"] {
+    border-bottom-left-radius: 0;
+  }
+  &[data-side="above"][data-halign="right"] {
+    border-bottom-right-radius: 0;
+  }
+
+  // Mask the card's 1px border exactly where the tab meets it, so tab + card read as ONE
+  // continuous outline. With the OVERLAP, bridge a few px so no seam shows at the junction
+  // (John, 2026-07-09) — a card-bg patch at the tab's x on the connecting edge.
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--tab-x, 50%) - 1px); // nudged 1px left to align on the tab (John, 2026-07-09)
+    transform: translateX(-50%);
+    width: 20px;
+    height: 4px;
+    background: #ffffff; // match the card + tab exactly (John, 2026-07-09)
+    pointer-events: none;
+  }
+  &[data-side="below"]::after {
+    top: -1px; // tab on top → mask the card's TOP border
+  }
+  &[data-side="above"]::after {
+    bottom: -1px; // tab on bottom → mask the BOTTOM border
+  }
+}
+
+@starting-style {
+  .panel:popover-open {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}

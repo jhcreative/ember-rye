@@ -1,0 +1,38 @@
+@use "../styles/tokens" as *;
+
+// Small, unobtrusive row of tag links. Sits at the top of the page content,
+// just above the page heading.
+.tlr-page-tags {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: $tlr-space-2;
+  margin-bottom: $tlr-space-3;
+  font-size: $tlr-font-size-sm;
+}
+
+.tlr-page-tags__label {
+  color: var(--tlr-color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tlr-page-tags__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tlr-page-tags__link {
+  color: var(--tlr-color-accent);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    outline: none;
+  }
+}

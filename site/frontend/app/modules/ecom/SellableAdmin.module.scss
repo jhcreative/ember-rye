@@ -1,0 +1,49 @@
+@use "../../styles/tokens" as *; // $tlr-wb-font — the Workbench family (ADR-0106)
+// Products console styling (MOD-ADMIN-01). Uses Tailor runtime tokens so it reads as the
+// editor chrome, not a bolted-on admin — the ProviderAdmin posture. Container geometry in
+// px (PQ-16); type/inner spacing in rem.
+
+.state {
+  min-height: 80px;
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+.hint {
+  color: var(--tlr-color-text-muted, #6b6560);
+}
+
+// First cell: thumbnail + product name on one line.
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px; // control radius (PQ-17)
+  object-fit: cover;
+  background: var(--tlr-color-bg, #f4f1ec);
+}
+
+.thumbEmpty {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--tlr-color-bg, #f4f1ec);
+}
+
+// MONEY IS SET IN THE DISPLAY FACE (John, 2026-08-03) — the same declaration the product
+// page and the cart line already carry, so a price reads identically wherever it appears
+// (PQ-4). The console was the one surface still setting money in the UI sans.
+.price {
+  font-family: $tlr-wb-font;
+}
+
+.stock {
+  color: var(--tlr-color-text, #0f0d0b);
+  font-size: 0.9375rem;
+}

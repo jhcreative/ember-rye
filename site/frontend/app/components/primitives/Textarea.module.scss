@@ -1,0 +1,59 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px; // label sits tight to its control — one rhythm with TextInput (John, 2026-06-25)
+  position: relative; // anchor for the absolutely-positioned FieldError (PQ-12)
+}
+
+.input {
+  // Emphasis voice (Voice 2) — typed content reads in the brand's sans. The .mono
+  // code-buffer variant below keeps monospace deliberately.
+  font-family: var(--tlr-font-ui);
+  font-weight: $tlr-font-weight-demibold;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  padding: $tlr-space-2 $tlr-space-3;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: $tlr-color-bg;
+  resize: vertical;
+  line-height: 1.45;
+
+  // Single-edge focus — never a detached ring (policy).
+  @include tlr-field-focus;
+}
+
+// ── Editor config textareas match the input beside them (John, 2026-08-03) ───────
+// TextInput has carried a `.tlr-admin` size drop since 2026-07-10; Textarea never got the
+// matching rule, so in the editor a subtitle textarea rendered a whole step LARGER than the
+// title input directly above it. Fixed here, at the primitive, rather than in the one form
+// that showed it — every config textarea in the product has the same mismatch.
+// Height is deliberately NOT mirrored: a text input is a fixed control height, a textarea is
+// sized by its `rows`.
+:global(.tlr-admin) .input {
+  font-size: 0.875rem;
+}
+// EXCEPT Page Content blocks: authored content reads at its own value size, not the compact
+// config band — the same exception TextInput carries, kept in step with it.
+:global(.tlr-admin) :global(.tlr-blockstack) .input {
+  font-size: $tlr-font-size-value;
+}
+
+// The code-buffer face — monospace, lighter weight, tighter. For HTML/SCSS/JS.
+// AFTER the .tlr-admin rules above and matching their specificity, so a code buffer inside
+// the editor keeps its own smaller size instead of being dragged to the config size.
+.mono,
+:global(.tlr-admin) .mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", monospace;
+  font-weight: 400;
+  font-size: $tlr-font-size-sm;
+}
+
+.input[aria-invalid="true"] {
+  border-color: $tlr-color-status-error;
+  border-width: 2px;
+  padding: calc(#{$tlr-space-2} - 1px) calc(#{$tlr-space-3} - 1px);
+}

@@ -1,0 +1,150 @@
+@use "../../styles/tokens" as *;
+
+// FEEDS-03b — the Static/Custom surface: a generic records grid + the handlebars composer.
+// Shares the import/section voice with ReviewsEditor (imported alongside as `s`).
+
+.fieldAdd {
+  display: flex;
+  align-items: center;
+  gap: $tlr-space-2;
+}
+.fieldAddInput {
+  box-sizing: border-box;
+  height: $tlr-control-height;
+  padding: 0 $tlr-space-2;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  background: $tlr-color-bg;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+}
+.fieldAddInput:focus-visible {
+  border-color: var(--tlr-color-focus-ring, #0066cc);
+  box-shadow: inset 0 0 0 1px var(--tlr-color-focus-ring, #0066cc);
+  outline: 2px solid transparent;
+}
+
+// The records grid — an edge-to-edge box that scrolls horizontally when the columns
+// out-run the frame (PQ-15), rather than squeezing cells.
+.gridScroll {
+  overflow-x: auto;
+  // BACKLOG-0268: the grid answers to its own width; below 640px each record stacks (below).
+  container: tlr-records / inline-size;
+}
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+}
+.grid th {
+  padding: $tlr-space-1 $tlr-space-2;
+  text-align: left;
+  font-family: $tlr-wb-font-util;
+  font-weight: $tlr-font-weight-util;
+  font-size: $tlr-font-size-sm;
+  color: $tlr-color-text;
+  border-bottom: 1px solid $tlr-color-border;
+  white-space: nowrap;
+}
+.grid td {
+  padding: 2px $tlr-space-1;
+  vertical-align: middle;
+}
+.cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 8rem;
+  height: $tlr-control-height;
+  padding: 0 $tlr-space-2;
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-value;
+  color: $tlr-color-heading;
+  background: $tlr-color-bg;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+}
+.cell:focus-visible {
+  border-color: var(--tlr-color-focus-ring, #0066cc);
+  box-shadow: inset 0 0 0 1px var(--tlr-color-focus-ring, #0066cc);
+  outline: 2px solid transparent;
+}
+
+// Composer — field-token chips + the code editors + a live preview.
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-2;
+}
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: $tlr-space-1;
+}
+.chip {
+  font-family: $tlr-wb-font;
+  font-size: $tlr-font-size-sm;
+  padding: 2px $tlr-space-2;
+  color: $tlr-color-heading;
+  background: $tlr-color-editor-card;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: var(--tlr-color-focus-ring, #0066cc);
+}
+.editorHost {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: $tlr-space-1;
+}
+.previewFrame {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid $tlr-color-border;
+  border-radius: $tlr-radius-sm;
+  background: #fff;
+}
+
+// BACKLOG-0268 — below 640px of its own width, a record is a block of labelled fields, one per
+// line at the full width, and the grid never scrolls sideways. The field name moves from the
+// header onto each input as its caption (`data-label`); the inputs keep their aria-labels.
+@container tlr-records (max-width: #{$tlr-breakpoint-mobile - 1px}) {
+  .grid,
+  .grid tbody,
+  .grid tr,
+  .grid td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .grid thead {
+    display: none;
+  }
+  .grid tr {
+    padding-block: $tlr-space-2;
+    border-bottom: 1px solid $tlr-color-border;
+  }
+  .grid td {
+    padding: 2px 0;
+  }
+  .grid td[data-label]::before {
+    content: attr(data-label) / ""; // visual only: the input's own label names it (review A-1)
+    display: block;
+    font-family: $tlr-wb-font-util;
+    font-weight: $tlr-font-weight-util;
+    font-size: $tlr-font-size-sm;
+    color: $tlr-color-text-subtle;
+  }
+  .cell {
+    min-width: 0;
+  }
+}

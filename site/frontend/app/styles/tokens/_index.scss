@@ -1,0 +1,27 @@
+// Design tokens — the app-wide SCSS values every component/primitive imports.
+//
+// Usage from a component or primitive stylesheet (depth varies):
+//   @use "../styles/tokens" as *;
+//   .thing { color: $tlr-color-text; background: $tlr-color-brand-primary; }
+//
+// Tokens are SCSS values (compile-time). The brand color and the dark-mode
+// palette reach the browser as CSS custom properties (see app.scss) so they can
+// change at runtime without a rebuild; everything else is a plain SCSS value.
+//
+// THE PER-INSTANCE TASTE ROUTE (BACKLOG-0003 / ADR-0064) does NOT happen here.
+// `_taste-generated.scss` is written per site by `tools/theme/emit-taste.mjs`, and each token
+// module `@use`s it DIRECTLY — layout, typography and motion each read the values they need.
+//
+// It was written as `@forward "layout" with (…)` first, which reads better and does not work:
+// `mixins/_breakpoints.scss` does `@use "../tokens/layout"` on its own, so on any entry point
+// that reaches breakpoints first, layout is already loaded and Sass refuses to configure a
+// module twice ("This module was already loaded"). Compiling `app.scss` alone never hit that
+// order; the Docker build, which compiles every component stylesheet, did — one more for the
+// list of things only the truth-pass catches.
+//
+// Reading the generated values directly has no load order at all, so it cannot come back.
+@forward "colors";
+@forward "typography";
+@forward "layout";
+@forward "motion";
+@forward "workbench";

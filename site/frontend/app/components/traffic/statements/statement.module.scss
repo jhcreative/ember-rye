@@ -1,0 +1,259 @@
+@use "../../../styles/tokens" as *;
+@use "../../../styles/mixins" as *;
+
+// The statement page and its print stylesheet (BACKLOG-0265 S5; Jony §1.8, §5.2–5.4, §6, §7.4).
+// Light only (D-45). Data ink is fixed tokens, never a brand token. Figures are tabular.
+//
+// THE PRINT IS THE PDF (§5.4, D-42): US Letter, content flows across N sheets, nothing is scaled
+// to fit (the writer-kit rule). This sheet loads only with the statement route, and its
+// chrome-hiding rules are further scoped to a document that holds a statement (`:has(.sheet)`),
+// so they can never reach another Workbench page's print.
+//
+// BUDGET (C-16: route CSS ≤ 4 KB gz for the Traffic tab and this page together). Each mixin is
+// included once on a selector list rather than once per rule: gzip folds repeated text, but not
+// the whole declaration blocks a mixin expands to.
+
+.sheet {
+  position: relative;
+  max-width: 760px;
+  padding-block: $tlr-space-4 $tlr-space-8;
+  color: $tlr-color-text;
+  font-variant-numeric: tabular-nums;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: $tlr-space-5;
+}
+.back,
+.print {
+  @include tlr-util-link;
+}
+.back,
+.print {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; // the 44px touch floor (§8.4) as the box itself, not a pseudo-element
+}
+.print {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+// ---- Title block + the Closed stamp (§5.3, D-44) ----------------------------------------------
+.titleBlock {
+  position: relative;
+  padding-inline-end: 11rem; // the stamp's room; the stamp never covers a word
+  h1 {
+    margin: 0;
+  }
+  p {
+    margin: $tlr-space-1 0 0;
+  }
+}
+.site,
+.closed,
+.caption,
+.empty,
+.n {
+  color: $tlr-color-text-subtle;
+}
+.site {
+  display: block;
+  font-size: $tlr-font-size-base;
+}
+.site,
+.period,
+.closed,
+.stamp,
+.table,
+.error {
+  font-family: $tlr-wb-font-util;
+}
+.closed {
+  font-size: $tlr-font-size-sm;
+}
+.stamp {
+  position: absolute;
+  top: 0;
+  right: $tlr-space-1; // the −3° corners stay inside the measure (and the page)
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid $tlr-color-neutral-ink;
+  border-radius: $tlr-radius-control;
+  padding: $tlr-space-2 $tlr-space-3;
+  font-weight: $tlr-wb-weight-strong;
+  letter-spacing: 0.08em;
+  color: $tlr-color-neutral-ink;
+  transform: rotate(-3deg); // static: the one concession to "stamp", and it prints
+}
+.stamp {
+  print-color-adjust: exact;
+}
+// §7.4: once per viewer per statement, opacity + scale; the rotation is in both keyframes (the
+// `to` state is the element's own transform).
+.stampIn {
+  animation: tlr-statement-stamp var(--tlr-motion-reveal) var(--tlr-motion-ease) both;
+}
+@keyframes tlr-statement-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stampIn {
+    animation: none;
+  }
+}
+
+.opening,
+.prose,
+.list,
+.empty {
+  max-width: 68ch;
+  margin: $tlr-space-2 0 0;
+  font-family: $tlr-wb-font;
+  font-weight: $tlr-wb-weight;
+}
+.opening {
+  margin-top: $tlr-space-5;
+}
+.section {
+  margin-top: $tlr-space-6;
+  h2 {
+    margin: 0;
+    border-bottom: 1px solid $tlr-color-border;
+  }
+  h3 {
+    margin: $tlr-space-4 0 0;
+  }
+}
+.section h2,
+.section h3,
+.table thead th,
+.table th[scope="rowgroup"] {
+  @include tlr-caption-label;
+}
+
+// ---- Tables: totals, pages, fetches, broken links ----------------------------------------------
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  th,
+  td {
+    padding: $tlr-space-1 $tlr-space-2;
+    text-align: end;
+    font-weight: $tlr-wb-weight-medium;
+  }
+  th:first-child {
+    padding-inline-start: 0;
+    overflow-wrap: anywhere;
+  }
+  th:first-child,
+  .text {
+    text-align: start;
+  }
+  thead th,
+  th[scope="rowgroup"] {
+    letter-spacing: 0; // a dense header row (the mixin's own note)
+    padding-top: $tlr-space-3;
+  }
+  tbody td:not(.text) {
+    font-family: $tlr-wb-font;
+    font-weight: $tlr-wb-weight;
+    color: $tlr-color-heading;
+  }
+  tbody tr + tr {
+    border-top: 1px solid $tlr-color-border;
+  }
+  tfoot {
+    border-top: 1px solid $tlr-color-neutral-ink; // the reconciliation rule (§5.2)
+  }
+}
+.subtle th {
+  color: $tlr-color-text-subtle;
+}
+.daily {
+  width: 9rem;
+}
+.list {
+  padding-inline-start: 1.25rem;
+}
+.error {
+  color: $tlr-color-status-error;
+}
+.vh {
+  @include tlr-visually-hidden;
+}
+
+// ---- Phone (§1.8): one column; the stamp drops under the title; Daily hides below 640 ----------
+@include tlr-mobile {
+  .titleBlock {
+    padding-inline-end: 0;
+  }
+  .stamp {
+    position: static;
+    width: max-content;
+    margin-top: $tlr-space-3;
+  }
+  .daily {
+    display: none;
+  }
+}
+
+// ---- Print: the PDF (§5.4, D-42, D-51) -------------------------------------------------------
+@page {
+  size: letter;
+  margin: 0.6in 0.6in 0.75in;
+  font: 8pt sans-serif; // the margin boxes inherit from the page context
+  color: #646464;
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+  }
+}
+@media print {
+  // The Workbench chrome (header, tab bar, footer, toasts), only on a document holding a statement.
+  :global(body):has(.sheet)
+    :is(:global(.tlr-site-header), :global(.tlr-workbench-footer), :global(nav), :global([role="region"])),
+  .toolbar,
+  .notes a {
+    display: none !important;
+  }
+  // The editor is a 100dvh frame whose tab panel scrolls (workbench.scss); on paper that frame
+  // would clip the statement to its first sheet. Unframe it so the document flows.
+  :global(body):has(.sheet),
+  :global(body):has(.sheet) :is(:global(.tlr-admin-tabpanel), :global(.tlr-admin), :global(main)) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important; // $tlr-color-editor-card: no editor-panel tint on paper
+  }
+  .sheet {
+    max-width: none;
+    padding: 0;
+    font-size: 10.5pt;
+  }
+  .table td {
+    font-size: 11pt;
+  }
+  .stampIn {
+    animation: none;
+  }
+  .section h2 {
+    break-after: avoid;
+  }
+  .table thead {
+    display: table-header-group; // headers repeat on a continued table
+  }
+  // A kind-group (§5.2) stays together; a long single-body table (top pages) may break.
+  .table tbody:has([scope="rowgroup"]),
+  .table tr {
+    break-inside: avoid;
+  }
+}

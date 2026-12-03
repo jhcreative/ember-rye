@@ -1,0 +1,760 @@
+// Blog post-detail styling (BLOG-10). GLOBAL (not a CSS module) on purpose: the post
+// template is emitted as an HTML STRING through the ADR-0046 `pageBody` seam, so its class
+// names must survive as written — a hashed CSS-module class could never reach a server
+// -rendered string (the product-template.scss posture). The names are `tlr-post-*`,
+// module-scoped by prefix, and this file is side-effect imported by the blog module entry so
+// it ships only with an --module blog instance (core carries no blog CSS).
+//
+// Uses the Tailor runtime tokens (--tlr-*) only — no module colour system, no reset. Container
+// geometry in px (PQ-16); type + inner spacing in rem. The page column already owns the
+// reading measure + the mobile L/R gutter (app.scss), so nothing here sets a width or a
+// negative margin (`feedback_avoid_negative_margins`) — the post inherits the column's air.
+
+@use "../../styles/tokens" as *; // BACKLOG-0056: breakpoints read the tokens, not their values
+
+.tlr-post {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  // Air under the Newer/Older pager (John, 2026-07-28). `.tlr-post-nav` carries a top rule and
+  // 20px above it but nothing below, so the last thing on the page sat directly on the dark
+  // footer with no breath between them. The value matches the blog INDEX's own bottom space
+  // (BlogIndex.module.scss `.index` — 48px, stepping to 32px below desktop), so a post and the
+  // list it came from end on the same rhythm. It lives on the post WRAPPER rather than on the
+  // nav: it is the page's closing space, and it still applies to a post that has no adjacent
+  // sibling and therefore renders no pager at all.
+  padding-block-end: 48px;
+}
+
+// Below the desktop breakpoint the closing space steps down with the index's (32px there),
+// keeping the two surfaces in step on a phone as well.
+@media (max-width: ($tlr-breakpoint-desktop - 0.02px)) {
+  .tlr-post {
+    padding-block-end: 32px;
+  }
+}
+
+// ── The cover — SQUARE, 1:1 (BACKLOG-0179, John 2026-09-21: "all images are 1:1 that we use for
+// cover and above the fold"). On a phone it is the column's width, in flow after the byline
+// (the ticket's phone order: h1, byline/date, cover, body); at desktop it is the 400px right
+// column of the fold (below). The served rendition is already 1:1-cropped by the backend; the
+// aspect-ratio box reserves its slot so the column does not reflow as it decodes (CLS — BP-3).
+//
+// A COLUMN, at every width, so the caption (0342) sits under the picture and the picture
+// centres in its slot (BACKLOG-0377): a portrait is narrower than the fold's 400px column, and
+// a caption can only centre on a picture that centres on the same line. A square or landscape
+// cover fills the column, so nothing about it moves.
+.tlr-post-featured {
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+// BACKLOG-0342 — the cover's caption and credit, in the image block's caption voice
+// (`.tlr-image-caption` in app.scss, one voice for every caption in the column; a module
+// stylesheet cannot @extend core's, so the declarations are restated from the same tokens).
+// The caption first, the credit on its own line after it.
+//
+// CENTRED UNDER THE PICTURE, at every width (BACKLOG-0377, John 2026-10-05: "center align
+// captions in these posts as in botanicals and inline below already does correctly"). It was
+// left in the desktop fold, on the reasoning that the fold reads top-left down; but a caption
+// belongs to its picture, not to the fold, and every other caption on the site centres on its
+// picture (`.tlr-image-caption`, John 2026-09-22). One caption voice.
+//
+// AT THE PICTURE'S WIDTH, like a whole-image block's caption (`.tlr-image-figure--contain`):
+// capped by the same `--tlr-cover-w/-h` formula that sizes the <img> (below), which the figure
+// carries for both, so a portrait's caption wraps at the portrait's edges rather than the
+// column's. Without the pair the cap is invalid at computed-value time — `unset`, so `none` —
+// and the caption spans the column, still centred on the (centred) picture.
+.tlr-post-featured-caption {
+  width: 100%;
+  max-width: min(100%, 92vw, calc(400px * var(--tlr-cover-w) / var(--tlr-cover-h)));
+  text-align: center;
+  margin-top: $tlr-space-2;
+  color: $tlr-color-text-muted;
+  font-family: $tlr-font-ui;
+  font-size: $tlr-font-size-sm;
+  line-height: 1.4;
+}
+.tlr-post-featured-text,
+.tlr-post-featured-credit {
+  display: block;
+}
+.tlr-post-featured-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+// The WHOLE picture, landscape or portrait (John, 2026-09-21) — no crop: the uncropped
+// rendition at its own aspect, capped at the column's 400px on BOTH axes so a portrait never
+// makes the fold taller than a square would. On a phone the column's width is the cap.
+.tlr-post-featured-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 400px;
+  border-radius: 6px; // controls/media carry the tight radius (PQ-17)
+  // THE RESERVED BOX IS THE FINAL BOX (BACKLOG-0204). The rules above size the cover from its
+  // own pixels, so before they arrive it is 0 x 0 and the post body jumps down by the cover's
+  // height when it decodes (0.16 CLS on rockstarblends.com). When the template knows the
+  // cover's shape it sets `--tlr-cover-w/-h` on the figure, which the <img> inherits
+  // (blog-post-body.ts; the caption reads them too, BACKLOG-0377), and these two
+  // lines write the geometry the loaded picture would have reached on its own:
+  //
+  //   width   = the smallest of
+  //               100%                — the column (the `max-width` above, stated again);
+  //               92vw                — the `sizes` slot below the fold's breakpoint
+  //                                     (index.ts FEATURED_SIZES; at desktop the 400px figure
+  //                                     is already the smaller). The seam only sends a size for
+  //                                     a source ≥ the 900w rendition (text-led and plain posts;
+  //                                     an image-led cover sends it at any width, 0518), so the picture's natural
+  //                                     width IS the slot on every device;
+  //               400px × W / H       — the width at which the height meets the 400px cap;
+  //   height  = width × H / W         — via aspect-ratio, so `max-height` never has to bite.
+  //
+  // WHEN THE PAIR IS ABSENT (no cover size, or a text-led/plain source narrower than 900px; 0518) both declarations
+  // are invalid at computed-value time, which CSS defines as `unset`: width falls back to
+  // `auto` and aspect-ratio to `auto` — the cover renders exactly as the rules above say, as
+  // it did before this block existed. Degraded to the old behaviour, never to a guessed box.
+  width: min(100%, 92vw, calc(400px * var(--tlr-cover-w) / var(--tlr-cover-h)));
+  aspect-ratio: var(--tlr-cover-w) / var(--tlr-cover-h);
+}
+
+// ── The cover as a control (BACKLOG-0503) ───────────────────────────────────────────────────
+// Under a feature tag with its lightbox on, the picture sits in a <button> that opens it in the
+// house lightbox (cover-zoom.ts). The button draws nothing of its own: no border, no ground, no
+// padding, so the picture is the control and its reserved box is the same box (PQ-33). It takes
+// the picture's own width, by the same formula `.tlr-post-featured-img` uses below, so its focus
+// ring and its hit area are the picture's edges, not the column's. The <img> inside inherits the
+// `--tlr-cover-w/-h` pair through it, and its `100%` now reads the button, which is that width.
+// Without the pair the width is invalid at computed-value time (`auto`), and the button
+// shrink-wraps the picture, centred by the figure's column.
+.tlr-post-featured-zoom {
+  display: block;
+  max-width: 100%;
+  width: min(100%, 92vw, calc(400px * var(--tlr-cover-w) / var(--tlr-cover-h)));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px; // the picture's radius, so the focus ring follows its corners
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #0b5bd0);
+    outline-offset: 3px;
+  }
+}
+// The zoom-in cursor says what a click does, on a pointer that has a cursor to show.
+@media (pointer: fine) {
+  .tlr-post-featured-zoom {
+    cursor: zoom-in;
+  }
+}
+// In the lightbox, the credit rides under the caption in the zoom's one figcaption (a flex
+// column, BACKLOG-0502), a step quieter than the caption. White on the zoom's black scrim.
+.tlr-post-cover-zoom-credit {
+  font-size: $tlr-font-size-sm;
+  color: rgba(255, 255, 255, 0.85);
+
+  &[hidden] {
+    display: none;
+  }
+  a {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+.tlr-post-cover-zoom .tlr-gallery-zoom-caption-text[hidden] {
+  display: none;
+}
+
+// ── THE FOLD (BACKLOG-0179, John's pairing session, 2026-09-21) ─────────────────────────────
+// "Above the fold on a single blog post should be a section panel with a 400px image right and
+// the summary, TOC and listen links all on the left; the title should be left justified."
+//
+// The panel is a GRID over the article at desktop: the 400px square cover takes the right
+// column and spans the fold's rows; the byline, the tag row, the LEAD section (the summary
+// paragraph and its Listen CTAs — the post's first block) and the TOC block stack in the left
+// column; every later block spans both columns below, at the reading measure app.scss already
+// gives a text-only Section. `display: contents` on `.tlr-post-body` is what lets the grid reach
+// the blocks core rendered inside it — the module receives them as one string (ADR-0046) and
+// never splits rendered HTML; the composition is CSS, the DOM is the phone order.
+//
+// The cover spans FOUR rows (byline, tags, lead, TOC). A post with fewer left items leaves the
+// missing rows at zero height (min-content of nothing), so the first full-width block still
+// begins under the cover's bottom edge — the fold ends where the picture ends, whatever the
+// post has to say beside it. Container geometry in px (PQ-16).
+//
+// FEATURE POSTS ONLY (BACKLOG-0403, John 2026-10-08). The fold used to apply to every post, so a
+// general one (an event, a science note) opened in the left grid column beside an empty cover
+// slot, its text-only lead section off the reading measure's centre. Now it is the FEATURE
+// template's: podcast and botanicals are "the exception to general event or science rule" —
+// "basically those two categories get the one template, the rest get core template with no
+// overrides". Which posts those are is a flag on the site-level tag (`feature_layout`); the
+// template marks the article `tlr-post--feature` when any of the post's tags carries it, and
+// every rule in this block is scoped to that class. An unflagged post gets none of them.
+//
+// SPECIFICITY under the scope: each selector gains one class (`.tlr-post--feature`). Where a
+// selector was DOUBLED to beat a same-specificity base rule later in this file, the doubling is
+// kept: it still states the intent (win on specificity, never on source order), and the extra
+// class only widens the margin.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-post.tlr-post--feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    // Three content rows for the fold's left stack (byline, lead, TOC), then the flexible row
+    // the cover's leftover height lands in (see `.tlr-post-featured` below); every later row
+    // is content. The tags left the fold for the foot (John, 2026-09-21).
+    grid-template-rows: repeat(3, min-content) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 40px;
+    row-gap: 24px;
+    align-items: start;
+  }
+  // Class doubled: the base `.tlr-post-body { display: flow-root }` follows this block in
+  // source order and would win at equal specificity — measured on rsb-989: the body stayed
+  // ONE grid item in the left column and every block sat beside the cover. (The feature scope
+  // already outranks it; the doubling stays as the statement of intent, see above.)
+  .tlr-post--feature .tlr-post-body.tlr-post-body {
+    display: contents;
+  }
+  // The cover spans the left column's three fold rows (byline, lead, TOC) PLUS an empty
+  // flexible fourth row. The fifth row is the point (John, 2026-09-21: "have that section flex
+  // align start to the top"): a spanning item's height is distributed across the tracks it
+  // spans, so without it a 400px cover beside a 300px stack stretched the stack's rows and
+  // opened a gap between the listen row and the TOC. With a `1fr` row at the end of the span
+  // the leftover goes THERE, the content rows stay at min-content, the left stack sits flush
+  // to the top, and the first full-width block still begins under the cover's bottom edge.
+  // A stack taller than the cover leaves the flexible row at zero.
+  .tlr-post--feature .tlr-post-featured {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: 400px;
+  }
+  .tlr-post--feature .tlr-post-meta,
+  .tlr-post--feature .tlr-post-body > .tlr-section--lead:first-child,
+  .tlr-post--feature .tlr-post-body > .tlr-toc {
+    grid-column: 1;
+    // LEFT, not centred (John): the fold's items hug the left edge of the left column. The
+    // lead Section keeps the reading measure app.scss gives it; only its centring goes.
+    margin-inline: 0;
+    justify-self: start;
+    text-align: left;
+    width: 100%;
+  }
+  .tlr-post--feature .tlr-post-body > :not(.tlr-section--lead:first-child):not(.tlr-toc),
+  .tlr-post--feature .tlr-post-tags,
+  .tlr-post--feature .tlr-post-nav {
+    grid-column: 1 / -1;
+  }
+  // "All on the left" (John): the fold's items hug the left column's edge, overriding the
+  // CENTRED defaults each of them carries elsewhere — the byline (this file's own base rule,
+  // later in the file), the tag row, the lead Section's CTA row (core `.tlr-section-cta`),
+  // the TOC summary and its list (core `.tlr-disclosure-summary` / `.tlr-toc-list`). Class
+  // doubled where the same-specificity base rule follows this block in source order.
+  .tlr-post--feature .tlr-post-meta.tlr-post-meta {
+    text-align: left;
+  }
+  .tlr-post--feature .tlr-post-body > .tlr-section--lead:first-child .tlr-section-cta,
+  .tlr-post--feature .tlr-post-body > .tlr-toc > .tlr-disclosure-summary {
+    justify-content: flex-start;
+  }
+  // BACKLOG-0428 — the list follows its summary. Only the summary rule was written, so the label
+  // sat left over a centred list. Core centres every TOC list and drops the h3 indent to keep it
+  // centred; on the left the indent is the level cue again. Class doubled: core's same-weight
+  // rule, no `!important`. The editor preview has its own rule and is untouched.
+  .tlr-post--feature .tlr-post-body > .tlr-toc .tlr-toc-list.tlr-toc-list {
+    text-align: left;
+  }
+  .tlr-post--feature .tlr-post-body > .tlr-toc .tlr-toc-list .tlr-toc-item--h3 {
+    padding-inline-start: $tlr-space-4;
+  }
+}
+
+// ── THE IMAGE-LED COMPOSITION (BACKLOG-0505, John's piece page on heather-reilly.com) ────────
+// A tag's feature layout set to `image-led`: on a portfolio or shop post the photograph IS the
+// work, so it takes the larger column. Cover left (1.6fr), the page head (eyebrow and title),
+// byline, lead section and TOC beside it (1fr); every later block below; the nav last. Under the
+// compose breakpoint (900px) it stacks in DOM order, which is image first.
+//
+// Its own class, NOT `.tlr-post--feature`: the text-led fold's rules above never meet it, so the
+// two compositions cannot fight over a track, and neither needs to out-specify the other. The
+// head is core's, drawn INTO the article (lib/page-head-slot, `.tlr-page-head`), so the title is
+// on this grid as an ordinary item: no wrapper of core's is flattened, no selector reaches above
+// the article. `display: contents` stays where the fold already uses it, on the module's own
+// `.tlr-post-body`, so the lead section can sit beside the cover while later blocks run below.
+//
+// THE COVER, at every width: the whole photograph (no crop), never taller than the viewport less
+// the pinned header and a breath. With the `--tlr-cover-w/-h` pair (BACKLOG-0204) the width is
+// the smaller of the column and the height cap times the picture's aspect, and aspect-ratio
+// reserves the box, so nothing moves when it decodes (PQ-33). Without the pair both lines are
+// invalid at computed-value time and the picture takes its own size, capped the same way. The
+// button (BACKLOG-0503) and the caption take the same width, so the focus ring and the caption
+// follow the picture's edges. Only covers the template knows are image-led are touched.
+.tlr-page-column:has(.tlr-post--image-led) {
+  // The page opens wider than the 1100px content column: the picture is the page (HRH: 1280).
+  --tlr-page-max: 1280px;
+}
+.tlr-post--image-led {
+  --tlr-post-cover-share: 1.6fr; // the ratio token: the cover's column : the text's
+  --tlr-post-text-share: 1fr;
+  --tlr-post-cover-cap: calc(100svh - var(--tlr-bar-h, 50px) - 48px); // the pinned bar (0507)
+  // The air a page title takes under the header (`.tlr-page-title-display`'s top margin): the
+  // photograph now opens the page, so it takes that air instead of sitting on the header.
+  margin-block-start: $tlr-space-6;
+}
+// In the head drawn inside the post, the article's own gap is the rhythm under the title.
+.tlr-post--image-led > .tlr-page-head > .tlr-page-title-display {
+  margin-bottom: 0;
+}
+.tlr-post--image-led > .tlr-page-head > .tlr-page-subtitle {
+  margin-top: $tlr-space-3;
+  margin-bottom: 0;
+}
+.tlr-post--image-led .tlr-post-featured-img,
+.tlr-post--image-led .tlr-post-featured-zoom,
+.tlr-post--image-led .tlr-post-featured-caption {
+  max-width: 100%;
+  width: min(100%, calc(var(--tlr-post-cover-cap) * var(--tlr-cover-w) / var(--tlr-cover-h)));
+}
+.tlr-post--image-led .tlr-post-featured-img {
+  max-height: var(--tlr-post-cover-cap);
+}
+
+@media (min-width: ($tlr-compose-tablet + 1px)) {
+  // Only with a cover: a post without one has nothing to lead with and keeps the column.
+  .tlr-post.tlr-post--image-led:has(> .tlr-post-featured) {
+    display: grid;
+    grid-template-columns:
+      minmax(0, var(--tlr-post-cover-share))
+      minmax(300px, var(--tlr-post-text-share));
+    // head, byline, lead, TOC, then the flexible row the cover's leftover height lands in (the
+    // fold's own device): the text stack sits flush to the top whatever the picture's height.
+    grid-template-rows: repeat(4, min-content) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: clamp(32px, 4.5vw, 80px);
+    row-gap: 20px;
+    align-items: start;
+  }
+  .tlr-post--image-led:has(> .tlr-post-featured) .tlr-post-body {
+    display: contents;
+  }
+  .tlr-post--image-led .tlr-post-featured {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+  }
+  .tlr-post--image-led:has(> .tlr-post-featured) {
+    > .tlr-page-head,
+    > .tlr-post-meta,
+    > .tlr-post-body > .tlr-section--lead:first-child,
+    > .tlr-post-body > .tlr-toc {
+      grid-column: 2;
+      justify-self: start;
+      width: 100%;
+      min-width: 0;
+      margin-inline: 0;
+      text-align: left;
+    }
+    > .tlr-post-body > :not(.tlr-section--lead:first-child):not(.tlr-toc),
+    > .tlr-post-tags,
+    > .tlr-post-nav {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+  }
+  // The head beside the picture reads top-left down: eyebrow on the photograph's top edge, the
+  // title under it, left. Core's own head rules give the air and the voice.
+  .tlr-post--image-led > .tlr-page-head {
+    > .tlr-page-eyebrow {
+      margin-top: 0;
+      text-align: left;
+    }
+    > .tlr-page-title-display {
+      margin-bottom: 0;
+      text-align: left;
+      text-wrap: balance;
+    }
+    > .tlr-page-title-display:first-child {
+      margin-top: 0;
+    }
+    > .tlr-page-subtitle {
+      margin-inline: 0;
+      text-align: left;
+    }
+  }
+  // The rest of the words, at the reading measure, on the photograph's left edge rather than
+  // centred under the composition: one left axis down the page. The path below outranks core's
+  // centring of a text Section on a wide page by its real structure, not by repeating a class.
+  body:not([data-editor]) .tlr-page-column .tlr-post.tlr-post--image-led .tlr-post-body > .tlr-section {
+    margin-inline: 0;
+    > h2,
+    > h3,
+    > .tlr-section-eyebrow {
+      text-align: left;
+    }
+  }
+  // The tag row closes on the same left axis.
+  .tlr-post--image-led > .tlr-post-tags ul {
+    justify-content: flex-start;
+  }
+  // The lead's listen row (BACKLOG-0310) sits left with the text it belongs to.
+  .tlr-post--image-led .tlr-post-body > .tlr-section.tlr-listen-row {
+    justify-content: flex-start;
+  }
+  .tlr-post--image-led .tlr-post-body > .tlr-toc > .tlr-disclosure-summary {
+    justify-content: flex-start;
+  }
+  .tlr-post--image-led .tlr-post-body > .tlr-toc .tlr-toc-list.tlr-toc-list {
+    text-align: left;
+  }
+  .tlr-post--image-led .tlr-post-meta {
+    text-align: left;
+  }
+}
+
+// The LISTEN ROW (John, 2026-09-21: "display inline … keep the listen tiles on one line all
+// the way down to mobile as long as possible"): the lead section's CTAs — one per platform —
+// sit in ONE wrapping row under the summary at every width, and wrap only when the column
+// genuinely cannot hold them. The prose keeps the full width; only the CTA cells go inline.
+//
+// ONE RULE, TWO SURFACES (BACKLOG-0310, John 2026-10-01: "make them align"). Core marks the
+// row `tlr-listen-row` on the public section (section-render, because this module declares
+// `leadListenRow`) AND on the Content tab's lead Section editor (`.tlr-sec-editor`, from the
+// same predicate) — so the author's editor and the reader's page are laid out by this one
+// selector, not two copies that drift. `:is()` takes its argument's specificity, and the class
+// is doubled, so the row (0,3,0) outranks core's phone flex COLUMN on `.tlr-section` and the
+// editor's band rules (`.tlr-sec-editor[data-band]`, 0,2,0) without `!important`.
+// Left at desktop (the fold's left stack), centred in the one-column layout.
+//
+// Core marks the row only on a FEATURE post (BACKLOG-0403 — the blog's `leadListenRow` asks for
+// the feature flag), so this rule never meets a general post; it stays unscoped because the
+// editor's lead Section is not inside a `.tlr-post` and must match all the same.
+:is(.tlr-section, .tlr-sec-editor).tlr-listen-row.tlr-listen-row {
+  display: flex;
+  // Explicit ROW: core turns every `.tlr-section` into a flex COLUMN under 600px (so a
+  // floated figure can stack after the text); without this the pills stacked one per line
+  // on a phone — measured on rsb-989 at 390.
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  > :not(.tlr-section-cta) {
+    flex: 1 1 100%;
+  }
+  > .tlr-section-cta {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  // In a wrapping ROW the gap is the rhythm: core's phone button margin (its own stacked-column
+  // rhythm) goes, for a plain brand button in the row as much as for a pill.
+  > .tlr-section-cta .tlr-cta-button {
+    margin-bottom: 0;
+  }
+}
+// The editor follows the SAME screen rule (John, 2026-10-01: "Left, like the published post"):
+// a post's editor column is the reading measure (~790px, "Tablet" in the band readout), but on a
+// desktop screen the reader's fold puts this row on the left, so the author's does too. Keyed on
+// the viewport, not the preview band, for exactly that reason.
+// The page half is scoped to the feature post (BACKLOG-0403): left only where there IS a fold's
+// left stack. The editor half needs no scope — the editor marks the row only for a feature post.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-post--feature .tlr-post-body > .tlr-section.tlr-listen-row,
+  .tlr-sec-editor.tlr-listen-row.tlr-listen-row.tlr-listen-row {
+    justify-content: flex-start;
+  }
+}
+// Tighter between the pills on a phone (John, 2026-09-21: "reduce the whitespace between
+// listen links on mobile") — 8px, so a wrapped second row reads as the same cluster. The page
+// asks the viewport; the editor asks its preview band (it has no viewport of its own).
+@media (max-width: ($tlr-breakpoint-desktop - 0.02px)) {
+  .tlr-section.tlr-listen-row.tlr-listen-row {
+    gap: 8px;
+  }
+}
+.tlr-sec-editor.tlr-listen-row:is([data-band="phone"], [data-band="inline"]) {
+  gap: 8px;
+}
+
+// The LISTEN PILL (BACKLOG-0310 — was Rockstar's site layer, §8e; now the module's, from brand
+// tokens, so every blog draws it and the editor draws it too). Core emits it for a CTA in the
+// listen row whose href's HOST is a known platform: `.tlr-cta-button.tlr-cta-listen` with
+// `data-platform` and the platform's inline icon (lib/listen-platforms). The public page's <a>
+// and the editor's <button>/<span> carry the same classes, so this one rule draws all three.
+//
+//   ground   white — the pill is a quiet chip beside the summary, not a call to action;
+//   hairline the brand SECONDARY, 1px — light/warm colour is accent-only (colour discipline),
+//            and the hairline is decoration: the label and icon identify the control;
+//   label    the brand PRIMARY via `--tlr-btn-solid-bg`, which IS the primary exactly when white
+//            reads on it at AA — and contrast is symmetric, so then the primary reads on white
+//            at AA too (navy #1E2A38 on #fff = 14.6:1). A primary too pale for that falls back
+//            to the accessible blue (#0066cc on #fff = 5.57:1), the same rule every brand button
+//            follows. Never sub-AA, whatever the palette;
+//   icon     the PLATFORM's own colour mark (John, 2026-10-01: full-colour, as readers had from
+//            the site layer): decorative and aria-hidden, the label names the platform, so its
+//            colour carries recognition, not meaning; drawn by lib/listen-platforms.
+// Class doubled-up with `.tlr-cta-button` (0,2,0) so it outranks core's base button and its
+// phone resize (both 0,1,0) wherever this sheet lands in the cascade.
+.tlr-cta-button.tlr-cta-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0.9rem 0.4rem 0.55rem;
+  background: #fff;
+  color: var(--tlr-btn-solid-bg, #0066cc);
+  border: 1px solid var(--tlr-color-brand-secondary, #b06b3c);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  // Hover deepens the hairline to the label's colour instead of dimming the white ground
+  // (core's brightness filter would grey it): the same box, no shift, a clear "this is live".
+  &:hover {
+    filter: none;
+    border-color: currentColor;
+  }
+}
+// 22px — inside AC-4's 20–24px, sized by CSS (the SVG carries only a viewBox).
+.tlr-cta-listen .tlr-cta-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+// ONE COLUMN (below the fold's breakpoint): the pieces centre — title, byline, cover, the
+// listen row — the way a phone reads a masthead (John, 2026-09-21: "start centering stuff in
+// mobile"). The prose stays left: centred body copy is unreadable. The cover and its caption
+// need no rule here: they centre at every width (BACKLOG-0377, `.tlr-post-featured` above).
+
+// The TITLE is core's, above the article, centred by app.scss for every page. A POST's is
+// left-justified (John, 2026-09-21) — the fold reads top-left down, title first. A FLAT `:has()`
+// (never nested — the browser drops a nested one silently): the column that holds a post.
+// The article sits two wrappers down (`[data-page] > div > article`), so the match is on the
+// column that CONTAINS a post, and the title/eyebrow/subtitle are its direct children. Only
+// at the fold's own breakpoint: in one column the title centres with the rest (above).
+// And only beside a FOLD (BACKLOG-0403): a general post has none, so its title stays core's,
+// centred over the reading measure like every other page's.
+@media (min-width: $tlr-breakpoint-desktop) {
+  .tlr-page-column:has(.tlr-post--feature) > .tlr-page-title-display,
+  .tlr-page-column:has(.tlr-post--feature) > .tlr-page-eyebrow,
+  .tlr-page-column:has(.tlr-post--feature) > .tlr-page-subtitle {
+    text-align: left;
+  }
+}
+
+// The META line — author name + date on ONE CENTERED line, directly under the featured image
+// (top-of-screen stays content, PQ-9). The utility voice: muted, one line. No box, no rule —
+// data-ink (Tufte): the names ARE the ink. NO "By" (the name is the byline); the name reads
+// slightly stronger than the date so the author is the primary fact.
+.tlr-post-meta {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--tlr-color-text-muted, #585c64);
+}
+
+.tlr-post-byline {
+  font-weight: 600;
+  color: var(--tlr-color-text, #33373e);
+}
+
+// The middot between name and date — decorative punctuation (aria-hidden in the markup), quiet.
+.tlr-post-meta-sep {
+  margin: 0 0.25em;
+  color: var(--tlr-color-text-muted, #585c64);
+}
+
+.tlr-post-date {
+  // The <time> is inline in the meta line; nothing to style beyond inheriting the muted tone.
+  color: inherit;
+}
+
+// The authored block body (core-rendered). Blocks bring their own spacing; the wrapper only
+// establishes a block-formatting context so margins don't collapse through it. Empty body →
+// paints nothing AND takes no gap (an empty frame implying missing content is what PQ-5
+// forbids) — structurally present, visually absent, the ecom slot-5 posture.
+.tlr-post-body {
+  display: flow-root;
+}
+
+.tlr-post-body:empty {
+  display: none;
+}
+
+// ── Body image width cap — MODULE-ONLY CSS ─────────────────────────────────────────────
+// The UNIFORM 3:2 server-cropped body-image slot now lives in CORE (2026-07-28,
+// gallery-render.fullWidthImg → `?w&ar=3x2` + `.tlr-image-img { aspect-ratio: 3/2;
+// object-fit: cover }` in app.scss) — every page's image blocks crop identically and
+// the browser downloads a small pre-cropped rendition. The blog's earlier batch-A CSS
+// override of `.tlr-image-img` (aspect-ratio / object-fit / min-height / max-height) is
+// therefore REDUNDANT and was removed: one source of truth (core), not a duplicate.
+// What stays here is the ONE blog-specific rule core does not own — capping the slot to
+// a comfortable body width so a lone image never towers over the prose.
+.tlr-post-body {
+  .tlr-image-figure {
+    // Keep core's centred content-column measure; only cap the slot to a comfortable body width so
+    // a lone image never towers over the prose. Positive inset only.
+    max-width: 640px;
+  }
+}
+
+// ── Tag row — the post's tags as `/tag/{slug}` hub links (AC-10.03) ──────────────────
+// Moved UP to directly under the author/date line and CENTERED (2026-07-28): the chips sit as a
+// centered cluster in the post's masthead, wrapping when they overflow. Small pill affordances;
+// the reading measure of the body below is unchanged.
+// At the FOOT since 2026-09-21 (John: "move tags to the bottom of blog posts just above
+// older/newer") — where-to-next beside the pager, not masthead. CENTRED in the content column
+// (John, same session, second read): a cluster of chips between the body and the pager reads as
+// a closing mark, not a line item.
+.tlr-post-tags {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+// The SHARED chip treatment (change, 2026-07-28): border / radius / padding / font / voice
+// MATCH the index filter chips (BlogIndex.module.scss `.chip`) so the two chip families read as
+// one system — a pill in body voice, muted resting, link-ink hover. The ONE difference from the
+// index chip is the arrow: THIS post-page chip NAVIGATES to a `/tag/{slug}` HUB, so it carries a
+// small up-right Pointer (the affordance for "goes to a new page"); the index filter chip, which
+// toggles in place, carries none. inline-flex + gap seats that arrow beside the name.
+.tlr-post-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--tlr-color-border, rgb(0 0 0 / 14%));
+  border-radius: 999px; // pill — the shared chip form (matches the index filter chip)
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-decoration: none;
+  // Resting state RECEDES (PQ-11 depth-through-contrast): muted text on the page ground, no
+  // fill. It steps forward on interaction below.
+  color: var(--tlr-color-text-muted, #585c64);
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    // Active/hover COMES FORWARD: link ink + a hairline of fill lifts the chip off the ground.
+    color: var(--tlr-color-link, #0b5bd0);
+    border-color: var(--tlr-color-link, #0b5bd0);
+    background-color: var(--tlr-color-surface, rgb(0 0 0 / 3%));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #0b5bd0);
+    outline-offset: 2px;
+  }
+}
+
+// The nav arrow on a post-page tag chip (ADR-0019 Pointer) — points UP-AND-RIGHT, the affordance
+// for "this chip goes to a new page". The angle is -45deg, MATCHING the workbench Content tab's
+// "View" link Pointer (workbench.$slug.code.tsx `<Pointer angle={-45} …>`, the fixed off-axis
+// "view ↗" facing the primitive documents). The glyph is built as an inline SVG in the string
+// body (Pointer is React-only, unreachable from the `pageBody` HTML seam) using the SAME shared
+// POINTER_PATH the primitive draws, with the rotation applied inline; here we only size + colour
+// it. Decorative (aria-hidden). currentColor tracks the chip ink (recedes at rest, link on hover).
+.tlr-post-tag-arrow {
+  flex: 0 0 auto;
+  width: 0.7rem;
+  height: 0.7rem;
+  color: currentColor;
+}
+
+// ── Mobile "Tags" drawer (change #7) ─────────────────────────────────────────────────
+// ONE tag row at every width (BACKLOG-0199). The below-desktop "Tags" drawer that used to
+// replace this row — a `<details>` disclosure, a scrim, a panel and a second copy of the link
+// list — is gone: a post carries one to three tags, which fit, and a reader had to open a modal
+// to see what a post was tagged.
+
+// ── Prev/next post navigation (AC-10.04) ─────────────────────────────────────────────
+// The one deliberate OPPOSED-PAIR case (PQ-13 explicit override): NEWER docks left, OLDER
+// docks right, so the two directions read as a spread. A missing side leaves a spacer, so the
+// present side keeps its edge (never re-centres). A hairline rule above sets it apart from the
+// body without a box.
+.tlr-post-nav {
+  display: flex;
+  justify-content: space-between; // the opposed-pair override (PQ-13)
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tlr-color-border, rgb(0 0 0 / 12%));
+}
+
+.tlr-post-nav-spacer {
+  // Holds the empty side so the present link keeps its edge (no dead link, no re-centre).
+  flex: 0 0 auto;
+}
+
+.tlr-post-nav-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  text-decoration: none;
+  // Resting RECEDES; hover/focus projects (PQ-11).
+  color: var(--tlr-color-text, #33373e);
+  transition: color 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--tlr-color-link, #0b5bd0);
+
+    .tlr-post-nav-dir {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tlr-color-focus-ring, #0b5bd0);
+    outline-offset: 3px;
+  }
+}
+
+// The direction label — now the ONLY visible text ("Newer" / "Older"). It is a generic utility
+// label, so it wears the design system's LABEL/UTILITY voice (John, 2026-07-28): Roboto Condensed
+// (--tlr-font-util), UPPERCASE, with the caption letter-spacing. The post title moved to the
+// link's aria-label (assistive tech still hears which post it leads to).
+.tlr-post-nav-dir {
+  font-family: var(--tlr-font-util, "Roboto Condensed", system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+// The direction arrow (← / →) — decorative (aria-hidden in the markup), the same directional cue
+// the index pager carries; it steps forward on hover with the label (PQ-11 via the link colour).
+.tlr-post-nav-arrow {
+  font-size: 0.875rem;
+  line-height: 1;
+  color: inherit;
+}
+
+// ── ONE MEASURE IN A POST (BACKLOG-0564, PO1) ──────────────────────────────────────────────────
+// A Section with a picture opens the page to the content width (`tlr-layout-wide`), so a post that
+// set a picture beside its second section jumped from the reading measure to 1100px mid-read. In a
+// post (not an image-led one, which is wide on purpose), a picture section keeps the measure: the
+// figure floats inside the same column the words read in.
+.tlr-post:not(.tlr-post--image-led) .tlr-section--has-image {
+  max-width: $tlr-measure;
+  margin-inline: auto;
+}

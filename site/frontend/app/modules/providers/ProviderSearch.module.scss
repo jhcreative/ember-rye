@@ -1,0 +1,1109 @@
+// Providers directory styling (MOD-01). Uses the Tailor runtime tokens
+// (--tlr-color-*, --tlr-font-*) so the surface inherits the instance theme — no
+// module-owned colour system, no reset (AC-01.16). Container geometry in px
+// (PQ-16); type/inner spacing in rem.
+//
+// Literal px throughout with the token named in a comment, because core's spacing is
+// compile-time SCSS rather than custom properties — matched by value. BREAKPOINTS are the
+// exception (BACKLOG-0056): a breakpoint written by value is the drift the doctrine exists to
+// stop, and this file is compiled inside the instance (vendored to app/modules/), where the
+// token module resolves — so the media queries read the tokens and mixins.
+//
+// ─────────────────────────────────────────────────────────────────────────────
+// THE CARD HAS FOUR REGIMES (John, 2026-08-10). Two axes move independently: how
+// many cards sit in a row, and whether each card is itself left/right.
+//
+//   < 640          1 column   VERTICAL     portrait 280px — one face at a time
+//   640 – 1023     1 column   LEFT/RIGHT   portrait 300px — the full-width reading card
+//   1024 – 1599    3–4 cols   VERTICAL     portrait 260px — room for a row, not for
+//                                          each card to be side-by-side inside itself
+//   ≥ 1600         3 cols     LEFT/RIGHT   portrait 250px — both, at last
+//
+// The middle regime is the one that surprises people, so: a 250px-tall portrait is
+// 200px wide, and beside a readable text column that needs ~490px of card. Three of
+// those plus gaps do not fit until ~1600px — which is why the module asks for a
+// 1680px content column (ModuleEntry.pageWidth) and why the third breakpoint exists
+// at all ($tlr-breakpoint-wide). Below that width the honest move is to stack.
+//
+// BOXED: one hairline border, transparent until hover, then white with a lift. The
+// excerpt clamp is NOT constant across the regimes — a left/right card has a 250–300px
+// portrait beside it and would otherwise sit next to a column of dead space, so it runs
+// long (6–7 lines); a vertical card sits above its text and stays at 3.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@use "../../styles/tokens" as *; // BACKLOG-0056: breakpoints read the tokens, not their values
+@use "../../styles/mixins" as *;
+
+.directory {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+// ── STICKY SECONDARY HEADER (John, 2026-08-15) ────────────────────────────────
+// Invisible and inert at rest — opacity AND pointer-events both driven off
+// --providers-sticky-p (written by useStickyHeaderProgress in the component, one write
+// per scroll frame; see that function's own comment for why this mirrors core's hero
+// settle architecture rather than a discrete CSS transition). Fades in once the filter
+// row scrolls out from under the hero's own docked band, so a reader deep in the results
+// still has "Providers" and their own active narrowing in view.
+//
+// 50px ($hero-bar-min, core hero-shell.scss) — pins directly under the hero's docked
+// band, never over it. z-index 50 sits just below the hero's own nav (52) for the same
+// reason: this bar echoes state, it does not compete with the site's real chrome.
+.stickyHeader {
+  position: fixed;
+  top: 50px;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px;
+  background: var(--tlr-color-bg, #fbfaff);
+  border-bottom: 1px solid var(--tlr-color-accent, #1e2a38);
+  opacity: var(--providers-sticky-p, 0);
+  // A small settle-in, not a hard cut — 8px of upward travel as it fades, the same
+  // "arriving" character (motion as a small vertical settle alongside opacity) the hero's
+  // own chrome uses, at a scale that fits an 8px-tall event instead of a full viewport one.
+  transform: translateY(calc((1 - var(--providers-sticky-p, 0)) * -8px));
+  pointer-events: none;
+
+  &[data-sticky-visible] {
+    pointer-events: auto;
+  }
+}
+
+.stickyHeaderInner {
+  display: flex;
+  flex-wrap: wrap; // narrow screens (John, 2026-08-15) — never a horizontal scroll here
+  align-items: center;
+  justify-content: center;
+  gap: 8px; // $tlr-space-2, matching .optionRow's own gap
+  max-width: 100%;
+}
+
+// Display face (John, 2026-08-15) — "Providers" in consistent typography means the SAME
+// voice `.card .name` already uses for this module's one other heading-weight moment, not
+// a third font choice invented for a header that only exists on scroll.
+.stickyHeaderTitle {
+  font-family: var(--tlr-font-display, sans-serif);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--tlr-color-heading, #0f0d0b);
+  margin-inline-end: 4px; // a hair of air before the first chip, not a full gap-worth
+}
+
+// The SAME chip look as `.option`/`.facet` (John, 2026-08-15: "same chips") — border,
+// radius, font, weight all copied rather than re-derived, so a reader recognises this as
+// the identical control they already narrowed by, just smaller. NOT `.option` itself:
+// these are read-only echoes with no onClick, so — same reasoning `.facet` already
+// documents for the same distinction — no cursor:pointer, no hover state, nothing that
+// claims an interactivity this span does not have.
+//
+// transform: scale(0.8), not smaller font/padding values (John was explicit: "BY
+// transform scaled down 20%") — a deliberately different mechanism from `.facet`'s own
+// 15%-smaller pass (which scaled the actual box-model properties). transform-origin:
+// center keeps the scaled chip's OWN centre fixed, so a row of them still reads as one
+// aligned baseline rather than each shifting toward its own top-left corner.
+.stickyChip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--tlr-color-accent, #1e2a38);
+  border-radius: 999px;
+  color: var(--tlr-color-text, #0f0d0b);
+  background: transparent;
+  transform: scale(0.8);
+  transform-origin: center;
+}
+
+// The result count (John, 2026-08-15) — "white display font inside primary color chip
+// with 50% border-radius but width to show digits comfortably — not a circle". Primary
+// is `--tlr-color-heading`, the same fill `.option[aria-pressed=true]` already uses for
+// "engaged" — a count is a stated fact, not a control, but it borrows the one dark fill
+// this module has rather than inventing a second. Padding does the sizing so 1 digit and
+// 3 digits both read as a pill, not a squeezed circle; `min-width` is the floor that keeps
+// a single digit from looking cramped.
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  margin-inline-start: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--tlr-font-display, sans-serif);
+  font-weight: 700;
+  font-size: 0.8em; // relative to whatever it lands in — the h1 portal and the 1rem sticky title
+  line-height: 1.5;
+  color: var(--tlr-color-surface, #fff);
+  background: var(--tlr-color-heading, #0f0d0b);
+  vertical-align: middle;
+  // The pill is taller than the h1's line, so arriving with the data it grew the title by 12px
+  // and pushed the page down (BACKLOG-0567, PQ-33). Pulled into the line, it sits in the h1
+  // without changing its height.
+  margin-block: -0.5em;
+}
+
+// Main view only — two rounds of "another 20% smaller" (John, 2026-08-15), compounded:
+// 0.8 × 0.8 = 0.64. The badge is portaled straight into core's real
+// `.tlr-page-title-display` h1, a class this module doesn't own, hence `:global`. The
+// sticky title is a plain 1rem span the badge was already sized against, so it is
+// untouched; only the h1 context gets the reduction.
+:global(.tlr-page-title-display) .countBadge {
+  transform: scale(0.64);
+  transform-origin: left center;
+}
+
+// Scaled down 20%, same mechanism every other sticky chip already uses. `margin-inline-start`
+// is zeroed here (John, 2026-08-15: "reduce gap between name and count") — the base value
+// exists for the h1 portal, which has no flex `gap` of its own; `.stickyHeaderInner` already
+// supplies one (its own `gap: 8px`), so the badge's own margin was ON TOP of that, not
+// instead of it — the two stacked into a gap wider than any other pair in the row.
+.stickyHeaderInner .countBadge {
+  margin-inline-start: 0;
+  transform: scale(0.8);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickyHeader {
+    transform: none;
+  }
+}
+
+// Filter bar: CENTRED under the page title (John, 2026-08-10), deliberately against the
+// house flow-start default (PQ-13). The directory's title is centred by core and the grid
+// below is symmetrical, so a left-aligned control row is the only thing off-axis on the
+// page — it reads as a stray rather than as the page's own control. Stays put as results
+// swap below it (PQ-12).
+//
+// A COLUMN of rows, one per axis. Service and location are independent narrowings that AND
+// together; on one line they would read as alternatives in a single list.
+// Capped to the site's own narrow reading column — REGARDLESS of what `.list` (the card
+// grid, a sibling under `.directory`) is doing (John, 2026-08-19). At regime 4 (≥1600px)
+// the grid opens all the way to ModuleEntry.pageWidth (1864px) for the 3-across left/right
+// cards, and with no cap of its own `.filters` wrapped at that same width — a control row
+// stretched wide enough to lose the "one glance" read a filter bar depends on.
+//
+// 990px, not `$tlr-measure`: that token is a PROSE measure (`ch`, sized against running
+// text), and this is a control row, not a paragraph — there's nothing here for it to match
+// against the way the hero eyebrow matches the body copy below it (see the three-pass note
+// at app.scss:438, the same "which narrow value" question already asked and answered once
+// for a case that WAS prose). 990px is instead `READING_COLUMN`
+// (SectionEditor.tsx:84 — "960 + 30px, opens the text measure back up") — the site's other
+// already-named narrow-column constant, not a fresh number invented for this rule. Not
+// consumed via `--tlr-keep-narrow-width`: that custom property is set inline only on the
+// workbench's own `.tlr-sec-editor-shell` (SectionEditor.tsx), out of scope on this public
+// page, so the value is matched by literal px with the source named here — this file's own
+// stated convention (header comment: "matched by value, decoupled by design").
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 990px; // READING_COLUMN, SectionEditor.tsx:84
+  margin-inline: auto;
+}
+// The first load holds one option row's height (BACKLOG-0567, PQ-33): the rows arrive with the
+// data, and a directory's usual shape is one axis to choose by. A guess at the count, like the
+// skeleton's six cards; the row it holds is the size a chip row really is.
+.filters[data-pending] {
+  min-height: 36px; // one .option row, measured (its line, 6px padding, 1px border)
+}
+
+// ── FILTER ROWS ─────────────────────────────────────────────────────────────
+// Options, not a combobox — every one of them returns results, so there is nothing to
+// search and nothing to discover by typing. One row per axis, both centred on the same
+// axis as the title and the grid.
+.optionRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px; // $tlr-space-2
+}
+
+// Reads as a control, not a chip: quiet by default, and the ACTIVE one is disabled
+// rather than dimmed, because you cannot select what you already have. That is also what
+// makes a choice undismissable — the button that would clear it is simply not clickable.
+//
+// BODY face, not the Roboto Condensed utility face (John, 2026-08-10). The util voice is
+// for labels and chrome that assist; these are the page's primary controls and read as
+// content, so they speak in the site's own voice.
+.option {
+  font: inherit;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 700; // bold (John, 2026-08-15) — was inherited/regular
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  padding: 6px 14px;
+  // Primary as the RESTING border, white on hover/active (John, 2026-08-15) — reversed
+  // from the light-neutral border this started with, now that the page sits on a
+  // photographic background rather than a plain one: a light-on-light hairline all but
+  // disappeared against it, where primary reads as a deliberate mark and white reads as
+  // "lit" the way the fill states already do.
+  border: 1px solid var(--tlr-color-accent, #1e2a38);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tlr-color-text, #0f0d0b);
+  cursor: pointer;
+  transition:
+    background-color var(--tlr-motion-fast, 120ms) var(--tlr-motion-ease, ease),
+    border-color var(--tlr-motion-fast, 120ms) var(--tlr-motion-ease, ease),
+    color var(--tlr-motion-fast, 120ms) var(--tlr-motion-ease, ease);
+
+  // Unselected, hovered: fills to PRIMARY, not a transparent/white-border-only lift (John,
+  // 2026-08-15, second pass) — replaces the outline-only look this rule tried first.
+  // Text flips to white for contrast against the new dark fill (near-black text on primary
+  // would not clear AA); border stays white — a filled chip with a white ring, same
+  // language the selected state already uses (dark fill + white ring = "engaged").
+  &:hover:not(:disabled):not([aria-pressed="true"]) {
+    background: var(--tlr-color-accent, #1e2a38);
+    border-color: var(--tlr-color-surface, #fff);
+    color: var(--tlr-color-surface, #fff);
+  }
+
+  // SELECTED — filled, not greyed. Keyed on `aria-pressed`, not `:disabled`, because a
+  // selected option in a multi-select is still clickable: clicking it removes it. The one
+  // exception is "All …", which is disabled while it is already true, and which carries
+  // aria-pressed too — so a single rule dresses both.
+  //
+  // A disabled control that looked unavailable would read as "this option has nobody",
+  // the opposite of what it means.
+  //
+  // THE DOUBLED CLASS IS LOAD-BEARING — do not "simplify" it away. A selected control's
+  // fill and its text colour are ONE decision: white text is only legible because the
+  // ground beneath it is dark. Written at single-class specificity those two declarations
+  // are separable, and any broader rule that sets a background wins the fill while leaving
+  // the white text behind — which renders the chip white on white.
+  //
+  // That is not hypothetical. Bloom's site layer says, correctly and with its reasons in a
+  // comment, that the filter chips need an opaque ground so their near-black labels are not
+  // body text on a photograph:
+  //
+  //   [data-page="providers"] [aria-label^="Filter by"] button { background: …; }   (0,2,1)
+  //   .option[aria-pressed="true"]                                                 (0,2,0)
+  //
+  // The site layer is RIGHT about the unselected chips and should keep winning there — the
+  // base `.option` rule above deliberately still loses to it. What must not be overridable
+  // by a rule that never mentioned the selected state is the pair. Doubling the class takes
+  // this to (0,3,0), so the fill travels with the text it makes readable.
+  //
+  // A site layer that genuinely wants to restyle the selected chip still can; it just has
+  // to say so, and saying so means seeing both halves. Found on the live client site, where
+  // the two "All …" chips were invisible (WCAG 1.4.3 — an accessibility defect is P1, PQ-6).
+  // Border is white here, not the fill colour (John, 2026-08-15) — the border-reversal
+  // pass. Fill stays near-black (the "you picked this" signal); a white RING around it is
+  // legible on its own and reads as "active" the same way the resting primary border reads
+  // as "available" — the two states now share one language (border colour = status) instead
+  // of border silently tracking whatever the fill happens to be.
+  &#{&}[aria-pressed="true"] {
+    background: var(--tlr-color-heading, #0f0d0b);
+    border-color: var(--tlr-color-surface, #fff);
+    color: var(--tlr-color-surface, #fff);
+  }
+
+  // Hovering a SELECTED option eases the FILL, so it reads as "click to drop this one"
+  // rather than as an inert state. Border stays white (John, 2026-08-15) — the ring is the
+  // constant "this is active" signal; only the fill underneath it eases on hover. "All …"
+  // is disabled and so never reaches this.
+  &[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--tlr-color-text-muted, #6b6560);
+    border-color: var(--tlr-color-surface, #fff);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// "All …" is the way BACK from a filter, so it is set apart from the options it resets.
+.optionAll {
+  margin-inline-start: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
+
+// ── FILTER TRANSITION ───────────────────────────────────────────────────────
+// Each card carries a unique `view-transition-name` from the component; this gives them
+// all a shared CLASS so the pair below can tune the whole set without naming any single
+// card, and — critically — without touching `::view-transition-group(*)`, which would also
+// match the page-navigation transition and slow the site's directional slide.
+//
+// The default View Transition behaviour is already the design: removed cards cross-fade
+// where they stand, survivors morph to their new box. All that is tuned here is the pace —
+// 200ms, a beat quicker than the 320ms page reveal, because a filter is a smaller event
+// than a navigation and should not announce itself as loudly.
+.list > li {
+  view-transition-class: tlr-provider;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(::view-transition-group(.tlr-provider)) {
+    animation-duration: 200ms; // $tlr-motion-base
+    animation-timing-function: var(--tlr-motion-ease, cubic-bezier(0.2, 0, 0, 1));
+  }
+}
+
+// The component never opens a transition under reduced motion, so this is belt-and-braces
+// for a browser that starts one anyway (or a future caller that forgets).
+@media (prefers-reduced-motion: reduce) {
+  :global(::view-transition-group(.tlr-provider)),
+  :global(::view-transition-old(.tlr-provider)),
+  :global(::view-transition-new(.tlr-provider)) {
+    animation: none;
+  }
+}
+
+// The three data-surface states share one recessed slot so switching between
+// loading / empty / no-match / results never reflows the filter bar (PQ-12).
+.state {
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  // Centred with everything else on this page — the title, both filter rows, and a short
+  // result row all sit on the same axis, so a left-hung sentence was the one stray.
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--tlr-color-text-muted, #6b6560);
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+}
+
+// ── REGIME 1 (< 640) and 2 (640–1023): one column ───────────────────────────
+// A single column at every width below the desktop breakpoint. 48px ($tlr-space-12)
+// of air between cards does the separating — deliberately NOT the hairline-divided
+// row list the album and blog grids use down here, because a 280–300px portrait
+// already parts one provider from the next and a rule between them would be exactly
+// the extra border this card exists without.
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 48px; // $tlr-space-12
+}
+
+// `display: flex` on the li so a grid row stretches every card to equal height once
+// the list becomes a grid at 1024.
+.list > li {
+  display: flex;
+}
+
+// BOXED, after all (John, 2026-08-10) — one hairline border, and on hover/touch the
+// surface comes up to white with a lift. The earlier unboxed pass read as clean but gave
+// the eye nothing to aim at on a directory whose whole job is "pick a person"; the border
+// makes the target explicit and the hover confirms it.
+//
+// The shadow is a deliberate exception to "content stays flat" (ADR-0012/0014), taken on
+// the precedent BlogIndex already set for its post cards — matched to its values rather
+// than invented, so the two card systems lift identically.
+.card {
+  flex: 1;
+  display: flex;
+  gap: 24px; // $tlr-space-6 — portrait → text
+  align-items: flex-start;
+  padding: 16px; // $tlr-space-4
+  // Primary at rest, white on hover/active — the same border-reversal as the chips above
+  // (John, 2026-08-15), for the same reason: this page sits on a photograph now, not a
+  // plain ground, and a light-neutral hairline all but disappeared against it.
+  border: 1px solid var(--tlr-color-accent, #1e2a38);
+  border-radius: 8px; // $tlr-radius-md
+  background: transparent;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+
+  // :focus-within covers keyboard AND the touch-select case — a tap that focuses the
+  // booking link lights the same card a mouse would.
+  &:hover,
+  &:focus-within {
+    background: var(--tlr-color-surface, #fff);
+    border-color: var(--tlr-color-surface, #fff);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.portrait {
+  flex: 0 0 auto;
+  width: 240px; // 300px tall at 4:5
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  // The "i" trigger's positioning context (Nathan, 2026-08-19) — it's pinned to this box's
+  // own corner now, not floated after the name, so its coordinates need to be relative to
+  // THIS element regardless of which regime moves the portrait around within `.card`.
+  position: relative;
+  border-radius: 4px; // $tlr-radius-sm — the one concession to chrome; softens the cut
+  // A tone of its own, NOT --tlr-color-bg: that token IS the page background on most
+  // themes, so the frame vanished and a portrait-less card lost its whole left column.
+  background: color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 14%, transparent);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; // a PORTRAIT fills its frame; `contain` is for a logo
+  }
+}
+
+// No portrait is a real state (7 of BIH's 18). A typographic initial rather than a
+// blank box or a stretched thumbnail — the honest-fallback rung the album and blog
+// cards established for a coverless item (PQ-5).
+.portraitEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--tlr-font-display, sans-serif);
+  // Sized to hold the frame against a real photograph beside it — at 2.5rem the initials
+  // read as an afterthought in a 200px tile.
+  font-size: 4rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 70%, transparent);
+}
+
+// min-width: 0 is load-bearing, not defensive: without it this flex child refuses to
+// shrink below its content's intrinsic width and the excerpt's line-clamp never fires
+// (the lesson recorded at core app.scss:1795).
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px; // $tlr-space-3
+}
+
+// `--tlr-font-display` — NOT `--tlr-font-heading`, which does not exist anywhere in
+// the codebase. This card asked for it for a year and silently got Lexend (body); the
+// name has never once rendered in Geom. Explicit h3 SIZE rather than an <h3> element,
+// because the scale is inverted (h4 is larger than h3 at every width), which is why
+// every other card system sets its own font-size too.
+//
+// `.card .name` (two classes) beats core's `body:not([data-editor]) main :is(h2,h3)`
+// centring rule at (0,1,3) — a single class silently loses and the name centres.
+//
+// SIZE is $tlr-font-size-h3 × 1.1 (John, 2026-08-15) — every term of the clamp scaled
+// by the same factor, min/preferred-slope/max together, so the curve keeps the exact
+// same shape (and the exact same crossover viewport widths) it had before, just 10%
+// larger throughout. No longer literally equal to $tlr-font-size-h3, so the comment
+// now says what it actually is rather than claiming an identity that isn't true anymore.
+.card .name {
+  margin: 0 0 8px; // $tlr-space-2 — rhythm before the tags/excerpt, not just .body's 12px gap
+  text-align: start;
+  font-family: var(--tlr-font-display, sans-serif);
+  font-size: clamp(1.232rem, 0.924rem + 1.386vw, 1.824rem); // $tlr-font-size-h3 × 1.1
+  line-height: 1.15; // $tlr-line-height-heading
+  color: var(--tlr-color-heading, #0f0d0b);
+}
+
+// A TASTE of the bio, not the bio. Three lines, clamped in CSS — the house idiom, and
+// the only one that stays correct when the column width changes under it.
+.excerpt {
+  position: relative; // the positioning context `.revealMore` overlays into (below)
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--tlr-color-text, #0f0d0b);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  // 7 → 3 (John, 2026-08-15) — cut roughly in half, both the text and the space it holds
+  // (the box's height IS clamp-count × line-height here, no separate height to chase).
+  // 3 is not a new number: it matches the compact clamp regimes 1 and 3 already used for
+  // this same excerpt at their own narrower widths (removed there now — see the regime-1/3
+  // notes — since this component reads better with the excerpt gone entirely once it's
+  // vertical, but the VALUE those regimes had already converged on is exactly what a
+  // horizontal card's "shorter taste" should be too).
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+// The badge row's alignment rail. `Cluster` is a gap-only primitive with no className,
+// so this wrapper is what the regimes align — flow-start beside the text, centred under
+// it when the card is a vertical stack.
+.tags {
+  display: flex;
+}
+
+// A FACET — a service or a region, shown on the card (BACKLOG-0075).
+//
+// This is deliberately NOT the `Badge` primitive it replaced. Badge is a STOPLIGHT
+// (green/amber/red carry status meaning), and a service is not a status — the card was
+// borrowing a status primitive to render a taxonomy. It is also core, so restyling it here
+// would have reached page status, user roles and the Alterations ledger's scope column.
+//
+// MATCHES `.option`'S VOICE (John, 2026-08-15) — same font, weight, border style, radius,
+// colour, background. Before this the facet and the filter row it echoes (the same
+// taxonomy, shown twice on one page) spoke in two different voices — this was 0.7rem
+// uppercase Roboto Condensed at weight 500 in a bordered rectangle; `.option` is body-face
+// bold in a pill. A reader filtering by "Trauma, EMDR & Somatic" above and reading it back
+// on a card below should recognise it as the same word rendered the same way.
+//
+// SIZE is `.option`'s × 0.85 (John, 2026-08-15, second pass): a card holds several facets
+// beside a name and a bio, a filter row is the whole point of its own section — the same
+// chip reads correctly SMALLER in the denser context rather than at parity with it.
+// font-size 0.875 × 0.85 = 0.74375, rounded to 0.744; padding 6/14 × 0.85 = 5.1/11.9,
+// rounded to 5/12 (whole px — container geometry, PQ-16). border-radius is NOT scaled:
+// 999px is already an "infinite" pill radius, and any sufficiently large number produces
+// the identical fully-rounded shape at this height, so there is no smaller shape to scale
+// TO. Border width stays 1px for the same reason — a hairline is the minimum renderable
+// stroke, not a dimension that shrinks with the component around it.
+//
+// BORDER is primary, matching the reversal pass on `.option`/`.card` above — one border
+// convention across every bordered surface on this page, not just the filter row.
+//
+// NOT copied: `cursor: pointer` and `.option`'s hover/pressed states. Those exist because
+// `.option` is a clickable filter control; a facet is inert — no onClick — and a pointer
+// cursor or hover fill would claim an action that is not there. "Everything" here means
+// everything that is actually about how the tag LOOKS, not the affordances of a different
+// element serving a different purpose.
+.facet {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--tlr-font-body, system-ui, sans-serif);
+  font-weight: 700; // bold, matching .option
+  font-size: 0.744rem; // .option's 0.875rem × 0.85
+  letter-spacing: 0;
+  padding: 5px 12px; // .option's 6px 14px × 0.85, rounded to whole px
+  border: 1px solid var(--tlr-color-accent, #1e2a38);
+  border-radius: 999px;
+  color: var(--tlr-color-text, #0f0d0b);
+  background: transparent;
+}
+
+// OUTSIDE the clamped box on purpose — a clamp truncates its own content, so an
+// affordance inside one vanishes the moment the text runs long (John, 2026-07-27).
+// `margin-top: auto` pins it to the bottom of the card so a row of cards with unequal
+// bio lengths still has its links on one line.
+.book {
+  margin: 4px 0 0;
+  padding-top: 4px;
+  margin-top: auto;
+  font-size: 0.875rem;
+
+  // Display face, heavier weight (John, 2026-08-15) — the booking link is the card's one
+  // real call to action, and was reading in the same body-face/regular-weight voice as the
+  // excerpt above it: a call to action buried in its own supporting text. 700 matches the
+  // weight this codebase already uses for its other display-face CTA links (e.g.
+  // `.tlr-cta-panel .tlr-feed-trigger`, core app.scss) — not a new number, the established
+  // "this is a heavy CTA link" value.
+  a {
+    font-family: var(--tlr-font-display, sans-serif);
+    font-weight: 700;
+    color: var(--tlr-color-link, #1a5fb4);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}
+
+// "More" (John, 2026-08-15, fourth pass: trailing the clamped text's own last line, not a
+// row of its own) — TRIED nesting it as a plain trailing inline child first: `line-clamp`
+// does not special-case a trailing inline element the way a hand-built "read more" often
+// assumes, so it just clipped along with any text past the third line and the button
+// silently vanished (found live). This is the technique that actually holds: absolutely
+// positioned into `.excerpt`'s own bottom-right corner (`.excerpt` is the positioning
+// context, `position: relative` above), painted with the SAME background the excerpt
+// itself sits on so it reads as sitting AT the end of the clamped line rather than
+// floating over it. A plain button wearing `.book a`'s own voice (display face, weight
+// 700, link-blue) — the same "one call to action beside the bio" reasoning `.book` itself
+// carries. Only renders at all when `ProviderCard`'s own scrollHeight/clientHeight
+// measurement finds the clamp actually cut something.
+.revealMore {
+  position: absolute;
+  right: 0;
+  bottom: 3.5px; // nudged up off the text baseline (John, 2026-08-15)
+  padding: 0 0 0 0.75em;
+  border: 0;
+  // Solid, not a fade-gradient: this card's background is a flat site colour with no
+  // texture under the text, so a plain match reads as clean as a gradient would while
+  // staying correct if that colour is ever themed per instance.
+  background: var(--tlr-color-bg, #fff);
+  font-family: var(--tlr-font-display, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--tlr-color-link, #1a5fb4);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+// The "i" badge. Originally inline after the name, `font-size: inherit` off `.card .name`'s
+// own per-regime `clamp()` (John, 2026-08-15). Moved onto the portrait's own bottom-right
+// corner instead (Nathan, 2026-08-19 — matching the carousel card's MOD-11 treatment the
+// same day; John: "match the 'i' button placement to what we just did in gallery"). `inherit`
+// no longer makes sense once it sits in the portrait rather than beside the name — an
+// explicit `font-size` here instead, and everything below still scales off it in `em` exactly
+// as before, just from a fixed base rather than the name's clamp(). A solid backing + shadow,
+// which the original never needed sitting beside plain-colour text, because it now overlaps
+// unpredictable photo content (same PQ-6 contrast reasoning as the carousel badge).
+//
+// Base/unmediated = regime 2 (horizontal, excerpt visible): hidden — `.revealMore` is THIS
+// regime's trigger. Regime 4 restores this hidden state below; regimes 1 and 3 (vertical, no
+// excerpt) flip it visible — UNCHANGED by this move: only where it sits within the visible
+// regimes changed, not when it's shown at all.
+.revealMeet {
+  display: none;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 0.8em;
+  height: 0.8em;
+  padding: 0;
+  border: 0.08em solid var(--tlr-color-link, #1a5fb4);
+  border-radius: 50%;
+  font-size: 1.75rem;
+  background: var(--tlr-color-surface, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  color: var(--tlr-color-link, #1a5fb4);
+  cursor: pointer;
+
+  // 44px to hit (PQ-25; Jony's second walk): the 22px mark keeps its look, a centred hit region
+  // grows round it (the button is absolute, so it is the region's containing block).
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  span {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.55em;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--tlr-color-link, #1a5fb4);
+    color: var(--tlr-color-surface, #fff);
+  }
+}
+
+// ── REGIME 1 (< 640): vertical ──────────────────────────────────────────────
+// A phone has no room to set a portrait beside a text column and still leave a
+// readable measure, so the card stacks and the portrait leads.
+@include tlr-mobile {
+  // $tlr-breakpoint-mobile
+  .card {
+    flex-direction: column;
+    gap: 16px; // $tlr-space-4
+  }
+
+  .portrait {
+    width: 224px; // 280px tall at 4:5
+  }
+
+  .book {
+    margin-top: 0; // nothing to push against in a stacked card
+  }
+
+  // Centred stack (John, 2026-08-10). The portrait is narrower than the card, so left-
+  // aligning it hangs the whole composition off one edge with a gutter of dead space on
+  // the other. Name and booking link centre with it and bracket the text.
+  //
+  // The EXCERPT stays left-aligned deliberately: centring a multi-line paragraph gives
+  // every line a different start point and the eye has to re-find the margin on each one.
+  // Centre the single lines, never the block.
+  .portrait {
+    align-self: center;
+  }
+
+  .card .name,
+  .book {
+    text-align: center;
+  }
+
+  .tags {
+    justify-content: center;
+  }
+
+  // A phone shows ONE card at a time, so the name can carry the weight it cannot carry in
+  // a three-abreast row — up from ~18px to ~24-30px. Sized in vw so it grows with the
+  // screen rather than stepping, and clamped at both ends.
+  //
+  // ONE LINE: at this size a name up to roughly 20 characters stays on one line at 375px,
+  // which covers essentially every real name. Longer than that it WRAPS rather than
+  // truncates — deliberately. `nowrap` here would either overflow the card (a horizontal
+  // scrollbar on a phone) or need an ellipsis, and a person's name cut off mid-word is a
+  // worse outcome than a second line. `text-wrap: balance` makes the rare two-liner break
+  // evenly instead of leaving one orphaned word.
+  //
+  // ×1.1, same factor as the base rule (John, 2026-08-15) — this regime has its own bespoke
+  // size (unrelated to $tlr-font-size-h3, so the base rule's scaled clamp doesn't reach it),
+  // but "the vertical card carries the same UI" means the same 10% bump applies here too,
+  // not just where the base rule happens to already win.
+  .card .name {
+    font-size: clamp(1.65rem, 7.15vw, 2.09rem); // 1.5/6.5vw/1.9 × 1.1
+    text-wrap: balance;
+  }
+
+  // Vertical: excerpt drops entirely, not just clamps shorter (John, 2026-08-15) — see the
+  // regime-3 note for why. A stacked phone card is the tightest space of all four regimes,
+  // so this is where the excerpt cost the most and said the least.
+  .excerpt {
+    display: none;
+  }
+
+  // No excerpt here for a "More" to attach to, so the trigger becomes the "i" badge
+  // instead (John, 2026-08-15).
+  .revealMeet {
+    display: inline-flex;
+  }
+
+  // Full width, not the base rule's `min-width: 0` (John, 2026-08-15, found live in
+  // DevTools). The base value is load-bearing where the excerpt clamps (see the comment
+  // above `.body`) — but the excerpt is GONE in this regime, so nothing needs the shrink
+  // any more, and `0` was instead letting the centred name/chips settle to their own
+  // content width instead of the card's, off-centring them under the full-width portrait.
+  .body {
+    min-width: 100%;
+  }
+}
+
+// ── REGIME 3 (1024–1599): 3–4 columns, vertical card ────────────────────────
+// auto-fill (never auto-fit) with a 300px floor: 3 columns from 1024, 4 from ~1344,
+// and never 5 below 1600 — verified against the content column at each end
+// (942px → 3×300+2×16 = 932 fits, 4 does not; 1503px → 4 fits, 5×300+4×16 = 1564 does
+// not). auto-fill also keeps empty tracks, so a two-result filter leaves two cards at
+// track width instead of ballooning each to half the row (core app.scss:1639).
+@media (min-width: $tlr-breakpoint-desktop) {
+  // $tlr-breakpoint-desktop
+  // auto-FIT with a px ceiling, not auto-fill with `1fr`, and this is the whole trick for
+  // "fills the row when full, centres when short":
+  //   · `1fr` tracks always consume the full width, so there is never any slack to centre.
+  //     A single result would sit hard left with three empty columns beside it.
+  //   · auto-FIT collapses the empty tracks, so two results make two tracks, not four.
+  //   · the 380px ceiling stops those two from ballooning to half the row each — the
+  //     failure core's card grid warns about at app.scss:1639.
+  //   · what is left over then falls to `justify-content: center`.
+  // Full rows still fill the width: with 4+ cards the tracks shrink below the ceiling to
+  // share the row exactly as they did before.
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 380px));
+    justify-content: center;
+    gap: 32px 16px; // row gap $tlr-space-8, column gap $tlr-space-4
+  }
+
+  .card {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .portrait {
+    width: 208px; // 260px tall at 4:5
+  }
+
+  // Vertical: excerpt drops entirely (John, 2026-08-15) — kept only in the horizontal
+  // (left/right) regimes 2 and 4. A vertical card is a scanned grid entry, not a reading
+  // surface; the excerpt was the one thing on it that asked to be read rather than scanned,
+  // and it was also the thing most likely to unbalance a row's height (the very problem the
+  // 3-line clamp it replaces existed to manage). REGIME 4, wider still but back to
+  // left/right, explicitly restores it — this rule is `min-width: 1024` with no ceiling, so
+  // it is still live at 1600+ and must be undone there, not just added to.
+  .excerpt {
+    display: none;
+  }
+
+  .revealMeet {
+    display: inline-flex;
+  }
+
+  // Full width, not the base rule's `min-width: 0` — same fix and same reason as regime 1
+  // (John, 2026-08-15, found live in DevTools): nothing here still needs the shrink the
+  // excerpt's clamp required, and `0` was off-centring the name/chips under the portrait.
+  .body {
+    min-width: 100%;
+  }
+
+  // Centred stack, as in regime 1 and for the same reason. Excerpt stays left.
+  .portrait {
+    align-self: center;
+  }
+
+  .card .name,
+  .book {
+    text-align: center;
+  }
+
+  .tags {
+    justify-content: center;
+  }
+}
+
+// ── REGIME 4 (≥ 1600): 3 fixed columns, left/right card ─────────────────────
+// The reward for a large screen, and the reason ModuleEntry.pageWidth exists: the
+// column opens to 1864px and three 600px cards each go back to portrait-beside-text.
+// Fixed 3 columns rather than auto-fill — above this width the card has a designed
+// size and the leftover space belongs in the margins, not in wider cards.
+@include tlr-wide {
+  // $tlr-breakpoint-wide
+  // The rhythm is deliberately CHEATED wide here (John, 2026-08-10): 72px between rows
+  // against 32px between columns. Even gaps would be the correct rhythm and the wrong
+  // read — at three abreast the eye needs the row break to be unmistakably larger than
+  // the column break, or six cards resolve as a slab instead of two rows of three.
+  // Column gap stays 32 because every px of it comes out of the text measure.
+  //
+  // 600px, FIXED, not a range (John, 2026-08-15) — was minmax(480,536), a range that let
+  // the card breathe between a floor and a ceiling; the new spec draws one number, not a
+  // range: 600px whenever side-by-side is possible at all, full stop. auto-fit still does
+  // the same job it does in regime 3 with a fixed track: however many 600px columns the
+  // available width holds, no ballooning when a filter narrows the result count to one or
+  // two (a literal `repeat(3, 600px)` would instead force three tracks and leave the
+  // missing cards as dead space).
+  .list {
+    grid-template-columns: repeat(auto-fit, 600px);
+    justify-content: center;
+    gap: 72px 32px;
+  }
+
+  .card {
+    flex-direction: row;
+    gap: 24px; // $tlr-space-6
+  }
+
+  .portrait {
+    width: 200px; // 250px tall at 4:5
+  }
+
+  // Left/right again, on a shorter (250px) portrait than regime 2's — but 6 → 3 (John,
+  // 2026-08-15, the same halving as regime 2's) leaves so much less text that the portrait
+  // height difference no longer needs its own line of adjustment; both regimes converge on
+  // the same compact 3-line taste.
+  // `display` is restored explicitly, not just the clamp — regime 3's `display: none` is
+  // `min-width: 1024` with no ceiling, so it is still live here too (same "still live, must
+  // be reset" fact the centring note below names) and everything past it in the box-clamp
+  // shorthand is inert until the box comes back.
+  .excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  // Also still live from regime 3 and also must be reset, same fact as `.excerpt` above:
+  // the excerpt is BACK, so the shrink `min-width: 0` gives its line-clamp is needed again
+  // (John, 2026-08-15 — the DevTools fix was only ever for the two regimes that dropped
+  // the excerpt entirely; this regime never stopped needing the base value).
+  .body {
+    min-width: 0;
+  }
+
+  // `.revealMore` needs no restore here — regime 3 never hid it (it is JS-gated on
+  // truncation, not CSS-gated by regime; the excerpt being `display:none` there already
+  // makes the truncation measurement resolve to "not truncated" on its own).
+  .revealMeet {
+    display: none;
+  }
+
+  // UNDO regime 3's centring, explicitly. This block is nested inside its width range —
+  // `min-width: 1600` is also `min-width: 1024` — so regime 3's rules are still live here
+  // and win on source order unless they are reset. Left/right cards align to the top-left
+  // like every other reading surface.
+  .portrait {
+    align-self: flex-start;
+  }
+
+  .card .name,
+  .book {
+    text-align: start;
+  }
+
+  .tags {
+    justify-content: flex-start;
+  }
+}
+
+// ── SIDEBAR DETAIL (John, 2026-08-15) ───────────────────────────────────────
+// The reveal target: the same card content, untruncated, reflowed for the SidePanel's
+// single ~400px column. Image floats left, name floats right of it, then everything below
+// clears both — the drawer's own regime, not a fifth breakpoint of the card grid.
+//
+// STICKY (John, 2026-08-15, second pass: "keep image-name block pinned at top of panel as
+// user scrolls") — pinned against the SidePanel body's own scroll container (that primitive
+// sets `overflow-y: auto` on it, not the viewport), with a solid background so the
+// description doesn't show through underneath it as it scrolls past. `top: 0` sits right at
+// the body's own top padding rather than flush against the dialog edge, so the pinned state
+// keeps the same breathing room the unscrolled state started with.
+//
+// The `::after` clearfix is load-bearing, not decorative: a container holding only floated
+// children collapses to zero height, and a zero-height sticky element has no visible box to
+// pin in view even though it technically still "sticks".
+.detailHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 12px; // $tlr-space-3
+  background: var(--tlr-color-bg, #fff);
+
+  &::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+}
+
+// Smaller than any of the card's own portrait sizes (200-240px) — this is a caption beside
+// a name, not the card's own hero image, and the panel is a fixed ~400px column with no
+// regime of its own to grow into.
+.detailPortrait {
+  float: left;
+  width: 106px; // 96px × 1.1 (John, 2026-08-15)
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 4px; // $tlr-radius-sm, matching .portrait
+  background: color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 14%, transparent);
+  margin-inline-end: 16px; // $tlr-space-4
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// Scoped under `.detailPortrait` rather than reusing the bare `.portraitEmpty` font-size —
+// that value (4rem) is sized against a 200px+ card portrait and would overflow this frame.
+.detailPortrait .portraitEmpty {
+  font-size: 1.5rem;
+}
+
+// Chips float right of the image (John, 2026-08-15, second pass) — the name is NOT
+// repeated here; the dialog's own header title already carries it, and the earlier
+// floated-name version put the same fact on screen twice.
+.detailFacets {
+  float: right;
+  width: calc(100% - 106px - 16px);
+}
+
+// ANOTHER 10% smaller still (John, 2026-08-15: "make those chips... smaller still to fit")
+// — 0.67rem × 0.9 ≈ 0.6rem; 4px/11px × 0.9 ≈ 3.6px/9.9px, rounded to 4px/10px (PQ-16 whole
+// px; padding-y left at 4px since 3.6 rounds back to it — the horizontal step is what
+// actually buys back row width for the length-sort packing above).
+.detailFacets .facet {
+  font-size: 0.6rem;
+  padding: 4px 10px;
+}
+
+// The untruncated description — same voice as `.excerpt`, no clamp: the whole reason for
+// the sidebar is to be the one place this text is never cut.
+.detailDescription {
+  clear: both;
+  margin: 12px 0 0; // $tlr-space-3, matching `.excerpt`'s own gap from what's above it
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--tlr-color-text, #0f0d0b);
+}
+
+// The panel's booking link (Nathan, 2026-08-19: larger, left-justified, more air above it
+// than the grid card's own tight 4px). Layered on `.book` (shared display-face/weight/
+// color voice) rather than replacing it — this only overrides what the panel needs, and no
+// grid-card `@media` regime targets `.detailBook`, so it can't inherit their centring.
+.detailBook {
+  margin-top: 24px; // $tlr-space-6 — real separation from the description above it
+  text-align: left;
+  font-size: 1.125rem;
+}
+
+// ── The first load's skeleton (BACKLOG-0550, PQ-33) ──────────────────────────────────────────
+// The real `.list` and `.card` boxes with bars where the words go, so the cards that replace it
+// land where it stood. Invisible for the first 150ms (a fast load never flashes it), then a slow
+// ripple; reduced motion keeps the still shape.
+.skeletonRegion {
+  position: relative;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: -1px;
+}
+.skeleton {
+  visibility: hidden;
+  animation: providers-skeleton-show 0s linear 150ms forwards;
+}
+.skeleton .card {
+  pointer-events: none;
+}
+.skeleton .portrait,
+.bar {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 14%, transparent) 40%,
+    color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 6%, transparent) 50%,
+    color-mix(in srgb, var(--tlr-color-text-muted, #6b6560) 14%, transparent) 60%
+  );
+  background-size: 300% 100%;
+  animation: providers-skeleton-ripple 1.8s ease-in-out infinite;
+}
+.bar {
+  display: block;
+  height: 0.9rem;
+  margin: 0 0 0.6rem;
+  border-radius: 2px;
+}
+.barName {
+  width: 70%;
+  height: 1.6rem;
+  margin-bottom: 0.9rem;
+}
+.barTag {
+  width: 40%;
+}
+@keyframes providers-skeleton-show {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes providers-skeleton-ripple {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton .portrait,
+  .bar {
+    animation: none;
+  }
+}
