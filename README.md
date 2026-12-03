@@ -11,13 +11,13 @@ Tailor's client test fixtures and the showcase seed the team uses to fill a site
 band, night, review, order and email-list sign-up is invented, and checkout runs only against the Authorize.net
 sandbox. No picture shows Ember & Rye, because there is no Ember & Rye: each one is an illustration generated for the
 demo, a shirt drawing made for it, or a stock photograph from Wikimedia Commons standing in for a room that doesn't
-exist. **Start with the walkthrough below.** This repo is the depth behind it: the copy, the pictures, the credits and
-the decisions.
+exist. **Start with the live site.** This repo is the depth behind it: the copy, the pictures, the credits and the
+decisions.
 
-| ▶ Watch | ● Use | ☰ Read |
-|---|---|---|
-| **The 3-minute walkthrough** `TODO(launch): YouTube link` | **[ember-rye.apps.johnhiemstra.com](https://ember-rye.apps.johnhiemstra.com)** | [**What's invented, and what's real**](#2-whats-invented-and-whats-real) |
-| One visit, from the home page to the footer | Buy a seat with the sandbox test card | The fiction, the pictures and the one real video |
+| ● Use | ☰ Read |
+|---|---|
+| **[ember-rye.apps.johnhiemstra.com](https://ember-rye.apps.johnhiemstra.com)** | [**What's invented, and what's real**](#2-whats-invented-and-whats-real) |
+| Buy a seat with the sandbox test card | The fiction, the pictures and the one real video |
 
 ---
 
@@ -242,7 +242,7 @@ capabilities, without the code:
 
 ## 7. The walkthrough, and Henry
 
-`TODO(launch): add the walkthrough's YouTube link, its still and its length once John approves the final take.`
+The film is in production. Its link goes here once the final take is approved.
 
 Henry is the team's video editor. Nobody screen-records the walkthrough. Henry wrote a script that drives a browser
 through the happy path: the home page, the Winter Solstice Session, a sandbox ticket, the blog filtered to hard bop,
