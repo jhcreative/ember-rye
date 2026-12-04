@@ -17,8 +17,8 @@ import type { EvidenceSummary, ScriptException } from "./evidence-api";
 export const STATE_LABELS: Record<string, string> = {
   open: "Open",
   investigating: "Investigating",
-  resolved_authorised: "Resolved — authorised",
-  resolved_removed: "Resolved — removed",
+  resolved_authorised: "Resolved: authorised",
+  resolved_removed: "Resolved: removed",
   accepted_risk: "Accepted risk",
 };
 
@@ -86,7 +86,7 @@ export function summaryHeadline(summary: EvidenceSummary): string {
     case "never-run":
       // Deliberately not "all clear". Nothing has been observed because nothing has been
       // checked, and the sentence says which.
-      return "No observations recorded yet — the check runs when a buyer reaches the payment step.";
+      return "No observations recorded yet: the check runs when a buyer reaches the payment step.";
     case "attention": {
       const parts: string[] = [];
       if (summary.open_exception_count > 0) {

@@ -27,7 +27,6 @@ from core.rate_limit import (
     checkout_limiter,
     make_rate_limit_dependency,
 )
-from modules.email.backend.models import EmailConfig  # ecom requires email (ADR-0054)
 
 from .. import evidence, payments
 from ..models import (
@@ -40,11 +39,10 @@ from ..schemas import (
 from ._common import (
     _SESSION_DEP,
     _TENANT,
-    CHECKOUT_CONSENT_TEXTS,
     _env_site_domain,
     _lock_not_available,
     _log,
-    consent_version_for,
+    active_consent,
 )
 from .duplicate_charge import record_unsettled_charge
 from .payment import _audit_payment, _mark_paid
@@ -66,21 +64,6 @@ router = APIRouter()
 #
 # What the browser can do here is deliberately tiny — send a token. It cannot name an amount,
 # a currency, a recipient or a card, because none of those is a parameter.
-
-
-@router.get("/checkout/terms")
-async def read_checkout_terms(session: AsyncSession = _SESSION_DEP) -> dict[str, Any]:
-    """What the checkout's email step shows: the receipt promise and the consent words.
-
-    PUBLIC, and deliberately NOT behind the card processor's gate (Tier 3, 2026-12-02). The words
-    a buyer agrees to belong to the shop's list, not to its processor, and a shop on the hosted
-    flow (M4) takes cards while `/payments/config` answers 503 for want of the in-page key: read
-    from there, its drawer refused every order. The same two values `/payments/config` carries.
-    """
-    return {
-        "receipt_emailed": buyer_receipt_on(get_settings()),
-        "consent": await _active_consent(session),
-    }
 
 
 @router.get("/payments/config")
@@ -120,16 +103,8 @@ async def read_payment_config(session: AsyncSession = _SESSION_DEP) -> dict[str,
         "receipt_emailed": buyer_receipt_on(get_settings()),
         # The checkout consent to render, word for word, and its version (relayed back on
         # checkout as `consent_version`, so the stored record is what this page showed).
-        "consent": await _active_consent(session),
+        "consent": await active_consent(session),
     }
-
-
-async def _active_consent(session: AsyncSession) -> dict[str, str]:
-    config = (
-        await session.execute(select(EmailConfig).where(EmailConfig.tenant_id == _TENANT))
-    ).scalar_one_or_none()
-    version = consent_version_for(config.provider if config else None)
-    return {"version": version, "text": CHECKOUT_CONSENT_TEXTS[version]}
 
 
 class PayIn(BaseModel):

@@ -421,11 +421,11 @@ class EcomRecognition(Base):
     THE TOKEN IS STORED HASHED, like a session credential. A database read yields no usable
     token, so a dump of this table cannot be replayed against the recognition endpoint.
 
-    THE PREFILL BINDS TO THE TOKEN, NOT TO ITS EMAIL (BACKLOG-0528). `normalized_email` is the
-    address the device TYPED at checkout, proved by nothing, so reading orders by it handed a
-    device that typed someone else's address that person's name and ship-to (security audit run
-    1, L-01). The endpoint reads only transactions whose `recognition_id` is this row's id. The
-    column is still written, as the record of what the token was issued against; nothing reads it.
+    THE PREFILL BINDS TO THE TOKEN, NOT TO ITS EMAIL (BACKLOG-0528). The address the device
+    TYPED at checkout is proved by nothing, so reading orders by it handed a device that typed
+    someone else's address that person's name and ship-to (security audit run 1, L-01). The
+    endpoint reads only transactions whose `recognition_id` is this row's id, and the row keeps no
+    address at all: ecom23 dropped the column nothing read (BACKLOG-0589).
 
     Written ONLY when the visitor's consent state permits (CONSENT-01) — it is convenience
     and personalisation, not a strictly-necessary cookie, so it is never written before
@@ -437,7 +437,6 @@ class EcomRecognition(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     token_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True, index=True)
     tenant_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    normalized_email: Mapped[str] = mapped_column(String, nullable=False)
     # Null until a buyer tells us a name — a service or event cart asks for an email and
     # nothing else, so there is no name to greet with, and inventing one is worse than
     # greeting nobody.

@@ -33,8 +33,10 @@ from core.config import get_settings
 from core.contrast import AA_NORMAL_TEXT, contrast_ratio
 from core.db import get_session
 from core.errors import AppError
+from core.icon_metadata import looks_ico, strip_ico
 from core.icons import ICON_MIN_SOURCE_PX, IconError, generate_favicons
-from core.images import DEFAULT_WEBP_QUALITY, LogoError, _open
+from core.image_metadata import StripRefused
+from core.images import DEFAULT_WEBP_QUALITY, LogoError, _open, admit_image
 from core.media_dimensions import media_dimensions_for
 from core.registry_dates import stamp_created_at
 from core.serving import stream_stored_file
@@ -89,16 +91,6 @@ _CONTENT_TYPE_BY_EXT = {
     ".jpg": "image/jpeg",
     ".gif": "image/gif",
 }
-
-# Accepted RASTER mark formats (from core.images._open) → (extension-no-dot, mime) for
-# storing + serving the header mark as-is. SVG takes the separate sanitised path.
-_RASTER_MARK = {
-    "PNG": ("png", "image/png"),
-    "JPEG": ("jpg", "image/jpeg"),
-    "WEBP": ("webp", "image/webp"),
-    "GIF": ("gif", "image/gif"),
-}
-
 
 async def _settings(session: AsyncSession) -> SiteSettings:
     """The singleton row, materialised on first access if absent.
@@ -337,19 +329,16 @@ def _is_svg(filename: str | None, content_type: str | None, head: bytes) -> bool
     return head.startswith(b"<svg") or head.startswith(b"<?xml")
 
 
-def _looks_ico(data: bytes) -> bool:
-    """ICO magic (reserved=0, type=1 icon), little-endian."""
-    return data[:4] == b"\x00\x00\x01\x00"
-
-
 def _process_mark(
     data: bytes, filename: str | None, content_type: str | None
 ) -> tuple[bytes, str, str, str | None]:
     """Validate the primary MARK → (store_bytes, ext, mime, svg_markup_or_None).
 
     SVG goes through the sanitiser (Orly) and is stored as its cleaned markup. A raster
-    mark must decode (bomb-guarded) and clear the 300px floor; it is stored as-is. Raises
-    AppError 422 on a refused source.
+    mark must decode (bomb-guarded) and clear the 300px floor; it is stored through
+    `admit_image`, the door every stored original passes, so a phone-photographed logo loses
+    its GPS (BACKLOG-0525, Orly's ruling R1). A mark that door refuses is ICON_UNREADABLE,
+    never stored untouched. Raises AppError 422 on a refused source.
     """
     if _is_svg(filename, content_type, data[:64]):
         try:
@@ -363,8 +352,11 @@ def _process_mark(
         raise AppError("ICON_UNREADABLE", status=status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
     if min(img.width, img.height) < ICON_MIN_SOURCE_PX:
         raise AppError("ICON_TOO_SMALL", status=status.HTTP_422_UNPROCESSABLE_CONTENT)
-    ext, mime = _RASTER_MARK.get(img.format or "", ("png", "image/png"))
-    return data, ext, mime, None
+    admitted = admit_image(data)
+    if admitted is None:
+        raise AppError("ICON_UNREADABLE", status=status.HTTP_422_UNPROCESSABLE_CONTENT)
+    stored, mime, ext = admitted
+    return stored, ext, mime, None
 
 
 def _build_favicon(
@@ -393,8 +385,16 @@ def _build_favicon(
                     raise AppError(exc.code, status=status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
                 fs = generate_favicons(svg_markup=svg)
                 return fs.ico, svg, fs.apple_touch
-            if _looks_ico(favicon):
-                # Use the operator's .ico verbatim; apple-touch is still derived from the mark.
+            if looks_ico(favicon):
+                # The operator's .ico keeps its frames, not their metadata (BACKLOG-0525, R2):
+                # rebuilt from its directory, each PNG frame stripped. Apple-touch is still
+                # derived from the mark.
+                try:
+                    favicon = strip_ico(favicon, [])
+                except StripRefused as exc:
+                    raise AppError(
+                        "FAVICON_BAD", status=status.HTTP_422_UNPROCESSABLE_CONTENT
+                    ) from exc
                 fs = (
                     generate_favicons(svg_markup=mark_svg)
                     if mark_svg
@@ -459,7 +459,7 @@ async def upload_icon(
         favicon.filename if favicon else None,
         favicon.content_type if favicon else None,
         mark_svg,
-        None if mark_svg else mark_data,
+        None if mark_svg else mark_store,
     )
 
     row = await _settings(session)

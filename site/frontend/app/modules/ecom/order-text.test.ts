@@ -90,7 +90,7 @@ describe("orderText: the Copy order summary", () => {
         "Please knock.",
         "Leave it by the side door.",
         "",
-        "Gift — write a card:",
+        "Gift (write a card):",
         "Happy birthday, Mo!",
         "Love, Ann",
         "Leave prices and the receipt out of the box.",

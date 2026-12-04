@@ -35,6 +35,7 @@ from core.config import get_settings
 from core.db import async_session_factory
 from core.errors import AppError, app_error_handler, http_exception_handler
 from core.health import contributed_health_fields
+from core.hero_warm import start_boot_warm
 from core.integrations.page_children import register_page_children_feed
 from core.kdf_pool import shutdown_bcrypt_pool
 from core.log_scrub import install as install_log_scrub
@@ -247,6 +248,10 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # It flushes rather than commits — the caller owns the transaction (see its docstring),
         # and here that is this lifespan.
         await session.commit()
+    # BACKLOG-0594 — every hero's renditions and preview, in the background: a deploy or a rebuild
+    # brings new rungs to heroes that predate them. Not awaited, so a box with many heroes still
+    # answers health at once; until a hero's warm lands, its page renders as it always has.
+    start_boot_warm(async_session_factory)
     yield
     # Shutdown: queued KDFs are cancelled, a running one finishes on its own (BACKLOG-0529).
     shutdown_bcrypt_pool()

@@ -274,7 +274,7 @@ export function GalleriesEditor<T extends GalleryHostForm>({
   // is the backend's authority and surfaces on save; this is the in-editor mirror.
   const editAltError =
     editItem && editAlt.length === 0
-      ? "Alt text is required — describe the image for screen readers and search."
+      ? "Alt text is required: describe the image for screen readers and search."
       : undefined;
 
   // Filter-as-you-type over an OPEN gallery's own item tiles (John/Nathan, 2026-09-01) —
@@ -395,7 +395,7 @@ export function GalleriesEditor<T extends GalleryHostForm>({
             author sees what isn't publish-ready yet (PQ-5). */}
         {items.length === 0 ? (
           <span className="tlr-admin-hint">
-            No images yet — add some from the library.
+            No images yet: add some from the library.
           </span>
         ) : (
           <>
@@ -496,7 +496,7 @@ export function GalleriesEditor<T extends GalleryHostForm>({
       {editing && editItem ? (
         <>
           <TextInput
-            label="Alt — describe the image (≠ caption)"
+            label="Alt: describe the image (≠ caption)"
             value={editItem.alt}
             onChange={(v) => patchItem(editing.gi, editing.ii, { alt: v })}
             error={editAltError}
@@ -509,7 +509,7 @@ export function GalleriesEditor<T extends GalleryHostForm>({
             <>
               <Textarea
                 id="gallery-item-caption"
-                label="Caption — overlay text shown on the image"
+                label="Caption: overlay text shown on the image"
                 value={editItem.caption}
                 onChange={(v) => patchItem(editing.gi, editing.ii, { caption: v })}
                 rows={3}

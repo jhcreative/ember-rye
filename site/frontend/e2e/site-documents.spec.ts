@@ -73,7 +73,7 @@ test.describe("site documents", () => {
     expect((await up).status()).toBe(201);
     // Success closes the panel; the confirmation reads above the list it changed.
     await expect(page.getByRole("dialog", { name: "New document" })).toBeHidden();
-    await expect(page.getByRole("status")).toContainText(`Uploaded — ${URL_PATH}`);
+    await expect(page.getByRole("status")).toContainText(`Uploaded: ${URL_PATH}`);
     await expect(page.locator("code", { hasText: URL_PATH })).toBeVisible();
 
     // 2 — the public download: headers + identical bytes.

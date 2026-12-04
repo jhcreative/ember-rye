@@ -167,9 +167,10 @@ def test_the_per_media_variant_ceiling_is_computed_not_asserted() -> None:
     and makes whoever changed it read the new ceiling out loud.
     """
     assert media_router.FOCAL_BUCKETS == 11
-    # 5 aspects since BACKLOG-0499 added 16x9 (4,840; it was 3,872 with four).
-    assert media_router.CROP_VARIANTS_PER_MEDIA == 5 * 2 * 11 * 11 * 2 * 2 == 4840
-    assert media_router.VARIANTS_PER_MEDIA == 4840 + 7 * 2 * 2 + 3 * 2 * 2 == 4880
+    # 5 aspects since BACKLOG-0499 added 16x9 (4,840; it was 3,872 with four). BACKLOG-0594 gives
+    # the 4x5 crop two more widths (the hero's phone rungs) and the plain path three (its desktop).
+    assert media_router.CROP_VARIANTS_PER_MEDIA == (4 * 2 + 4) * 11 * 11 * 2 * 2 == 5808
+    assert media_router.VARIANTS_PER_MEDIA == 5808 + 10 * 2 * 2 + 3 * 2 * 2 == 5860
     # The grid really has 11 buckets: sweep 0..1 finely through the real quantiser.
     buckets = {media_router._quantize_focal(i / 1000) for i in range(1001)}
     assert len({round(b, 6) for b in buckets}) == media_router.FOCAL_BUCKETS

@@ -32,10 +32,10 @@ const utcMonth = (ms: number) => new Date(ms).getUTCMonth();
 
 /** "Sep 22–28" · "Aug 30 – Sep 28" · with ", 2026" when asked, or when the range spans years. */
 function range(a: number, b: number, withYear: boolean): string {
-  if (utcYear(a) !== utcYear(b)) return `${MONTH_DAY_YEAR.format(a)} – ${MONTH_DAY_YEAR.format(b)}`;
+  if (utcYear(a) !== utcYear(b)) return `${MONTH_DAY_YEAR.format(a)} to ${MONTH_DAY_YEAR.format(b)}`;
   const year = withYear ? `, ${utcYear(b)}` : "";
-  if (utcMonth(a) === utcMonth(b)) return `${MONTH_DAY.format(a)}–${DAY_NUM.format(b)}${year}`;
-  return `${MONTH_DAY.format(a)} – ${MONTH_DAY.format(b)}${year}`;
+  if (utcMonth(a) === utcMonth(b)) return `${MONTH_DAY.format(a)} to ${DAY_NUM.format(b)}${year}`;
+  return `${MONTH_DAY.format(a)} to ${MONTH_DAY.format(b)}${year}`;
 }
 
 function periodPoints(resp: TrafficResponse): SeriesPoint[] {
@@ -164,7 +164,7 @@ export function coverageNotes(
     while (j + 1 < pts.length && pts[j + 1].count === null) j++;
     if (bucket === "hour") {
       notes.push(
-        `No record for ${MONTH_DAY.format(at(i))}, ${HH_MM.format(at(i))}–${HH_MM.format(at(j) + HOUR_MS)}`,
+        `No record for ${MONTH_DAY.format(at(i))}, ${HH_MM.format(at(i))} to ${HH_MM.format(at(j) + HOUR_MS)}`,
       );
     } else {
       notes.push(`No record for ${i === j ? MONTH_DAY.format(at(i)) : range(at(i), at(j), false)}`);

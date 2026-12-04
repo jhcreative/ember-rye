@@ -119,7 +119,7 @@ describe("the statement page (§1.8, §5.2)", () => {
     ]) {
       expect(html).toContain(t);
     }
-    expect(html).toContain("October 1–31, 2026 (UTC)");
+    expect(html).toContain("October 1 to 31, 2026 (UTC)");
     expect(html).toContain("Closed November 1, 2026, 00:14 UTC · Classification 2026.10.12-2");
   });
 

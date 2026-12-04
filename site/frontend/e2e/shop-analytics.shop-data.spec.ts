@@ -56,7 +56,7 @@ test("seeded: visits drawn on one scale, the funnel's one percentage, products w
   ).toBeVisible();
   await expect(
     page.getByText(
-      /^Not paid: \d+ — \d+ declined, \d+ left, \d+ still open\.$/,
+      /^Not paid: \d+ \(\d+ declined, \d+ left, \d+ still open\)\.$/,
     ),
   ).toBeVisible();
 

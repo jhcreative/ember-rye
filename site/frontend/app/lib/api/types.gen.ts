@@ -3268,6 +3268,26 @@ export interface components {
              */
             type: "h2";
         };
+        /** HeroPreview */
+        HeroPreview: {
+            /** @description The whole photo, for the desktop hero. */
+            desktop: components["schemas"]["HeroPreviewCrop"];
+            /** @description The 4:5 crop at the hero's focal point. */
+            phone: components["schemas"]["HeroPreviewCrop"];
+        };
+        /** HeroPreviewCrop */
+        HeroPreviewCrop: {
+            /**
+             * Tone
+             * @description The crop's mean colour, `#rrggbb`.
+             */
+            tone: string;
+            /**
+             * Uri
+             * @description The crop 32 px wide, blurred, as a WebP data URI.
+             */
+            uri: string;
+        };
         /**
          * HeroText
          * @description The `text_hero` composition — five optional slots, ≥1 required to publish.
@@ -4480,6 +4500,8 @@ export interface components {
              * @example 3cdd055a-1400-4574-91ba-38fcae0b1d5e
              */
             hero_media_id?: string | null;
+            /** @description The image hero's first frame (BACKLOG-0594): a tiny blurred preview and tone per crop, present once the hero's renditions are rendered. Null for a page without a photo hero, or before its warm has run; the page then renders as it always has. */
+            hero_preview?: components["schemas"]["HeroPreview"] | null;
             /** @description Hero Text composition (HERO-02) — five optional slots (eyebrow, headline, body, cta, code); null when no hero copy is authored. The frontend renders it only when hero_layout='text_hero', but it is returned whatever the layout, because switching layouts KEEPS the copy (PP-8). */
             hero_text?: components["schemas"]["HeroText"] | null;
             /**

@@ -199,7 +199,7 @@ export const DRAFT_KEYS = {
 const SESSION_EXPIRED: WriteResult = {
   ok: false,
   fieldErrors: {},
-  message: "Signed out — your session expired.",
+  message: "Signed out: your session expired.",
 };
 
 /** The write contract, mirroring the backend's `SellableExtIn` union. Optional fields are
@@ -296,12 +296,12 @@ export async function putVariants(
       const detail = Array.isArray(payload.detail) ? payload.detail : [];
       const first = detail[0] as { msg?: string } | undefined;
       const msg = first?.msg?.replace(/^Value error, /, "") ?? payload.error?.message;
-      return { ok: false, fieldErrors: {}, message: msg ? `Not saved — ${msg}.` : "Not saved — the variants are not valid." };
+      return { ok: false, fieldErrors: {}, message: msg ? `Not saved: ${msg}.` : "Not saved: the variants are not valid." };
     }
     if (res.status === 401) return SESSION_EXPIRED;
-    return { ok: false, fieldErrors: {}, message: `Not saved — the server said ${res.status}.` };
+    return { ok: false, fieldErrors: {}, message: `Not saved: the server said ${res.status}.` };
   } catch {
-    return { ok: false, fieldErrors: {}, message: "Not saved — the server could not be reached." };
+    return { ok: false, fieldErrors: {}, message: "Not saved: the server could not be reached." };
   }
 }
 
@@ -400,13 +400,13 @@ export async function putTrustStrip(
       return {
         ok: false,
         fieldErrors: {},
-        message: `Not saved — up to ${TRUST_STRIP_MAX_ITEMS} promises, each ${TRUST_STRIP_CAPTION_MAX} characters at most.`,
+        message: `Not saved: up to ${TRUST_STRIP_MAX_ITEMS} promises, each ${TRUST_STRIP_CAPTION_MAX} characters at most.`,
       };
     }
     if (res.status === 401) return SESSION_EXPIRED;
-    return { ok: false, fieldErrors: {}, message: `Not saved — the server said ${res.status}.` };
+    return { ok: false, fieldErrors: {}, message: `Not saved: the server said ${res.status}.` };
   } catch {
-    return { ok: false, fieldErrors: {}, message: "Not saved — the network dropped the request." };
+    return { ok: false, fieldErrors: {}, message: "Not saved: the network dropped the request." };
   }
 }
 
@@ -431,11 +431,11 @@ export async function putCommerceConfig(paidLine: string): Promise<WriteResult &
       },
     );
     if (res.ok) return { ok: true, fieldErrors: {}, message: "", read: (await res.json()) as CommerceConfigRead };
-    if (res.status === 422) return { ok: false, fieldErrors: {}, message: "Not saved — the line is too long (400 characters at most)." };
+    if (res.status === 422) return { ok: false, fieldErrors: {}, message: "Not saved: the line is too long (400 characters at most)." };
     if (res.status === 401) return SESSION_EXPIRED;
-    return { ok: false, fieldErrors: {}, message: `Not saved — the server said ${res.status}.` };
+    return { ok: false, fieldErrors: {}, message: `Not saved: the server said ${res.status}.` };
   } catch {
-    return { ok: false, fieldErrors: {}, message: "Not saved — the server could not be reached." };
+    return { ok: false, fieldErrors: {}, message: "Not saved: the server could not be reached." };
   }
 }
 
@@ -466,15 +466,15 @@ export async function putFold(pageId: string, body: FoldWrite): Promise<WriteRes
         ok: false,
         fieldErrors,
         message: fieldErrors.gallery_name
-          ? "Not saved — that gallery is not in the site's registry."
-          : "Not saved — the pitch is not valid.",
+          ? "Not saved: that gallery is not in the site's registry."
+          : "Not saved: the pitch is not valid.",
       };
     }
     if (res.status === 401) return SESSION_EXPIRED;
-    return { ok: false, fieldErrors: {}, message: `Not saved — the server said ${res.status}.` };
+    return { ok: false, fieldErrors: {}, message: `Not saved: the server said ${res.status}.` };
   } catch {
     // Same posture as putSellable: an unreachable server is a stated failure, never a silent no-op.
-    return { ok: false, fieldErrors: {}, message: "Not saved — the server could not be reached." };
+    return { ok: false, fieldErrors: {}, message: "Not saved: the server could not be reached." };
   }
 }
 
@@ -529,15 +529,15 @@ export async function putSellable(
         fieldErrors,
         message:
           Object.keys(fieldErrors).length > 0
-            ? "Not saved — check the highlighted fields."
-            : "Not saved — the commerce details are not valid.",
+            ? "Not saved: check the highlighted fields."
+            : "Not saved: the commerce details are not valid.",
       };
     }
     if (res.status === 401) return SESSION_EXPIRED;
     return {
       ok: false,
       fieldErrors: {},
-      message: `Not saved — the server said ${res.status}.`,
+      message: `Not saved: the server said ${res.status}.`,
     };
   } catch {
     // A failed save must be LOUD. The author must never believe work was stored that
@@ -545,7 +545,7 @@ export async function putSellable(
     return {
       ok: false,
       fieldErrors: {},
-      message: "Not saved — the server could not be reached.",
+      message: "Not saved: the server could not be reached.",
     };
   }
 }
@@ -696,11 +696,11 @@ export async function putShopOrder(pillarSlug: string, order: string[]): Promise
     if (res.status === 401) return SESSION_EXPIRED;
     if (res.status === 422) {
       const payload = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-      return { ok: false, fieldErrors: {}, message: payload.error?.message ?? "Not reordered — the server refused the order." };
+      return { ok: false, fieldErrors: {}, message: payload.error?.message ?? "Not reordered: the server refused the order." };
     }
-    return { ok: false, fieldErrors: {}, message: `Not reordered — the server said ${res.status}.` };
+    return { ok: false, fieldErrors: {}, message: `Not reordered: the server said ${res.status}.` };
   } catch {
-    return { ok: false, fieldErrors: {}, message: "Not reordered — the network dropped the request." };
+    return { ok: false, fieldErrors: {}, message: "Not reordered: the network dropped the request." };
   }
 }
 
@@ -922,7 +922,7 @@ export function putTaxConfig(body: TaxConfig): Promise<ConfigSave<TaxConfig>> {
   return putConfig<TaxConfig>(
     "/tax",
     body,
-    "Not saved — check the rates you entered.",
+    "Not saved: check the rates you entered.",
   );
 }
 
@@ -993,13 +993,13 @@ async function putConfig<T>(
       return { ok: false, message: payload.error?.message ?? fallback };
     }
     if (res.status === 401) return { ok: false, message: SESSION_EXPIRED.message };
-    return { ok: false, message: `Not saved — the server said ${res.status}.` };
+    return { ok: false, message: `Not saved: the server said ${res.status}.` };
   } catch {
     // A failed save must be LOUD: a merchant who believes a tier was stored that was not
     // discovers it as a buyer's refused checkout.
     return {
       ok: false,
-      message: "Not saved — the server could not be reached.",
+      message: "Not saved: the server could not be reached.",
     };
   }
 }
@@ -1011,7 +1011,7 @@ export function putShippingConfig(
   return putConfig<ShippingConfig>(
     "/shipping",
     body,
-    "Not saved — check the tiers you entered.",
+    "Not saved: check the tiers you entered.",
   );
 }
 
@@ -1050,7 +1050,7 @@ export function putCoupons(
   return putConfig<Coupons>(
     "/coupons",
     { coupons },
-    "Not saved — check the codes you entered.",
+    "Not saved: check the codes you entered.",
   );
 }
 

@@ -1,4 +1,4 @@
-# Ember and Rye (er-v1110b) — local-dev Caddyfile
+# Ember and Rye (er-v1111) — local-dev Caddyfile
 #
 # Single :8080 block, HTTP only, no TLS, no Let's Encrypt.
 # Same reverse-proxy logic as production; security headers are

@@ -250,3 +250,16 @@ async def test_the_terms_answer_without_a_card_processor(
     body = res.json()
     assert body["consent"] == {"version": version, "text": text}
     assert isinstance(body["receipt_emailed"], bool)
+
+
+def test_the_terms_route_lives_with_checkout_not_the_card_processor() -> None:
+    """BACKLOG-0588: GET /checkout/terms answers without a card processor, so it does not live
+    in the in-page payment routes; `/payments/config` reads the same consent helper."""
+    from modules.ecom.backend.routes import _common, checkout_terms, inpage_payment
+
+    def paths(module: Any) -> set[str]:
+        return {getattr(r, "path", "") for r in module.router.routes}
+
+    assert "/checkout/terms" in paths(checkout_terms)
+    assert "/checkout/terms" not in paths(inpage_payment)
+    assert vars(inpage_payment)["active_consent"] is _common.active_consent

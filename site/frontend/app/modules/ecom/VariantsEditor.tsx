@@ -159,7 +159,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
     });
   // ── Variations (ECOM-VAR-01) ──────────────────────────────────────────────────────────
   const choosePicture = async (i: number, value: string) => {
-    const r = await pickImage({ metadata: "none", title: `Picture — ${value}` });
+    const r = await pickImage({ metadata: "none", title: `Picture: ${value}` });
     if (!r) return;
     setDraft((d) => setValueDetail(d, i, value, { image: r.media_id }));
   };
@@ -244,7 +244,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
                       type="button"
                       className={`tlr-tag-chip-count ${styles.chipAction}`}
                       onClick={() => (image ? removePicture(i, v) : void choosePicture(i, v))}
-                      aria-label={image ? `Remove picture — ${v}` : `Add picture — ${v}`}
+                      aria-label={image ? `Remove picture: ${v}` : `Add picture: ${v}`}
                     >
                       {image ? "no picture" : "+picture"}
                     </button>
@@ -254,7 +254,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
                       onClick={() => removeValue(i, v)}
                       aria-label={
                         behind > 0
-                          ? `Remove ${v} — drops ${behind} in stock across its combinations`
+                          ? `Remove ${v}: drops ${behind} in stock across its combinations`
                           : `Remove ${v}`
                       }
                       title={behind > 0 ? `Removing drops ${behind} in stock` : undefined}
@@ -279,7 +279,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
                   </span>
                   <span role="cell" className={styles.priceCell}>
                     <TextInput
-                      label={`Adds — ${v}`}
+                      label={`Adds: ${v}`}
                       hideLabel
                       placeholder="0.00"
                       value={set.details?.[v]?.delta ?? ""}
@@ -310,7 +310,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
                 </span>
                 <span role="cell" className={styles.priceCell}>
                   <TextInput
-                    label={`Price — ${combo.join(" · ")}`}
+                    label={`Price: ${combo.join(" · ")}`}
                     hideLabel
                     placeholder={basePrice}
                     value={row.price}
@@ -320,7 +320,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
                 {counted ? (
                   <span role="cell">
                     <NumberInput
-                      ariaLabel={`Count — ${combo.join(" · ")}`}
+                      ariaLabel={`Count: ${combo.join(" · ")}`}
                       min={0}
                       value={row.count}
                       onChange={(n) => setRow(key, { count: n })}
@@ -344,7 +344,7 @@ export function VariantsEditor({ pageId, read, counted, basePrice, onSummary }: 
       {priceOnly ? (
         <p className="tlr-admin-hint">
           “{priceOnly.key || "This set"}” adds to the price of whichever combination is chosen and
-          never changes a count — a buyer must pick one of its values.
+          never changes a count: a buyer must pick one of its values.
         </p>
       ) : null}
       {anyPicture ? (

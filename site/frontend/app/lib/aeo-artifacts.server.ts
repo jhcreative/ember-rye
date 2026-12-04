@@ -146,7 +146,7 @@ async function buildAeoSite(apiUrl: string, env: Env): Promise<AeoSite> {
 
   const feeds: AeoFeed[] = [];
   // Whole-blog feed (BLOG-08) — first, and only when the Blog module answers AND has posts.
-  if (itemsOf(blogFeed) > 0) feeds.push({ title: `${name} — all posts`, path: "rss/blog" });
+  if (itemsOf(blogFeed) > 0) feeds.push({ title: `${name} • all posts`, path: "rss/blog" });
 
   // A tag's `published_count` counts tagged PAGES, not feed items (a product tag has pages and
   // an empty feed), so the feed's own item count decides. One read for every tag.

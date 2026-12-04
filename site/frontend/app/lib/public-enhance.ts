@@ -55,6 +55,9 @@ const PAGE_ENHANCERS: ReadonlyArray<{
   // site header over the hero and never settled. Lazy like the rest; a page with no hero
   // never loads it.
   { marker: ".tlr-hero", load: () => import("./hero-settle").then((m) => m.enhanceHeroes) },
+  // BACKLOG-0594: the photo hero's reveal after a client navigation (a full load runs the inline
+  // copy at parse time, which has already moved the root off "" and makes this a no-op).
+  { marker: '.tlr-hero[data-hero-photo=""]', load: () => import("./hero-photo").then((m) => m.enhanceHeroPhoto) },
   // BACKLOG-0565 (X9): the lockup's sub-line fit, which ran only as a React effect and so never
   // on a public page. The header's lockup is chrome, but it re-renders with each page, so it is
   // fitted with the page.

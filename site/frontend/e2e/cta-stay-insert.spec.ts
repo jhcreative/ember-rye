@@ -44,7 +44,7 @@ test("BACKLOG-0078/0081: a CTA Stay inserted through the picker renders as Tailo
 
   // Step two of the picker: choose which already-configured feed it opens. A CTA Stay cannot
   // define a source — that is the whole constraint of 0078 — so this step is not optional.
-  await expect(picker.getByText("CTA Stay — choose a feed")).toBeVisible();
+  await expect(picker.getByText("CTA Stay: choose a feed")).toBeVisible();
   // Scoped to the SECONDARY pane: both panes stay mounted so each slide has content, and the
   // root list uses the same `.tlr-add-choice` class — an unscoped locator matches the block
   // list sitting parked off-screen behind this one.

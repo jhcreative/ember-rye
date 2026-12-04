@@ -80,7 +80,7 @@ function platformCounts(list: readonly SocialLink[]): Map<SocialPlatform, number
 function labelError(row: SocialLink, counts: Map<SocialPlatform, number>): string | undefined {
   if ((counts.get(row.platform) ?? 0) > 1 && row.label.trim() === "") {
     const name = SOCIAL_PLATFORMS.find((p) => p.value === row.platform)?.label ?? row.platform;
-    return `Two ${name} links — give each a name.`;
+    return `Two ${name} links: give each a name.`;
   }
   return undefined;
 }

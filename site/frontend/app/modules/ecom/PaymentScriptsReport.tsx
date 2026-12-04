@@ -195,7 +195,7 @@ export function PaymentScriptsReport() {
             <p className={styles.lede}>
               What has executed on this site’s payment page, and what was done
               about anything unexpected. This is a record for answering your
-              payment questionnaire — it does not state that this site meets any
+              payment questionnaire. It does not state that this site meets any
               requirement, and it does not cover HTTP response headers.
             </p>
           </div>
@@ -221,7 +221,7 @@ export function PaymentScriptsReport() {
               // reads as a clean result, which is a claim nobody has earned here.
               <p className={styles.empty}>
                 No observations recorded yet. The check runs when a buyer
-                reaches the payment step, so this means it has not run — not
+                reaches the payment step, so this means it has not run, not
                 that nothing changed.
               </p>
             ) : (

@@ -31,7 +31,7 @@ export function TextBlockEditor({
   }
   return (
     <div className="tlr-blockstack-placeholder">
-      {block.type} block — editing arrives in a later story.
+      {block.type} block: editing arrives in a later story.
     </div>
   );
 }

@@ -36,7 +36,7 @@ export const PASSWORD_REJECTION_MESSAGES: Record<string, string> = {
     "That password needs an uppercase letter, a lowercase letter, a number and a symbol. " +
     "It can be anything else you like as well.",
   PASSWORD_TOO_LONG:
-    "That password is too long. The limit is 72 bytes — note that accented and " +
+    "That password is too long. The limit is 72 bytes. Note that accented and " +
     "non-Latin characters use more than one byte each.",
 };
 
@@ -95,8 +95,8 @@ export function passwordByteLength(value: string): number {
  *
  * A DELIBERATE DEPARTURE FROM NIST SP 800-63B (John, 2026-08-08, ADR-0073), which advises
  * against composition rules because they push people toward predictable shapes. The
- * counter-evidence is sitting in our own test file: `Password1234!` satisfies all four of
- * these and is the canonical BREACHED password the screening tests use. Composition is an
+ * counter-evidence is sitting in our own test file: the canonical BREACHED password the
+ * screening tests use (`_BREACHED` in tests/test_password_screening.py) satisfies all four. Composition is an
  * additional hurdle here, never a substitute — breach screening still runs and still
  * refuses exactly that password.
  *
@@ -168,7 +168,7 @@ export function evaluatePasswordRules(value: string): PasswordRule[] {
     })),
     {
       id: "breach",
-      label: "Not one of the passwords published in a known data breach — checked when you submit",
+      label: "Not one of the passwords published in a known data breach (checked when you submit)",
       state: "pending",
     },
   ];

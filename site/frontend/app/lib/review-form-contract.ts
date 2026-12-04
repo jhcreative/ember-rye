@@ -15,4 +15,4 @@ export const REVIEW_NAME_MAX = 80;
  *  form for it; the JS-off 303 returns to the page with `?review=sent` and the renderer puts
  *  it where the form was). Nothing about "pending" leaks — it says what is true: a human
  *  reads it next. */
-export const REVIEW_SENT_MESSAGE = "Thanks — your review is waiting to be read.";
+export const REVIEW_SENT_MESSAGE = "Thanks, your review is waiting to be read.";

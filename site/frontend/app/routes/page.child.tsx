@@ -110,6 +110,7 @@ export default function ChildPage({ loaderData: data }: Route.ComponentProps) {
       heroMediaId={loaderData.heroMediaId}
       heroFocalX={loaderData.heroFocalX}
       heroFocalY={loaderData.heroFocalY}
+      heroPreview={loaderData.heroPreview}
       heroText={loaderData.heroText}
       heroCode={loaderData.heroCode}
       headInBody={loaderData.headInBody}

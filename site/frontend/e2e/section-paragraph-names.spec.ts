@@ -2,7 +2,7 @@
  * BACKLOG-0252 — two paragraphs in one Section are each addressable BY NAME.
  *
  * BACKLOG-0157 put the section's identity into every entry's accessible name, but two lines of
- * the same kind inside ONE section still shared a name ("Section paragraph — <headline>" twice),
+ * the same kind inside ONE section still shared a name ("Section paragraph: <headline>" twice),
  * so a screen reader announced the same label twice and a locator could only count (`.nth(1)`),
  * which PQ-10 forbids. Now each carries its ordinal within its kind. This spec never counts:
  * it types into the second paragraph by its name and checks where the words landed.
@@ -40,8 +40,8 @@ test("the second paragraph of a section is named, and typing by name lands there
   await page.keyboard.type("First.");
   await page.keyboard.press("Enter");
 
-  const first = page.getByRole("textbox", { name: "Section paragraph 1 — Two Lines", exact: true });
-  const second = page.getByRole("textbox", { name: "Section paragraph 2 — Two Lines", exact: true });
+  const first = page.getByRole("textbox", { name: "Section paragraph 1: Two Lines", exact: true });
+  const second = page.getByRole("textbox", { name: "Section paragraph 2: Two Lines", exact: true });
   await expect(first).toBeVisible();
   await expect(second).toBeVisible();
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from schemas.hero_preview import HeroPreviewField
 from schemas.page_cards import CardAspectField
 from schemas.page_share import ShareImageWords
 
@@ -27,5 +28,5 @@ class ParentModuleKey(BaseModel):
     )
 
 
-class PageReadExtras(ShareImageWords, ParentModuleKey, CardAspectField):
+class PageReadExtras(ShareImageWords, ParentModuleKey, CardAspectField, HeroPreviewField):
     """The `PageRead` fields kept outside `schemas/pages.py` (BACKLOG-0233's ceiling)."""

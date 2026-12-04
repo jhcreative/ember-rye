@@ -60,7 +60,7 @@ export function periodLine(b: StatementBody): string {
   const last = Date.parse(b.period_end) - DAY_MS;
   const first = b.coverage.first_line ? Date.parse(b.coverage.first_line) : null;
   const from = first !== null && first >= start + DAY_MS ? first : start;
-  const line = `${monthWord(b.month)} ${DAY_NUM.format(from)}–${DAY_NUM.format(last)}, ${YEAR.format(start)} (UTC)`;
+  const line = `${monthWord(b.month)} ${DAY_NUM.format(from)} to ${DAY_NUM.format(last)}, ${YEAR.format(start)} (UTC)`;
   if (first === null) return `${line}. No server record this month.`;
   return from === start
     ? line

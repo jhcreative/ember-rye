@@ -28,7 +28,7 @@ function PointerDemo() {
       </button>
       {open ? (
         <p className={styles.note}>
-          Disclosed content — the pointer rotated down→up to mark open/close
+          Disclosed content: the pointer rotated down→up to mark open/close
           (U/D = open/close; L/R = back/forward). aria-expanded lives on the
           button; the glyph is decorative.
         </p>
@@ -77,7 +77,7 @@ export default function DesignReference() {
             <Stack gap="medium">
               <Inline gap="narrow">
                 <span className={styles.swatch} aria-hidden="true" />
-                <span>Inline — a single row, vertically centred.</span>
+                <span>Inline: a single row, vertically centred.</span>
               </Inline>
               <Cluster gap="narrow">
                 {["events", "studio", "press", "about", "contact"].map((t) => (
@@ -89,11 +89,11 @@ export default function DesignReference() {
             </Stack>
           </Panel>
 
-          <Panel eyebrow="Wayfinding" title="Pointer — one mark, four facings">
+          <Panel eyebrow="Wayfinding" title="Pointer: one mark, four facings">
             <PointerDemo />
           </Panel>
 
-          <Panel eyebrow="Complex primitive" title="Tab — physical tabs, router-driven">
+          <Panel eyebrow="Complex primitive" title="Tab: physical tabs, router-driven">
             <Stack gap="narrow">
               <Tab
                 label="Design reference sections (demo)"
@@ -103,7 +103,7 @@ export default function DesignReference() {
                 ]}
               />
               <p className={styles.note}>
-                A <code>&lt;nav&gt;</code> of links styled as physical tabs — it
+                A <code>&lt;nav&gt;</code> of links styled as physical tabs: it
                 looks like tabs but speaks as navigation. The active tab is the one
                 matching the current route. In the page editor this bar drives
                 lazily-loaded route panels and saves on switch (FORMS-02).
@@ -124,7 +124,7 @@ export default function DesignReference() {
           <Panel eyebrow="Elevation" title="One level, overlays only">
             <div className={styles.overlayDemo}>
               <div className={styles.overlay}>
-                A floating overlay — the only place depth appears. Content surfaces
+                A floating overlay: the only place depth appears. Content surfaces
                 stay flat.
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function DesignReference() {
               <div>Column B</div>
             </div>
             <p className={styles.note}>
-              Two columns on desktop; one on phone — resize to see the composition
+              Two columns on desktop; one on phone: resize to see the composition
               change.
             </p>
           </Panel>

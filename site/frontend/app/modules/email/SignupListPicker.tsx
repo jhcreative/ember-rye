@@ -65,7 +65,7 @@ export function SignupListPicker({ value, onChange }: SignupListPickerProps) {
     <Select
       label={`${active.display_name} ${active.target_noun}`}
       mode="select"
-      placeholder={`— the site's signup ${active.target_noun.toLowerCase()} —`}
+      placeholder={`The site's signup ${active.target_noun.toLowerCase()}`}
       options={signupListOptions(lists, value)}
       value={value ?? ""}
       onChange={(v) => onChange(v || null)}

@@ -108,6 +108,7 @@ from core.auth import authenticated_claims_or_none, require_editor, require_user
 from core.content_privilege import enforce_content_privilege
 from core.db import get_session
 from core.errors import AppError
+from core.hero_warm import schedule_page_warm
 from core.page_ownership import require_page_owner
 from core.post_slug import group_filter, slug_taken_in_group
 from models import Page
@@ -528,6 +529,7 @@ async def create_page(
     # Tag assignment (UPM-02). `None` = no tags requested; `[]` = explicitly none.
     if body.tag_slugs is not None:
         await _reconcile_tags(session, page.id, body.tag_slugs)
+    await schedule_page_warm(session, page)  # BACKLOG-0594: renditions before the first visitor
     return await _to_read(session, page, parent_slug=body.parent_slug, include_drafts=True)
 
 
@@ -642,6 +644,7 @@ async def update_page(
     page = await _toplevel_or_404(session, slug, include_drafts=True)
     require_page_owner(page, _claims)
     page = await _apply_update(session, page, body, claims=_claims)
+    await schedule_page_warm(session, page)  # BACKLOG-0594
     parent_slug = None
     if page.parent_id is not None:
         parent_slug = (
@@ -679,6 +682,7 @@ async def update_child_page(
     child = await _child_or_404(session, parent_slug, child_slug, include_drafts=True)
     require_page_owner(child, _claims)
     child = await _apply_update(session, child, body, claims=_claims)
+    await schedule_page_warm(session, child)  # BACKLOG-0594
     new_parent_slug = None
     if child.parent_id is not None:
         new_parent_slug = (

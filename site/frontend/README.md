@@ -5,7 +5,7 @@ Node. One of three interchangeable frontends behind an identical behavior
 contract (`docs/architecture/day-0-behavior-contract.md`); chosen per instance
 via the scaffold `--frontend react` flag (ADR-0007, ADR-0008).
 
-For `Ember and Rye` (slug `er-v1110b`) once scaffolded; this committed template is the
+For `Ember and Rye` (slug `er-v1111`) once scaffolded; this committed template is the
 generic source the scaffold copies and token-substitutes.
 
 ## Develop

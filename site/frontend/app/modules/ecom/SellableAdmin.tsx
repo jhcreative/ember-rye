@@ -216,7 +216,7 @@ export function SellableAdmin({ pillarSlug }: ModuleEditorProps) {
         searchable
         countUnit="sellable"
         // Honest empty state — an item-less shop says so, with the +action to hand.
-        emptyMessage="Nothing for sale yet — add your first."
+        emptyMessage="Nothing for sale yet: add your first."
         onRowActivate={(s) => navigate(`/workbench/${s.slug}`)}
         toolbarAction={
           <Button

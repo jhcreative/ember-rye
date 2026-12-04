@@ -1,5 +1,5 @@
 {
-  "slug": "er-v1110b",
+  "slug": "er-v1111",
   "domain": "ember-rye.apps.johnhiemstra.com",
   "name": "Ember and Rye",
   "frontend": "react",
@@ -21,6 +21,6 @@
   "taste": {
     "preset": "house"
   },
-  "tailorSha": "1efbd92f1ceb",
-  "tailorVersion": "1.1.10"
+  "tailorSha": "22cd11b92b1e",
+  "tailorVersion": "1.1.11"
 }

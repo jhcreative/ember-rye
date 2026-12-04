@@ -145,7 +145,7 @@ export function describeFailure(failure: MountFailure): string {
   switch (failure.kind) {
     case "unknown-primitive":
       return (
-        `[ALT-03] unknown data-tlr-primitive "${failure.primitive}" — ` +
+        `[ALT-03] unknown data-tlr-primitive "${failure.primitive}": ` +
         `this Tailor mounts: ${MOUNTABLE_PRIMITIVES.join(", ")}. Showing the authored content.`
       );
     case "bad-json":

@@ -112,6 +112,20 @@ def consent_version_for(provider: str | None) -> str:
     return SANDBOX_CONSENT_VERSION if provider == "sandbox" else CHECKOUT_CONSENT_VERSION
 
 
+async def active_consent(session: AsyncSession) -> dict[str, str]:
+    """The checkout consent this shop shows now, word for word, and its version.
+
+    One helper (BACKLOG-0588), read by `/checkout/terms` and `/payments/config`.
+    """
+    from modules.email.backend.models import EmailConfig  # ecom requires email (ADR-0054)
+
+    config = (
+        await session.execute(select(EmailConfig).where(EmailConfig.tenant_id == _TENANT))
+    ).scalar_one_or_none()
+    version = consent_version_for(config.provider if config else None)
+    return {"version": version, "text": CHECKOUT_CONSENT_TEXTS[version]}
+
+
 def consent_versions_accepted(provider: str | None) -> frozenset[str]:
     """The versions a checkout on this shop may relay (BACKLOG-0574).
 

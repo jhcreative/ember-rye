@@ -1,7 +1,7 @@
-# RENDERED for this box by scripts/render-caddyfile.py (BACKLOG-0229) from Caddyfile.scaffold
+# RENDERED for this box by scripts/render-caddyfile.py (BACKLOG-0229) from Caddyfile
 # + edge.conf. Do not hand-edit: change the box file and re-render at the next deploy.
 #
-# Ember and Rye (er-v1110b) — production Caddyfile
+# Ember and Rye (er-v1111) — production Caddyfile
 #
 # Reverse proxy, TLS termination, security headers. The full security
 # posture for the public edge of a Tailor instance lives here.

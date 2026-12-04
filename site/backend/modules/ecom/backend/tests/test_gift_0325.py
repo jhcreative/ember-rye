@@ -310,7 +310,7 @@ async def _recognised(db: AsyncSession, client: AsyncClient, email: str) -> dict
     token = f"tok-{uuid.uuid4().hex}"
     rec = EcomRecognition(
         id=uuid.uuid4(), token_hash=_hash_token(token), tenant_id="default",
-        normalized_email=email, greeting_name=None,
+        greeting_name=None,
         expires_at=datetime.now(UTC) + timedelta(days=30),
     )  # fmt: skip
     db.add(rec)

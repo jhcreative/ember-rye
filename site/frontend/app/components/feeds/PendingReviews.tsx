@@ -47,13 +47,13 @@ export async function decide(
         error:
           body?.error?.message ??
           (res.status === 409
-            ? "Already decided — reload to see the current list."
+            ? "Already decided. Reload to see the current list."
             : `Couldn't save the decision (${res.status}).`),
       };
     }
     return { ok: true, out: (await res.json()) as DecisionOut };
   } catch {
-    return { ok: false, error: "Couldn't reach the server — try again." };
+    return { ok: false, error: "Couldn't reach the server. Try again." };
   }
 }
 

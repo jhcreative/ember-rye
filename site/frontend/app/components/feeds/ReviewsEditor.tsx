@@ -106,7 +106,7 @@ export function ReviewsEditor({ records, onRecords }: ReviewsEditorProps) {
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="tlr-admin-hint">No reviews yet — add one, or upload a file from Edit.</p>
+        <p className="tlr-admin-hint">No reviews yet: add one, or upload a file from Edit.</p>
       ) : shownRows.length === 0 ? (
         <p className="tlr-admin-hint">No reviews match “{reviewQuery}”.</p>
       ) : (

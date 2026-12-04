@@ -134,7 +134,7 @@ function PaidLineField({ initial }: { initial: CommerceConfigRead }) {
         </p>
       ) : line.trim() === "" ? (
         <p className="tlr-admin-hint">
-          Blank — the buyer reads: “{initial.paid_line_default}”
+          Left blank, the buyer reads: “{initial.paid_line_default}”
         </p>
       ) : null}
     </Stack>

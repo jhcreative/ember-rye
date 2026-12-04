@@ -96,9 +96,9 @@ test.describe("the variants editor", () => {
     await expect(rows).toHaveCount(2);
     await expect(editor.getByRole("status")).toContainText(/a count/);
 
-    await editor.getByLabel("Count — sterling silver").fill("5");
-    await editor.getByLabel("Count — gold vermeil").fill("2");
-    await editor.getByLabel("Price — gold vermeil").fill("52.00");
+    await editor.getByLabel("Count: sterling silver").fill("5");
+    await editor.getByLabel("Count: gold vermeil").fill("2");
+    await editor.getByLabel("Price: gold vermeil").fill("52.00");
 
     // The autosave lands (the shared toast) and the API holds the whole set.
     await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Saved", {
@@ -231,10 +231,10 @@ test.describe("the variants editor", () => {
     await editor.getByLabel("Counts stock").nth(1).uncheck();
     await expect(editor.getByTestId("variant-row")).toHaveCount(2);
     await expect(editor.getByTestId("adjustment-row")).toHaveCount(2);
-    await editor.getByLabel("Adds — initials").fill("10.00");
+    await editor.getByLabel("Adds: initials").fill("10.00");
 
     // A picture on gold, through the shared ImagePicker (the library holds the upload above).
-    await editor.getByRole("button", { name: "Add picture — gold vermeil" }).click();
+    await editor.getByRole("button", { name: "Add picture: gold vermeil" }).click();
     const picker = page.getByRole("listbox", { name: /choose an image from the library/i });
     await expect(picker).toBeVisible();
     await picker.getByRole("option", { name: new RegExp(goldName, "i") }).first().click();

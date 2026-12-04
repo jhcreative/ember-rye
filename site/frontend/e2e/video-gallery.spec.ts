@@ -553,7 +553,7 @@ test.describe("BACKLOG-0396 — a description and an upload date per film; Video
       if (r.method() === "PUT" && r.url().includes(`/workbench/${EDIT}`)) puts.push(r.url());
     });
     await leave();
-    await expect(toasts(page)).toContainText(`Not saved — “${WIDE[1][1]}” needs a description.`);
+    await expect(toasts(page)).toContainText(`Not saved: “${WIDE[1][1]}” needs a description.`);
     expect(puts, "nothing was sent that would drop the stored film").toEqual([]);
 
     // Described: the next save stores it whole, both fields; the other old film is still untouched.

@@ -135,7 +135,7 @@ export function BlogIndex({
     ? serializeJsonLd(
         blogIndexJsonLd({
           pageSlug,
-          indexTitle: siteName ? `${siteName} — Blog` : "Blog",
+          indexTitle: siteName ? `${siteName} • Blog` : "Blog",
           siteName: siteName || "",
           siteDomain,
           posts,

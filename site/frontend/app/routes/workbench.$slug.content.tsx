@@ -1110,7 +1110,7 @@ export function PageSettingsBody({
               </p>
               {form.dirty ? (
                 <p className="tlr-admin-hint">
-                  Unsaved changes on this {noun.toLowerCase()} are still saving — try again in
+                  Unsaved changes on this {noun.toLowerCase()} are still saving: try again in
                   a moment.
                 </p>
               ) : null}

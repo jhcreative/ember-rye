@@ -50,7 +50,8 @@ def test_allowlist_is_exactly_the_layout_aligned_set() -> None:
     paid against a slot that previously took a 400 upscaled to 438 at 1x and to 876 at
     2x — the soft artwork that prompted the change.
     """
-    assert set(ALLOWED_VARIANT_WIDTHS) == {300, 400, 440, 600, 880, 900, 1600}
+    # + BACKLOG-0594's hero desktop ladder (1280, 1920, 2560): 10 widths.
+    assert set(ALLOWED_VARIANT_WIDTHS) == {300, 400, 440, 600, 880, 900, 1600, 1280, 1920, 2560}
     # The superseded widths must NOT be in the governing set (no silent carry-over).
     assert not ({240, 480, 720, 960, 1440} & set(ALLOWED_VARIANT_WIDTHS))
     # The fixed-slot pair must stay in lockstep with the frontend constant that requests

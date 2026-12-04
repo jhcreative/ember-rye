@@ -19,6 +19,7 @@ import type {
 } from "../modules/types";
 import { moduleRegistry } from "../modules/index";
 import { heroTextViewOf, type HeroTextView } from "./hero-text";
+import type { HeroPhotoPreview } from "./hero-photo";
 import { composePillarHtml } from "./pillar-slot";
 import { pillarItemList } from "./pillar-jsonld";
 import { ogTypeFromJsonLd, type OgType } from "./social-meta";
@@ -112,6 +113,8 @@ export interface RenderedPage {
   /** Hero focal point (0..1 fractions, D-08) for the 4:5 mobile crop; null = auto-centre. */
   heroFocalX: number | null;
   heroFocalY: number | null;
+  /** BACKLOG-0594 — the photo hero's preview (PageRead.hero_preview); null renders as before. */
+  heroPreview: HeroPhotoPreview | null;
   /** BACKLOG-0206 — the page's EFFECTIVE cover (PageRead.card_*: thumbnail → hero → gallery →
    *  block), the og:image fallback after the hero. Null when the page resolved none. */
   coverMediaId: string | null;
@@ -480,6 +483,7 @@ async function fetchPage(
       heroMediaId: null,
       heroFocalX: null,
       heroFocalY: null,
+      heroPreview: null,
       coverMediaId: page.card_media_id ?? null,
       coverFocalX: page.card_focal_x ?? null,
       coverFocalY: page.card_focal_y ?? null,
@@ -622,6 +626,7 @@ async function fetchPage(
     heroMediaId: page.hero_media_id ?? null,
     heroFocalX: page.hero_focal_x ?? null,
     heroFocalY: page.hero_focal_y ?? null,
+    heroPreview: page.hero_preview ?? null,
     coverMediaId: page.card_media_id ?? null,
     coverFocalX: page.card_focal_x ?? null,
     coverFocalY: page.card_focal_y ?? null,

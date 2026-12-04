@@ -62,12 +62,12 @@ export function recommendedSizeHint(context?: UploadContext): string {
   switch (context) {
     case "image-block":
       // Names the why: drawn full-width at the 1080 cap, ×2 for a crisp retina render.
-      return `For a crisp full-width image, upload at least ~${min}px wide — it's drawn ×2 of the 1080px page width so screens stay sharp.`;
+      return `For a crisp full-width image, upload at least ~${min}px wide: it's drawn ×2 of the 1080px page width so screens stay sharp.`;
     case "section-float":
       return `A floated image is drawn small, so ~${min}px wide is plenty for a crisp result.`;
     case "general":
     default:
-      return `Upload at least ~${min}px wide for a crisp image at common sizes — drawn ×2 of the 900px content width.`;
+      return `Upload at least ~${min}px wide for a crisp image at common sizes: drawn ×2 of the 900px content width.`;
   }
 }
 
@@ -89,5 +89,5 @@ export function isBelowRecommended(
  *  truth instead. */
 export function softRenderNotice(context?: UploadContext): string {
   const min = recommendedMinWidth(context);
-  return `This image is smaller than ~${min}px, so it may render soft at full size. It'll still be used as-is — we never enlarge it (that would only fake sharpness).`;
+  return `This image is smaller than ~${min}px, so it may render soft at full size. It'll still be used as-is: we never enlarge it (that would only fake sharpness).`;
 }

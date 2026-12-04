@@ -219,7 +219,7 @@ test.describe.serial("ECOM-REV-01 — a visitor's review, from the form to the f
     await expect(form.locator("[data-tlr-review-count]")).toHaveText(String(TEXT.length));
     await form.locator("button[type=submit]").click();
     await expect(page.locator("dialog:not(#tlr-nav-panel) .tlr-review-form-sent")).toHaveText(
-      "Thanks — your review is waiting to be read.",
+      "Thanks, your review is waiting to be read.",
     );
     expect(posts).toBe(1);
     // AC-REV.04: pending, and invisible — the page still shows the two imported cards.
@@ -249,7 +249,7 @@ test.describe.serial("ECOM-REV-01 — a visitor's review, from the form to the f
     await form.locator("button[type=submit]").click();
     await expect(page).toHaveURL(new RegExp(`${PAGE_PATH}\\?review=sent#review-form$`));
     await expect(page.locator(".tlr-review-form-sent")).toHaveText(
-      "Thanks — your review is waiting to be read.",
+      "Thanks, your review is waiting to be read.",
     );
     await expect(page.locator("form[data-tlr-review-form]")).toHaveCount(0);
     await ctx.close();

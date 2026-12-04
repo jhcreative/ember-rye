@@ -1,5 +1,6 @@
 import type { HeroTextView } from "../../lib/hero-text";
 import { HeroCopy } from "./HeroCopy";
+import type { HeroPhoto } from "../../lib/hero-photo";
 import { HeroShell } from "./HeroShell";
 import "./text-hero.scss";
 
@@ -19,7 +20,9 @@ export function TextHero({
   slug,
   nonce,
   pageTitle,
+  photo = null,
 }: {
+  photo?: HeroPhoto | null;
   image?: string | null;
   imageMobile?: string | null;
   hero: HeroTextView;
@@ -33,6 +36,7 @@ export function TextHero({
     <HeroShell
       image={image}
       imageMobile={imageMobile}
+      photo={photo}
       label={hero.headline || pageTitle}
       centreClassName="tlr-hero__composition"
       variant="text"

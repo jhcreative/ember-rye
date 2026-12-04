@@ -9,8 +9,9 @@ digit/symbol) *because* it assumes the verifier screens the proposed secret
 against a corpus of known-breached passwords — the screening is what does the
 work the composition rules used to pretend to do. Taking the floor without the
 screening and citing the standard for it made the citation promise more than
-the code delivered. `Password1234!` passes every rule enforced before this
-module existed, and appears in essentially every public breach corpus.
+the code delivered. The breached password the tests use (`_BREACHED` in
+tests/test_password_screening.py) passes every rule enforced before this module
+existed, and appears in essentially every public breach corpus.
 
 WHAT IT DEFENDS AGAINST: credential stuffing — the highest-volume attack
 against this shape of application. An attacker does not guess; they replay

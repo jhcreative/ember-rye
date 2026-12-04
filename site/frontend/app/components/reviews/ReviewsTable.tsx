@@ -74,11 +74,11 @@ async function remove(
   try {
     const res = await workbenchFetch(ROW_URL(id, pageId), { method: "DELETE", credentials: "include" });
     if (res.status === 204) return { ok: true };
-    if (res.status === 404) return { ok: false, error: "Already gone — reload to see the current list." };
+    if (res.status === 404) return { ok: false, error: "Already gone. Reload to see the current list." };
     const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
     return { ok: false, error: body?.error?.message ?? `Couldn't delete (${res.status}).` };
   } catch {
-    return { ok: false, error: "Couldn't reach the server — try again." };
+    return { ok: false, error: "Couldn't reach the server. Try again." };
   }
 }
 
@@ -117,7 +117,7 @@ export function ReviewsTable({ pageId, pageTitle }: ReviewsTableProps) {
       setRows(body.items);
       setLoadError(null);
     } catch {
-      setLoadError("Couldn't reach the server — try again.");
+      setLoadError("Couldn't reach the server. Try again.");
     }
   }, [pageId]);
   useEffect(() => {
@@ -252,7 +252,7 @@ export function ReviewsTable({ pageId, pageTitle }: ReviewsTableProps) {
         rowKey={(r) => r.id}
         searchable
         countUnit="review"
-        caption={`Reviews of ${pageTitle}${pending ? ` — ${pending} pending` : ""}`}
+        caption={`Reviews of ${pageTitle}${pending ? `: ${pending} pending` : ""}`}
         emptyMessage={rows === null ? "Loading…" : "No reviews yet."}
         initialState={{ sort: { key: "at", dir: "desc" } }}
         onRowActivate={(r) => setOpen(r)}
@@ -275,7 +275,7 @@ export function ReviewsTable({ pageId, pageTitle }: ReviewsTableProps) {
                 Imported with the feed
                 {open.source_url ? (
                   <>
-                    {" — "}
+                    {", "}
                     <a href={open.source_url} target="_blank" rel="noopener noreferrer">
                       Source
                     </a>
@@ -293,7 +293,7 @@ export function ReviewsTable({ pageId, pageTitle }: ReviewsTableProps) {
                 {STATUS_BADGE[open.status].label}
                 {open.decided_at ? ` ${new Date(open.decided_at).toLocaleString()}` : ""}
                 {open.decided_by ? ` by ${open.decided_by}` : ""}
-                {open.decision_note ? ` — “${open.decision_note}”` : ""}
+                {open.decision_note ? `: “${open.decision_note}”` : ""}
               </p>
             ) : null}
             {error ? (

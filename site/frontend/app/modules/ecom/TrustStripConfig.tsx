@@ -150,7 +150,7 @@ export function TrustStripConfig() {
       <Stack gap="medium">
         {captions.length === 0 ? (
           // Honest empty (PQ-5): what the page shows when there is no strip — nothing.
-          <p className="tlr-admin-hint">No trust strip — product pages show none.</p>
+          <p className="tlr-admin-hint">No trust strip: product pages show none.</p>
         ) : (
           captions.map((caption, index) => (
             <div key={index} className={styles.row}>
@@ -202,11 +202,11 @@ export function TrustStripConfig() {
         </div>
         {/* PQ-26: the one consequence the rows cannot show — where these words land. */}
         <p className="tlr-admin-hint">
-          Shown under the price on every product page as the brand’s mark over each promise — no links.
+          Shown under the price on every product page as the brand’s mark over each promise, with no links.
         </p>
         <p className="tlr-admin-hint">
           {freeOver === null
-            ? "The checkout has no free-shipping line — a promise about free shipping here is one it cannot keep. Set one on the Shipping form."
+            ? "The checkout has no free-shipping line: a promise about free shipping here is one it cannot keep. Set one on the Shipping form."
             : `The checkout ships free on orders of ${freeOver} or more (the Shipping form). A caption that quotes a number should quote this one.`}
         </p>
       </Stack>

@@ -104,7 +104,7 @@ _DEFAULT_MESSAGES: dict[str, str] = {
         "symbol. It can be anything else you like as well."
     ),
     "PASSWORD_TOO_LONG": (
-        "That password is too long. The limit is 72 bytes — note that accented and "
+        "That password is too long. The limit is 72 bytes. Note that accented and "
         "non-Latin characters use more than one byte each."
     ),
     "NOT_FOUND": "Resource not found.",

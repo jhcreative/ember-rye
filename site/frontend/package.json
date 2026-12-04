@@ -17,6 +17,7 @@
     "lint:modules": "node scripts/lint-modules.mjs",
     "test": "vitest run",
     "guard:markup": "node scripts/check-markup-integrity.mjs",
+    "check:ui-dashes": "node scripts/check-ui-dashes.mjs",
     "check:chunks": "node scripts/check-chunk-budgets.mjs",
     "e2e": "playwright test",
     "openapi:json": "cd ../backend && .venv/bin/python scripts/dump_openapi.py ../frontend-react/.openapi.json",

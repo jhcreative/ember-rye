@@ -201,7 +201,7 @@ test.describe("BACKLOG-0323 amendment: the order's side panel (seeded)", () => {
     expect(text).toMatch(/^Placed: /m);
     expect(text).toContain(`Note from the buyer:\n${order.buyer_note}\n\n`);
     expect(text).toContain(
-      `Gift — write a card:\n${order.gift_message}\nLeave prices and the receipt out of the box.\n\n`,
+      `Gift (write a card):\n${order.gift_message}\nLeave prices and the receipt out of the box.\n\n`,
     );
     expect(text).toMatch(/\n\nShip to:\n.+\n/);
     expect(text).toContain(`\n\nEmail: ${order.buyer_email}\n\n`);

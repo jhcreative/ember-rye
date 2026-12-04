@@ -13,6 +13,7 @@ exports[`AC-1 code-mode parity > feed page — author loop expanded + NewsArticl
   "heroFocalY": null,
   "heroLayout": "simple_text",
   "heroMediaId": null,
+  "heroPreview": null,
   "heroText": null,
   "html": "<ul><li>Hello</li></ul>",
   "iife": "(function(root){
@@ -49,6 +50,7 @@ exports[`AC-1 code-mode parity > gallery page — system gallery markup + ImageG
   "heroFocalY": null,
   "heroLayout": "simple_text",
   "heroMediaId": null,
+  "heroPreview": null,
   "heroText": null,
   "html": "<p>frames</p><section class="tlr-gallery" data-gallery="event-recap" data-layout="slide" data-lightbox="on" aria-label="Summit 2025"><h2 class="tlr-gallery-title">Summit 2025</h2><div class="tlr-slider"><button type="button" class="tlr-slider-arrow tlr-slider-arrow--prev is-hidden" aria-label="Previous images"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(180deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button><ul class="tlr-gallery-grid tlr-slider-track"><li class="tlr-gallery-item"><figure class="tlr-gallery-figure"><button type="button" class="tlr-gallery-zoom-trigger" aria-haspopup="dialog" aria-label="On the panel, open larger view"><img class="tlr-gallery-image" src="/api/media/m-1?w=400&amp;ar=4x3" srcset="/api/media/m-1?w=400&amp;ar=4x3 400w, /api/media/m-1?w=900&amp;ar=4x3 900w" sizes="(max-width: 640px) 92vw, 360px" width="400" height="300" alt="a panel talk" loading="lazy" data-zoom-src="/api/media/m-1" /></button><figcaption class="tlr-gallery-caption">On the panel</figcaption></figure></li></ul><button type="button" class="tlr-slider-arrow tlr-slider-arrow--next is-hidden" aria-label="Next images"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button></div></section>",
   "iife": "(function(root){
@@ -90,6 +92,7 @@ exports[`AC-1 code-mode parity > page with SCSS + JS — scoped css + IIFE-wrapp
   "heroFocalY": null,
   "heroLayout": "simple_text",
   "heroMediaId": null,
+  "heroPreview": null,
   "heroText": null,
   "html": "<p>About ClientTest</p>",
   "iife": "(function(root){
@@ -124,6 +127,7 @@ exports[`AC-1 code-mode parity > pillar page — system child list composed into
   "heroFocalY": null,
   "heroLayout": "simple_text",
   "heroMediaId": null,
+  "heroPreview": null,
   "heroText": null,
   "html": "<h1>Services</h1><nav data-pillar-children><h2 class="tlr-page-card-grid-title" id="tlr-section-nav-heading">Learn more</h2><div class="tlr-slider"><button type="button" class="tlr-slider-arrow tlr-slider-arrow--prev is-hidden" aria-label="Scroll to previous pages"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(180deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button><div class="tlr-slider-track tlr-page-card-grid-track"><ul class="tlr-page-card-grid"><li class="tlr-page-card"><a class="tlr-page-card-link" href="/services/web"><span class="tlr-page-card-media"><span class="tlr-page-card-cover-type" aria-hidden="true">Web Design</span></span><span class="tlr-page-card-body"><span class="tlr-page-card-text"><span class="tlr-page-card-title">Web Design<svg class="tlr-page-card-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></span><span class="tlr-page-card-summary">Learn more…</span></span></span></a></li></ul></div><button type="button" class="tlr-slider-arrow tlr-slider-arrow--next is-hidden" aria-label="Scroll to more pages"><svg class="tlr-gallery-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="transform:rotate(0deg)"><path d="M5 4.13 L5 11.87 L14 8 Z" fill="currentColor"/></svg></button></div></nav>",
   "iife": "(function(root){
@@ -160,6 +164,7 @@ exports[`AC-1 code-mode parity > plain leaf page — html verbatim, no css/iife/
   "heroFocalY": null,
   "heroLayout": "simple_text",
   "heroMediaId": null,
+  "heroPreview": null,
   "heroText": null,
   "html": "<p>About ClientTest</p>",
   "iife": "(function(root){

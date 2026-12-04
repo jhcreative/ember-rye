@@ -20,12 +20,14 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { HeroPhotoHead, HeroPhotoReveal } from "./hero/HeroPhoto";
 import { ImageHero } from "./hero/ImageHero";
 import { TextBanner } from "./hero/TextBanner";
 import { TextHero } from "./hero/TextHero";
 import type { HeroTextView } from "../lib/hero-text";
 import { guardInlineScript, guardInlineStyle } from "../lib/inline-guard";
 import { heroRenders } from "../lib/hero-mode";
+import { heroPhotoView, type HeroPhoto } from "../lib/hero-photo";
 import { enhancePage } from "../lib/public-enhance";
 import { PosterPreconnect } from "../lib/poster-preconnect";
 import { moduleRegistry } from "../modules/index";
@@ -361,6 +363,7 @@ export function PageView({
   heroMediaId,
   heroFocalX,
   heroFocalY,
+  heroPreview = null,
   heroText = null,
   heroCode = null,
   headInBody = false,
@@ -395,6 +398,8 @@ export function PageView({
   // D-08: the hero focal point (0..1) for the mobile 4:5 crop; null = auto-centre.
   heroFocalX?: number | null;
   heroFocalY?: number | null;
+  // BACKLOG-0594: the photo hero's preview (PageRead.hero_preview); null renders as before.
+  heroPreview?: Parameters<typeof heroPhotoView>[3];
   // HERO-02: the Text Hero's authored copy, and its code slot already assembled
   // server-side (raw html, compiled+scoped css, IIFE js) — the client never receives
   // the source buffers.
@@ -474,6 +479,12 @@ export function PageView({
       </>
     ) : null;
 
+  // BACKLOG-0594: with a preview, the photo hero's rungs replace the single preload above.
+  const heroPhoto: HeroPhoto | null =
+    imageHero || textHero ? heroPhotoView(heroMediaId, heroFocalX, heroFocalY, heroPreview) : null;
+  const heroHead = heroPhoto ? <HeroPhotoHead photo={heroPhoto} /> : heroPreload;
+  const heroReveal = heroPhoto ? <HeroPhotoReveal nonce={nonce} /> : null;
+
   // The authored body — the SAME component a module pillar renders (MOD-09), so the two
   // surfaces cannot drift apart on enhancers, scoping or the nonce.
   // BACKLOG-0505 — the head goes into the body's slot on a plain-layout page that asks for it;
@@ -501,7 +512,7 @@ export function PageView({
   if (imageHero) {
     return (
       <>
-        {heroPreload}
+        {heroHead}
         <ImageHero
           // Forces a full remount on every navigation to a new page (HERO-01/hero-settle's
           // own documented assumption — "a client-side nav to a new hero page gets a fresh
@@ -518,9 +529,11 @@ export function PageView({
           key={slug}
           image={heroImage}
           imageMobile={heroImageMobile}
+          photo={heroPhoto}
           title={title ?? ""}
           subtitle={subtitle}
         />
+        {heroReveal}
         <div className="tlr-page-column tlr-hero-content">
           {/* EVERY width: the arrival <h1> over the image scrolls away with the hero, and this
               in-column page title takes its place at h3. aria-hidden so the arrival <h1> stays
@@ -566,7 +579,7 @@ export function PageView({
   if (textHero) {
     return (
       <>
-        {heroPreload}
+        {heroHead}
         <TextHero
           // Same fix as ImageHero above, same reason — see that comment. TextHero already
           // takes `slug` as a prop for its own scoping; `key` is a separate, React-internal
@@ -581,7 +594,9 @@ export function PageView({
           slug={slug}
           nonce={nonce}
           pageTitle={title ?? ""}
+          photo={heroPhoto}
         />
+        {heroReveal}
         <div className="tlr-page-column tlr-hero-content">
           {/* The hero's copy, again, in the column — where it reads as the page's opening
               once the arrival has scrolled away (John, 2026-08-12: "hero text should show its

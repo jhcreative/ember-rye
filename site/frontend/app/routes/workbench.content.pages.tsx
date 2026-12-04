@@ -434,7 +434,7 @@ export default function EditorPages({ loaderData, actionData }: Route.ComponentP
             aria-expanded={expanded.has(r.page.slug)}
             // Named for the pillar, not "expand row" — a screen-reader user hears which
             // pillar and how many pages are behind it without moving to another cell.
-            aria-label={`${expanded.has(r.page.slug) ? "Collapse" : "Expand"} ${r.page.title} — ${r.childCount} page${r.childCount === 1 ? "" : "s"}`}
+            aria-label={`${expanded.has(r.page.slug) ? "Collapse" : "Expand"} ${r.page.title}, ${r.childCount} page${r.childCount === 1 ? "" : "s"}`}
             onClick={() => toggleExpanded(r.page.slug)}
           >
             <Pointer direction={expanded.has(r.page.slug) ? "down" : "right"} />

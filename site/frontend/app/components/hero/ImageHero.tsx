@@ -1,3 +1,4 @@
+import type { HeroPhoto } from "../../lib/hero-photo";
 import { HeroShell } from "./HeroShell";
 import "./image-hero.scss";
 
@@ -17,7 +18,9 @@ export function ImageHero({
   imageMobile,
   title,
   subtitle,
+  photo = null,
 }: {
+  photo?: HeroPhoto | null;
   image?: string | null;
   imageMobile?: string | null;
   title: string;
@@ -27,6 +30,7 @@ export function ImageHero({
     <HeroShell
       image={image}
       imageMobile={imageMobile}
+      photo={photo}
       label={title}
       centreClassName="tlr-hero__titleblock"
     >

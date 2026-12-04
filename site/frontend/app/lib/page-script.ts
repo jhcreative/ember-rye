@@ -34,6 +34,8 @@
 //      document, a navigation into a barred path loads a new document (`mustLoadDocument`,
 //      root's `useAuthoredCodeBarrier`), and the admin page never shares a window with them.
 
+import { BARRED_PREFIXES } from "./alterations";
+
 /** Stamps the running script element; inert when the element is not parser-run. */
 export const PAGE_SCRIPT_MARK =
   'document.currentScript&&document.currentScript.setAttribute("data-tlr-ran","");\n';
@@ -130,13 +132,9 @@ export function pageScriptKey(locationKey: string, slug: string): string {
  * POST (its redirect is caught by the fallback). A lookalike that only shares the letters
  * (`/workbench-tools`) is a public page.
  */
-export const SCRIPT_BARRED_PREFIXES = [
-  "/workbench",
-  "/login",
-  "/ops",
-  "/forgot-password",
-  "/reset-password",
-] as const;
+// One list with ADR-0076's alteration boundary (BACKLOG-0584): where the site layer may not render, no page script
+// may run either.
+export const SCRIPT_BARRED_PREFIXES = BARRED_PREFIXES;
 
 export function isScriptBarredPath(pathname: string): boolean {
   // Lowercased (Orly's N1, v1.1.10): routes match case-insensitively, so `/Workbench` is the
@@ -173,6 +171,71 @@ export function mustLoadDocument(
   codeRan: boolean,
 ): boolean {
   return codeRan && isScriptBarredPath(to) && !isScriptBarredPath(from);
+}
+
+/**
+ * BACKLOG-0586: how the barrier's full load enters `to`, matching the router's own action. A PUSH adds the entry
+ * (`assign`), a REPLACE takes the current one's place (`replace`). A POP (the browser's back or forward) is a
+ * TRAVERSAL: the entry already exists, and the router has put the browser back on the page the visitor left before it
+ * reports the block. Neither `assign` (history held the barred page twice, and the next back returned to the code page)
+ * nor `replace` (the code page's entry overwritten) keeps that history; `traversePop` goes to the entry and loads it.
+ */
+export function barrierLoad(action: "POP" | "PUSH" | "REPLACE"): "assign" | "replace" | "traverse" {
+  return action === "PUSH" ? "assign" : action === "REPLACE" ? "replace" : "traverse";
+}
+
+/**
+ * The blocked POP's load (BACKLOG-0586). React Router answers a blocked POP by stepping the history back to the entry
+ * the visitor left (`history.go(-delta)`), so this waits for that step to land, then steps to the target entry itself
+ * and loads it fresh. That last step's `popstate` must not reach the router, which would block it again and step back
+ * (a loop), or render the barred route in this document, which author code has touched. A window's popstate listeners
+ * of the same phase run in the order they were added (the DOM spec, every engine), so the stop is a NON-capture
+ * listener added before the router's own: `installTraverseGuard`, at module load. Since Chrome 89 (Firefox and Safari
+ * alike) capture listeners at the target run BEFORE non-capture ones, so never give either listener `capture: true`
+ * (Cesar, v1.1.11 review). `targetIdx` is the target's React Router `history.state.idx`.
+ */
+export function traversePop(win: Window, targetIdx: number): void {
+  const idx = () => {
+    const v = (win.history.state as { idx?: unknown } | null)?.idx;
+    return typeof v === "number" ? v : targetIdx;
+  };
+  const land = () => {
+    const delta = targetIdx - idx();
+    if (delta === 0) {
+      win.location.reload();
+      return;
+    }
+    guardOf(win).pending = true;
+    win.history.go(delta);
+  };
+  // Still on the target: the router's step back has not landed yet. Let it reach the router, then go.
+  if (idx() === targetIdx) win.addEventListener("popstate", () => setTimeout(land, 0), { once: true });
+  else land();
+}
+
+type TraverseGuard = { pending: boolean };
+const GUARD = "__tlrTraverseGuard";
+
+function guardOf(win: Window): TraverseGuard {
+  const w = win as unknown as Record<string, TraverseGuard | undefined>;
+  return (w[GUARD] ??= { pending: false });
+}
+
+/**
+ * The listener `traversePop` relies on (BACKLOG-0586): added once per document, BEFORE the router adds its own, it
+ * stops the traversal's popstate from reaching the router and loads the entry fresh. Idle (`pending` false) it lets
+ * every other popstate through untouched.
+ */
+export function installTraverseGuard(win: Window): void {
+  const w = win as unknown as Record<string, TraverseGuard | undefined>;
+  if (w[GUARD]) return;
+  const guard = guardOf(win);
+  win.addEventListener("popstate", (e) => {
+    if (!guard.pending) return;
+    guard.pending = false;
+    e.stopImmediatePropagation();
+    win.location.reload();
+  });
 }
 
 /**

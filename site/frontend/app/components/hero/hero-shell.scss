@@ -190,8 +190,8 @@ $hero-bar-mark: var(--tlr-bar-mark, 32px);
 }
 
 // the settled glass band — fixed 50px strip, fades IN. The blur is computed once (the
-// band never resizes), not per frame. PROTOTYPE: blurred strip of the hero; production
-// swaps the precomputed LQIP bitmap (cheaper still). box-shadow = the header hairline.
+// band never resizes), not per frame. A photo hero swaps in its precomputed preview (BACKLOG-0594,
+// below); a hero without one keeps the blurred strip of the photo. box-shadow = the header hairline.
 .tlr-hero__band {
   position: fixed;
   inset: 0 0 auto 0;
@@ -251,6 +251,67 @@ $hero-bar-mark: var(--tlr-bar-mark, 32px);
     // the brand colour carries from the full hero into the docked band. DARKER here (60%)
     // so the docked title + identity stay legible over the blurred band (John, 2026-06-27).
     background: color-mix(in srgb, var(--tlr-hero-overlay) 60%, transparent);
+  }
+}
+
+// ---- The photo hero's arrival (BACKLOG-0594) ---------------------------------------------
+// Only under `[data-hero-photo]`, which page-view renders only when the server sent a preview;
+// every other hero is untouched by this block.
+//
+// GROUND: the 32 px blurred preview, stretched full bleed over its mean tone, both inline on the
+// root. The first painted frame carries the photo's colours, never flat ink.
+// PHOTO: its own layer, `::before`, under the scrim (`::after`). The rendition URL comes from the
+// page's rung rules (lib/hero-photo), one per media query, the same strings as the preloads.
+// While script is on and the reveal has not seen the photo decoded, the layer is transparent, so
+// no engine shows it painting top-down; then one fade (Jony: 500ms, ease-out, the photo coming
+// into focus over its own preview). "now" is a photo that was decoded before the first frame: it
+// shows without a fade, because nothing arrived. Under reduced motion there is never a fade.
+// With script off (`html[data-tlr-js]` absent) nothing is hidden: the photo paints as it loads,
+// over the preview instead of over ink.
+// FAILSAFE: a root still at "" four seconds in means the reveal never ran (script on, but the
+// inline script blocked or broken). The layer shows anyway rather than hide the photo for good.
+.tlr-hero[data-hero-photo] .tlr-hero__image,
+.tlr-hero[data-hero-photo] .tlr-hero__band {
+  background-color: var(--hero-tone);
+  background-image: var(--hero-preview);
+
+  @media (max-width: $tlr-compose-phone) {
+    background-color: var(--hero-tone-mobile);
+    background-image: var(--hero-preview-mobile);
+  }
+}
+
+.tlr-hero[data-hero-photo] .tlr-hero__image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+html[data-tlr-js] .tlr-hero[data-hero-photo=""] .tlr-hero__image::before,
+html[data-tlr-js] .tlr-hero[data-hero-photo="wait"] .tlr-hero__image::before {
+  opacity: 0;
+}
+
+html[data-tlr-js] .tlr-hero[data-hero-photo=""] .tlr-hero__image::before {
+  animation: tlr-hero-photo-failsafe 0s linear 4s forwards;
+}
+
+.tlr-hero[data-hero-photo="in"] .tlr-hero__image::before {
+  opacity: 1;
+  transition: opacity var(--tlr-hero-photo-fade, 500ms) ease-out;
+}
+
+@keyframes tlr-hero-photo-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlr-hero[data-hero-photo="in"] .tlr-hero__image::before {
+    transition: none;
   }
 }
 

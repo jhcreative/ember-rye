@@ -270,7 +270,7 @@ function addonCell(html: HtmlTag, read: SellableRead): string {
   if (!a) return "";
   const out = a.availability.schema_org !== "InStock";
   const text = out
-    ? `add ${a.title}? — ${a.availability.display ?? "unavailable"}`
+    ? `add ${a.title}? (${a.availability.display ?? "unavailable"})`
     : `add ${a.title}?`;
   const input = out
     ? html`<input type="checkbox" class="tlr-sellable__addon-input" disabled />`
@@ -328,7 +328,7 @@ function variantSelectors(html: HtmlTag, read: SellableRead): string {
       const live = valueIsAvailable(choices, index, value);
       // The label carries the reason. A visually struck-out option that reads the same to
       // a screen reader would be a cue only some buyers get.
-      const label = live ? value : `${value} — unavailable`;
+      const label = live ? value : `${value} (unavailable)`;
       if (!live)
         return html`<option value="${value}" disabled>${label}</option>`;
       return value === first

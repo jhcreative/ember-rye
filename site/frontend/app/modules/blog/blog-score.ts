@@ -315,7 +315,7 @@ export function checks(input: ScoreInput): CheckResult[] {
   const title = input.title.trim();
   const meta = input.metaDescription.trim();
   const structural = input.contentMode !== "code";
-  const CUSTOM = "This post uses Custom HTML, which the score does not parse — switch to Panels for structure checks.";
+  const CUSTOM = "This post uses Custom HTML, which the score does not parse: switch to Panels for structure checks.";
 
   const hs = structural ? headings(input.blocks) : [];
   const paras = structural ? paragraphs(input.blocks) : [];
@@ -330,20 +330,20 @@ export function checks(input: ScoreInput): CheckResult[] {
   results.push({
     id: "title-present", label: "Title", group: "seo", weight: 10, field: "page",
     status: title ? "pass" : "fail",
-    message: title ? "The post has a title." : "Add a post title — it is the page's headline and its <title>.",
+    message: title ? "The post has a title." : "Add a post title: it is the page's headline and its <title>.",
   });
 
   // S2 · title length band
   results.push(
     !title
-      ? na("title-length", "Title length", "seo", 5, "page", "Add a title first, then aim for 20–65 characters.")
+      ? na("title-length", "Title length", "seo", 5, "page", "Add a title first, then aim for 20 to 65 characters.")
       : {
           id: "title-length", label: "Title length", group: "seo", weight: 5, field: "page",
           status: title.length >= TITLE_MIN && title.length <= TITLE_MAX ? "pass" : "fail",
           message:
             title.length >= TITLE_MIN && title.length <= TITLE_MAX
               ? `Title length is in range (${title.length} characters).`
-              : `Aim for a title of ${TITLE_MIN}–${TITLE_MAX} characters (currently ${title.length}).`,
+              : `Aim for a title of ${TITLE_MIN} to ${TITLE_MAX} characters (currently ${title.length}).`,
         },
   );
 
@@ -353,20 +353,20 @@ export function checks(input: ScoreInput): CheckResult[] {
     status: meta ? "pass" : "fail",
     message: meta
       ? "The post has a meta description."
-      : "Add a meta description — search engines and assistants use it as the post's summary.",
+      : "Add a meta description: search engines and assistants use it as the post's summary.",
   });
 
   // S4 · meta description length band
   results.push(
     !meta
-      ? na("meta-length", "Meta length", "seo", 5, "page", "Add a meta description first, then aim for 70–160 characters.")
+      ? na("meta-length", "Meta length", "seo", 5, "page", "Add a meta description first, then aim for 70 to 160 characters.")
       : {
           id: "meta-length", label: "Meta length", group: "seo", weight: 5, field: "page",
           status: meta.length >= META_MIN && meta.length <= META_MAX ? "pass" : "fail",
           message:
             meta.length >= META_MIN && meta.length <= META_MAX
               ? `Meta description length is in range (${meta.length} characters).`
-              : `Aim for a meta description of ${META_MIN}–${META_MAX} characters (currently ${meta.length}).`,
+              : `Aim for a meta description of ${META_MIN} to ${META_MAX} characters (currently ${meta.length}).`,
         },
   );
 
@@ -393,7 +393,7 @@ export function checks(input: ScoreInput): CheckResult[] {
             id: "heading-order", label: "Heading order", group: "seo", weight: 4, field: "content",
             status: firstIsSub ? "fail" : "pass",
             message: firstIsSub
-              ? "A subheading (H3) appears before any section heading (H2) — lead with an H2."
+              ? "A subheading (H3) appears before any section heading (H2): lead with an H2."
               : "Headings are in a sane order (no skipped levels).",
           },
     );
@@ -410,7 +410,7 @@ export function checks(input: ScoreInput): CheckResult[] {
             status: missing === 0 ? "pass" : "fail",
             message: missing === 0
               ? "Every content image has alt text."
-              : `${missing} image${missing === 1 ? "" : "s"} missing alt text — describe ${missing === 1 ? "it" : "them"} for screen readers and search.`,
+              : `${missing} image${missing === 1 ? "" : "s"} missing alt text: describe ${missing === 1 ? "it" : "them"} for screen readers and search.`,
           },
     );
   }
@@ -426,7 +426,7 @@ export function checks(input: ScoreInput): CheckResult[] {
             status: internal > 0 ? "pass" : "fail",
             message: internal > 0
               ? "The post links to another page on your site."
-              : "Link to at least one other page on your site — it helps readers and crawlers.",
+              : "Link to at least one other page on your site: it helps readers and crawlers.",
           },
     );
   }
@@ -442,7 +442,7 @@ export function checks(input: ScoreInput): CheckResult[] {
       status: ok ? "pass" : "fail",
       message: ok
         ? "The slug is short and descriptive."
-        : "Use a short, descriptive slug — lowercase words separated by hyphens (set when the post is created).",
+        : "Use a short, descriptive slug: lowercase words separated by hyphens (set when the post is created).",
     });
   }
 
@@ -489,7 +489,7 @@ export function checks(input: ScoreInput): CheckResult[] {
         status: ok ? "pass" : "fail",
         message: ok
           ? `Your focus term ("${focus}") appears in ${found.length === 1 ? found[0] : `${found.slice(0, -1).join(", ")} and ${found[found.length - 1]}`}.`
-          : `Reinforce your focus term ("${focus}") — it is missing from ${looked}.`,
+          : `Reinforce your focus term ("${focus}"): it is missing from ${looked}.`,
       });
     }
   }
@@ -505,7 +505,7 @@ export function checks(input: ScoreInput): CheckResult[] {
             status: q ? "pass" : "fail",
             message: q
               ? "The post poses a question (heading or FAQ) an answer engine can quote."
-              : "Add a question-style heading or an FAQ block — answer engines cite clear Q&A.",
+              : "Add a question-style heading or an FAQ block: answer engines cite clear Q&A.",
           },
     );
   }
@@ -525,9 +525,9 @@ export function checks(input: ScoreInput): CheckResult[] {
               : !opening
                 ? "Open with a self-contained paragraph that answers the post's core question."
                 : opening.length < OPENING_MIN_CHARS
-                  ? `Your opening is short (${opening.length} characters) — give a complete 2–4 sentence answer up top.`
+                  ? `Your opening is short (${opening.length} characters): give a complete 2 to 4 sentence answer up top.`
                   : opening.length > OPENING_MAX_CHARS
-                    ? `Your opening is long (${opening.length} characters) — tighten it to a quotable 2–4 sentences.`
+                    ? `Your opening is long (${opening.length} characters): tighten it to a quotable 2 to 4 sentences.`
                     : "End your opening on a complete sentence so it quotes cleanly.",
           },
     );
@@ -555,8 +555,8 @@ export function checks(input: ScoreInput): CheckResult[] {
             id: "scannable", label: "Scannable structure", group: "aeo", weight: 8, field: "content",
             status: scannable ? "pass" : "fail",
             message: scannable
-              ? "The post is scannable — headings, a list, or short paragraphs."
-              : "Break the post up with more headings or shorter paragraphs — walls of text get truncated by answer engines.",
+              ? "The post is scannable: headings, a list, or short paragraphs."
+              : "Break the post up with more headings or shorter paragraphs: walls of text get truncated by answer engines.",
           },
     );
   }
@@ -566,8 +566,8 @@ export function checks(input: ScoreInput): CheckResult[] {
     id: "hero-image", label: "Hero image", group: "aeo", weight: 7, field: "page",
     status: input.hasHeroImage ? "pass" : "fail",
     message: input.hasHeroImage
-      ? "A hero image is set — it becomes the post's structured-data image."
-      : "Add a hero image — it becomes the BlogPosting image an answer engine can display.",
+      ? "A hero image is set: it becomes the post's structured-data image."
+      : "Add a hero image: it becomes the BlogPosting image an answer engine can display.",
   });
 
   return results;

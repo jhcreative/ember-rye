@@ -36,6 +36,7 @@ from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from core.hero_ladder import HERO_DESKTOP_WIDTHS
 from core.image_metadata import STRIPPERS, StripRefused
 
 # --- Tunables (the locked SITE-LOGO-01 decisions, in one place) -------------
@@ -230,7 +231,8 @@ def _pad_to_square(img: Image.Image) -> Image.Image:
 #: this tuple does not 400, it serves the ORIGINAL — the same fallthrough that cost 1.78 MB
 #: on curationapp's hero. A fixed slot asking for an unlisted exact width is the worst of
 #: both, an original shipped behind a URL that reads like a rendition.
-ALLOWED_VARIANT_WIDTHS = (300, 400, 440, 600, 880, 900, 1600)
+#: BACKLOG-0594 adds the image hero's desktop ladder (1280, 1920, 2560; core/hero_ladder.py).
+ALLOWED_VARIANT_WIDTHS = (300, 400, 440, 600, 880, 900, 1600, *HERO_DESKTOP_WIDTHS)
 
 #: Height-based variants, for content whose slot is fixed on the CROSS axis instead of
 #: the main one (the logo-wall carousel, GALLERY-03 — logo marks span every aspect ratio
@@ -429,7 +431,9 @@ def admit_image(data: bytes) -> tuple[bytes, str, str] | None:
     """`(stored_bytes, content_type, ext)` for bytes about to be STORED as an original, or None.
 
     The one door every stored original passes: upload, the byte restore and the seed
-    (BACKLOG-0514, Orly's condition 3). It is `sniff_image` plus the metadata strip, beside it
+    (BACKLOG-0514, Orly's condition 3), and the site's raster header mark (BACKLOG-0525; an
+    uploaded `.ico` takes `core.icon_metadata`, whose PNG frames use this same allowlist; the
+    full list of doors is in 0525's ruling). It is `sniff_image` plus the metadata strip, beside it
     for the reason `sniff_image` gives: an allowlist with two copies diverges.
 
     SECURITY: what this defends against. The original is public (the gallery zoom, the cover

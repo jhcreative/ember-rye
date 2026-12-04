@@ -254,7 +254,7 @@ describe("URL state", () => {
 // ---------------------------------------------------------------------------------------
 describe("formatPeriodLine", () => {
   it("names the week, what it is compared with, and UTC", () => {
-    expect(formatPeriodLine(response())).toBe("Sep 22–28, 2026 · compared with Sep 15–21 · times in UTC");
+    expect(formatPeriodLine(response())).toBe("Sep 22 to 28, 2026 · compared with Sep 15 to 21 · times in UTC");
   });
 
   it("spans months with spaced dashes for 30 days", () => {
@@ -263,7 +263,7 @@ describe("formatPeriodLine", () => {
       period: "30d",
       classes: response().classes.map((c) => ({ ...c, points: pts })),
     });
-    expect(formatPeriodLine(r)).toBe("Aug 30 – Sep 28, 2026 · compared with Jul 31 – Aug 29 · times in UTC");
+    expect(formatPeriodLine(r)).toBe("Aug 30 to Sep 28, 2026 · compared with Jul 31 to Aug 29 · times in UTC");
   });
 
   it("reads Today as the date, compared with yesterday at this hour", () => {
@@ -340,7 +340,7 @@ describe("peak and coverage captions", () => {
       count: (i === 1 || i === 2 ? null : 1) as number,
       provisional: false,
     }));
-    expect(coverageNotes(hours, "hour", hours.length)).toEqual(["No record for Sep 25, 01:00–03:00"]);
+    expect(coverageNotes(hours, "hour", hours.length)).toEqual(["No record for Sep 25, 01:00 to 03:00"]);
   });
 
   it("composes the row's description with the peak's bucket and the toggle instruction", () => {

@@ -51,6 +51,44 @@ _URL_IGNORED = re.compile(r"[\x00-\x20\x7f]")
 #: case-insensitively on the normalized value.
 _DANGER_TOKENS = ("javascript:", "expression(", "@import", "data:text/html", "<!entity", "&#")
 
+#: A CSS escape: up to six hex digits and one optional whitespace, or any other escaped char.
+#: `\75 rl(` IS `url(` to a CSS parser, so the url scan reads values with these decoded.
+_CSS_ESCAPE = re.compile(r"\\([0-9a-fA-F]{1,6})[ \t\n\r\f]?|\\(.)", re.DOTALL)
+
+#: CSS functions that fetch a resource without `url(` (an image-set, image() or src() string).
+#: An icon has no use for them in any attribute (BACKLOG-0580).
+_FETCHING_FUNCTIONS = re.compile(r"(?:image-set|image|src)\(")
+
+#: Every `url(` argument, as the scan reads it (escapes decoded, whitespace removed, lowercased).
+_URL_ARG = re.compile(r"url\(([^)]*)\)?")
+
+
+def _css_unescape(value: str) -> str:
+    """`value` with CSS escapes decoded, as a CSS parser tokenizes it. An escape naming no
+    character (zero, a surrogate, past U+10FFFF) is the replacement character, per CSS Syntax."""
+
+    def one(m: re.Match[str]) -> str:
+        if m[2] is not None:
+            return m[2]
+        cp = int(m[1], 16)
+        return "\ufffd" if cp == 0 or 0xD800 <= cp <= 0xDFFF or cp > 0x10FFFF else chr(cp)
+
+    return _CSS_ESCAPE.sub(one, value)
+
+
+def _fetches_outward(value: str) -> bool:
+    """Does this attribute value, read as CSS, fetch anything but a same-document fragment?
+
+    BACKLOG-0580: a paint or effect attribute (`fill`, `stroke`, `filter`, `mask`, `cursor`,
+    ...) takes a CSS value, and `url()` there is a fetch, so `fill="url(https://...)"` calls a
+    third party from the site's own image. An animation's `to`, `from`, `values` and `by` assign
+    the same value at render time. Every attribute is read, not a list: a list misses the next
+    one. Only `url(#id)` survives, quoted or not."""
+    css = _URL_IGNORED.sub("", _css_unescape(value)).lower()
+    if _FETCHING_FUNCTIONS.search(css):
+        return True
+    return any(not m[1].strip("'\"").startswith("#") for m in _URL_ARG.finditer(css))
+
 
 class SvgError(Exception):
     """An SVG the gate refuses, with a stable code (router → 422; copy in the registry).
@@ -95,6 +133,10 @@ def _check_attrs(el: Element) -> None:
         # whatever the next spec adds. An icon animates paint, never a link or a handler.
         target = value.rsplit(":", 1)[-1].strip().lower()
         if name == "attributename" and (target in _REF_ATTRS or target.startswith("on")):
+            raise SvgError("SVG_UNSAFE")
+        # BACKLOG-0580: a url() in any attribute (fill, stroke, an animation's to/values/from)
+        # names a same-document fragment, or the SVG is refused.
+        if _fetches_outward(value):
             raise SvgError("SVG_UNSAFE")
         # An inline style attribute gets the same token scan (url() to an external host,
         # javascript:, expression()).

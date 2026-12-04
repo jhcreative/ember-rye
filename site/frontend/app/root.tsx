@@ -549,7 +549,7 @@ export default function App() {
           href="/"
           className="tlr-site-name"
           aria-label={
-            editorMode ? `${siteName} — back to live site` : undefined
+            editorMode ? `${siteName}: back to live site` : undefined
           }
         >
           {/* The whole logo link returns to / (back to the live site). */}

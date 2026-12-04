@@ -152,7 +152,7 @@ export function CustomFeedEditor({
         ) : null}
         {fields.length === 0 ? (
           <p className="tlr-admin-hint">
-            No fields yet — import a CSV, or add a field to start building records by hand.
+            No fields yet: import a CSV, or add a field to start building records by hand.
           </p>
         ) : (
           <div className={c.gridScroll}>

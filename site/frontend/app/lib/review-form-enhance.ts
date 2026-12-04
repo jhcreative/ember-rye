@@ -22,10 +22,10 @@ import { REVIEW_SENT_MESSAGE, REVIEW_TEXT_MAX } from "./review-form-contract";
 const FORM_SELECTOR = "form[data-tlr-review-form]";
 
 function messageFor(status: number): string {
-  if (status === 429) return "That's enough reviews from here for today — thank you.";
-  if (status === 422) return "Please check your name, a star rating, and 10–600 characters.";
+  if (status === 429) return "That's enough reviews from here for today. Thank you.";
+  if (status === 422) return "Please check your name, a star rating, and 10 to 600 characters.";
   if (status === 404) return "This page can't take reviews right now.";
-  return "Couldn't send your review — please try again.";
+  return "Couldn't send your review. Please try again.";
 }
 
 /** The count line's number for a given text length — exported for the node-only test. */

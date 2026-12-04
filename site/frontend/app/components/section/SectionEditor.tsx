@@ -244,7 +244,7 @@ export function SectionEditor({
   const headlineText = plainText(block.headline?.inlines as { text: string }[] | undefined).trim();
   const identity =
     headlineText || (ordinal != null ? `Section ${ordinal}` : "");
-  const named = (base: string) => (identity ? `${base} — ${identity}` : base);
+  const named = (base: string) => (identity ? `${base}: ${identity}` : base);
   const rootRef = useRef<HTMLDivElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
 

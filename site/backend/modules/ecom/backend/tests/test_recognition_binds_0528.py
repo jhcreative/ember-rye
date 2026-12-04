@@ -245,7 +245,7 @@ async def _held_token(
     token = f"tok-{uuid.uuid4().hex}"
     rec = EcomRecognition(
         id=uuid.uuid4(), token_hash=_hash_token(token), tenant_id=tenant_id,
-        normalized_email=VICTIM, greeting_name=None,
+        greeting_name=None,
         expires_at=datetime.now(UTC) + expires_in,
     )  # fmt: skip
     db.add(rec)

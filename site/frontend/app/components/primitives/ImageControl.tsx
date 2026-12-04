@@ -110,7 +110,7 @@ export function ImageControl({
                 }}
                 onClick={onFocalClick}
                 onKeyDown={onFocalKeyDown}
-                aria-label={`Set the focal point for the ${noun} — click, or use the arrow keys`}
+                aria-label={`Set the focal point for the ${noun}: click, or use the arrow keys`}
               >
                 <span
                   className="tlr-hero-focal-dot"

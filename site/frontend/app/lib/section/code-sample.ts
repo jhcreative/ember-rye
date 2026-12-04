@@ -23,7 +23,7 @@ export function emptyCodeSampleBlock(): CodeSampleBlock {
  *  it), so it holds the block back here too, with the reason, rather than 422 the whole save. */
 export function codeSampleHeldBackReason(block: CodeSampleBlock): string | null {
   const code = block.code ?? "";
-  if (!code.trim()) return "Not saved yet — add the code.";
-  if (code.includes("\u0000")) return "Not saved yet — the code holds a NUL character; remove it.";
+  if (!code.trim()) return "Not saved yet: add the code.";
+  if (code.includes("\u0000")) return "Not saved yet: the code holds a NUL character; remove it.";
   return null;
 }

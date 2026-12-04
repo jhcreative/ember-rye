@@ -254,7 +254,7 @@ describe("404 ledger markup (Jony §4)", () => {
     const html = renderLedger();
     expect(html).toContain("2,878 requests looked for weak spots and found nothing.");
     expect(html).toContain("<summary>Show the top ten</summary>");
-    expect(html).toContain("/.env and variations — 1,204");
+    expect(html).toContain("/.env and variations: 1,204");
   });
 
   it("gives the chosen 404 class the full width (§2.8)", () => {

@@ -26,7 +26,7 @@ export function TocBlockEditor({
       />
       {headings.length === 0 ? (
         <p className="tlr-admin-hint">
-          No Section headlines on this page yet — the contents list is empty until there are.
+          No Section headlines on this page yet: the contents list is empty until there are.
         </p>
       ) : (
         <ol className="tlr-toc-editor-preview" aria-label="Headings this block will link">

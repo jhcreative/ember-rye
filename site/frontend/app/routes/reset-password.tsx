@@ -122,7 +122,7 @@ export default function ResetPassword({ loaderData }: Route.ComponentProps) {
         // emoji, which read as short and weigh 76.
         (value: string) =>
           passwordByteLength(value) > MAX_PASSWORD_BYTES
-            ? `Too long — ${passwordByteLength(value)} bytes of a ${MAX_PASSWORD_BYTES}-byte limit. Accented and non-Latin characters count as more than one.`
+            ? `Too long: ${passwordByteLength(value)} bytes of a ${MAX_PASSWORD_BYTES}-byte limit. Accented and non-Latin characters count as more than one.`
             : undefined,
         // Composition (ADR-0073). Mirrors core.auth.PASSWORD_CLASSES, so the form refuses
         // exactly what the API refuses and names the same missing class.

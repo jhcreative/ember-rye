@@ -202,7 +202,7 @@ export function EmailSiteConfig() {
     } catch {
       setKeyError(
         clear
-          ? "Could not remove the key — try again."
+          ? "Could not remove the key: try again."
           : `${targetLabel} did not accept that key.`,
       );
     } finally {
@@ -233,7 +233,7 @@ export function EmailSiteConfig() {
       <Select
         label="Email provider"
         mode="select"
-        placeholder="— choose —"
+        placeholder="Choose"
         options={providerOptions}
         value={config.provider ?? pending ?? ""}
         disabled={saving}
@@ -248,7 +248,7 @@ export function EmailSiteConfig() {
           <Select
             label={`${active.display_name} ${active.target_noun}`}
             mode="select"
-            placeholder="— choose —"
+            placeholder="Choose"
             options={listOptions}
             value={config.default_list_ref ?? ""}
             disabled={listsError || saving}
@@ -266,7 +266,7 @@ export function EmailSiteConfig() {
             // The placeholder IS the fallback, as a selectable value="" row: "buyers join the
             // signup form" is something the owner picks and sees picked, and choosing it
             // writes "" (a clear), never an omission.
-            placeholder="— same as the signup form —"
+            placeholder="Same as the signup form"
             options={listOptions}
             value={config.checkout_list_ref ?? ""}
             disabled={listsError || saving}
@@ -342,12 +342,12 @@ export function EmailSiteConfig() {
         {active
           ? active.display_name
           : target
-            ? `${target.display_name} — add its key below to finish connecting`
+            ? `${target.display_name}: add its key below to finish connecting`
             : "no provider selected"}
         {installed ? ` · ${installed}` : config.key_id ? ` · key ${config.key_id}` : ""}
         {active ? ` · ${config.configured ? "credential present" : "not connected"}` : ""}
         {listsError
-          ? ` · could not read your ${active ? active.target_noun : "list"}s — check this site's credential`
+          ? ` · could not read your ${active ? active.target_noun : "list"}s: check this site's credential`
           : ""}
       </p>
     </Stack>

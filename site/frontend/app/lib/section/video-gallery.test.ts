@@ -40,7 +40,7 @@ describe("the save boundary (PQ-21)", () => {
   it("a new gallery is born with one empty film and is held back whole", () => {
     const g = emptyVideoGalleryBlock();
     expect(g).toMatchObject({ type: "video_gallery", aspect: "16:9", items: [{ youtube_id: "" }] });
-    expect(heldBackReason(g)).toBe("Not saved yet — add a YouTube link.");
+    expect(heldBackReason(g)).toBe("Not saved yet: add a YouTube link.");
     expect(dropIncompleteOuterBlocks([g])).toEqual([]);
   });
 
@@ -59,7 +59,7 @@ describe("the save boundary (PQ-21)", () => {
 
   it("a saved gallery whose last film is blanked is a saved block at risk, not a silent delete", () => {
     expect(savedBlockAtRisk([gallery([""])], [gallery([ID])])).toBe(
-      "Changes not saved — add a YouTube link.",
+      "Changes not saved: add a YouTube link.",
     );
   });
 });
@@ -83,7 +83,7 @@ describe("the text bounds at the save boundary (V-1, PQ-21)", () => {
 
   it("a 301-character caption never reaches the payload; the film says why", () => {
     const g = withText("Long", long(301));
-    expect(filmHeldBackReason(g.items[1])).toBe("Not saved yet — shorten the caption to 300 characters.");
+    expect(filmHeldBackReason(g.items[1])).toBe("Not saved yet: shorten the caption to 300 characters.");
     const [sent] = dropIncompleteOuterBlocks([g]) as VideoGalleryBlock[];
     expect(sent.items.map((f) => f.title)).toEqual(["Kept"]);
     expect(JSON.stringify(sent)).not.toContain(long(301));
@@ -91,7 +91,7 @@ describe("the text bounds at the save boundary (V-1, PQ-21)", () => {
 
   it("a 161-character film title is held back the same way", () => {
     const g = withText(long(161), null);
-    expect(filmHeldBackReason(g.items[1])).toBe("Not saved yet — shorten the title to 160 characters.");
+    expect(filmHeldBackReason(g.items[1])).toBe("Not saved yet: shorten the title to 160 characters.");
     expect((dropIncompleteOuterBlocks([g])[0] as VideoGalleryBlock).items).toHaveLength(1);
   });
 
@@ -103,22 +103,22 @@ describe("the text bounds at the save boundary (V-1, PQ-21)", () => {
   it("a gallery whose only film is over-long is held back whole, and says so", () => {
     const g = gallery([ID]);
     g.items[0].caption = long(301);
-    expect(heldBackReason(g)).toBe("Not saved yet — shorten a film's title or caption.");
+    expect(heldBackReason(g)).toBe("Not saved yet: shorten a film's title or caption.");
     expect(dropIncompleteOuterBlocks([g])).toEqual([]);
   });
 
   it("a 161-character gallery title holds the gallery back whole", () => {
     const g = { ...gallery([ID]), title: long(161) };
-    expect(heldBackReason(g)).toBe("Not saved yet — shorten the title to 160 characters."); // said by the block
+    expect(heldBackReason(g)).toBe("Not saved yet: shorten the title to 160 characters."); // said by the block
     expect(dropIncompleteOuterBlocks([g])).toEqual([]);
   });
 
   it("the single video block has the same belt", () => {
     const video = { type: "video", youtube_id: ID, title: null, caption: long(301), ...TOLD };
-    expect(heldBackReason(video)).toBe("Not saved yet — shorten the caption to 300 characters.");
+    expect(heldBackReason(video)).toBe("Not saved yet: shorten the caption to 300 characters.");
     expect(dropIncompleteOuterBlocks([video])).toEqual([]);
     const titled = { ...video, caption: long(300), title: long(161) };
-    expect(heldBackReason(titled)).toBe("Not saved yet — shorten the title to 160 characters.");
+    expect(heldBackReason(titled)).toBe("Not saved yet: shorten the title to 160 characters.");
     const atBound = { ...video, caption: long(300) };
     expect(heldBackReason(atBound)).toBeNull();
   });
@@ -178,10 +178,10 @@ describe("the description and the upload date (0396)", () => {
 
   it("a linked film persists only with both; the panel and the tile say which is missing", () => {
     const linked = { youtube_id: ID, title: "Tailor Build", caption: null, cover_media_id: null };
-    expect(filmHeldBackReason({ ...linked, upload_date: "2026-10-16" })).toBe("Not saved yet — add a description.");
+    expect(filmHeldBackReason({ ...linked, upload_date: "2026-10-16" })).toBe("Not saved yet: add a description.");
     expect(filmFlag({ ...linked, upload_date: "2026-10-16" })).toBe("Description needed");
     expect(filmHeldBackReason({ ...linked, description: "A film.", upload_date: "" })).toBe(
-      "Not saved yet — add an upload date.",
+      "Not saved yet: add an upload date.",
     ); // a cleared date asks for one
     expect(filmFlag({ ...linked, description: "A film.", upload_date: "2026-02-30" })).toBe("Date needed");
     expect(filmFlag({ ...linked, ...TOLD })).toBeNull();
@@ -191,7 +191,7 @@ describe("the description and the upload date (0396)", () => {
 
   it("a gallery whose linked films all lack a description is held back whole, and says so", () => {
     const g = { ...gallery([ID]), items: [{ youtube_id: ID, upload_date: "2026-10-16" }] } as VideoGalleryBlock;
-    expect(heldBackReason(g)).toBe("Not saved yet — give each film a description.");
+    expect(heldBackReason(g)).toBe("Not saved yet: give each film a description.");
   });
 });
 
@@ -230,13 +230,13 @@ describe("a page stored before 0396: untouched saves, a changed film holds, by n
     const edit = (i: number, patch: Record<string, unknown>) => ({ ...six.items[i], ...withEditDate(six.items[i], patch) });
     const one = { ...six, items: [edit(0, { caption: "New caption." }), ...six.items.slice(1)] };
     const atRisk = savedBlockAtRisk([one], [six]);
-    expect(atRisk).toBe("Not saved — “Tailor | Original Build” needs a description.");
+    expect(atRisk).toBe("Not saved: “Tailor | Original Build” needs a description.");
     expect(galleryHoldsTheSave(one, atRisk!)).toBe(true);
     const two = { ...six, items: [one.items[0], edit(1, { caption: "x" }), ...six.items.slice(2)] };
-    expect(savedBlockAtRisk([two], [six])).toBe("Not saved — 2 films need a description.");
+    expect(savedBlockAtRisk([two], [six])).toBe("Not saved: 2 films need a description.");
     const untitled = legacyGallery([{ youtube_id: "TLR-DEMO-01" }, { youtube_id: "TLR-DEMO-02" }]);
     const third = { ...untitled, items: [untitled.items[0], { ...untitled.items[1], ...withEditDate(untitled.items[1], { caption: "y" }) }] };
-    expect(savedBlockAtRisk([third], [untitled])).toBe("Not saved — film 2 needs a description.");
+    expect(savedBlockAtRisk([third], [untitled])).toBe("Not saved: film 2 needs a description.");
     // Removing the changed film instead is the author's call, not a risk.
     expect(savedBlockAtRisk([{ ...six, items: six.items.slice(1) } as never], [six])).toBeNull();
   });
@@ -244,11 +244,11 @@ describe("a page stored before 0396: untouched saves, a changed film holds, by n
   it("a changed old Video block holds the save in its own words; a cover change is a change too", () => {
     const stored = { type: "video", youtube_id: ID, title: "Old" };
     const covered = { ...stored, ...withEditDate(stored, { cover_media_id: "m-1" }) };
-    expect(savedBlockAtRisk([covered], [stored])).toBe("Not saved — this video needs a description.");
+    expect(savedBlockAtRisk([covered], [stored])).toBe("Not saved: this video needs a description.");
     const told = { ...covered, description: "A film." };
     expect(savedBlockAtRisk([told], [stored])).toBeNull();
     const cleared = { ...told, upload_date: "" };
-    expect(savedBlockAtRisk([cleared], [stored])).toBe("Not saved — this video needs an upload date.");
+    expect(savedBlockAtRisk([cleared], [stored])).toBe("Not saved: this video needs an upload date.");
   });
 
   it("an edit to a dated film never re-dates it; an explicit date wins", () => {
@@ -263,16 +263,16 @@ describe("a page stored before 0396: untouched saves, a changed film holds, by n
     const stored = legacyGallery([a, b]);
     const c = { youtube_id: "TLR-DEMO-0C", title: "C", ...TOLD };
     const edited = { ...stored, items: [{ ...a, ...withEditDate(a, { title: "A, typo fixed" }) }, b, c] };
-    expect(savedBlockAtRisk([edited], [stored])).toBe("Not saved — “A, typo fixed” needs a description.");
+    expect(savedBlockAtRisk([edited], [stored])).toBe("Not saved: “A, typo fixed” needs a description.");
   });
 
   it("H-1 for blocks: edit old Video A and add a complete Video C — A holds the save", () => {
     const a = { type: "video", youtube_id: "TLR-DEMO-0A", title: "A" };
     const c = { type: "video", youtube_id: "TLR-DEMO-0C", title: "C", ...TOLD };
     const edited = { ...a, ...withEditDate(a, { title: "A2" }) };
-    expect(savedBlockAtRisk([edited, c], [a])).toBe("Not saved — this video needs a description.");
+    expect(savedBlockAtRisk([edited, c], [a])).toBe("Not saved: this video needs a description.");
     const both = [edited, { ...a, youtube_id: "TLR-DEMO-0D", upload_date: "2026-10-16" }];
-    expect(savedBlockAtRisk(both, [a, { ...a, youtube_id: "TLR-DEMO-0D" }])).toBe("Not saved — 2 videos need a description.");
+    expect(savedBlockAtRisk(both, [a, { ...a, youtube_id: "TLR-DEMO-0D" }])).toBe("Not saved: 2 videos need a description.");
   });
 
   it("M-1: deleting stored A while new N is half-written holds nothing, and never blames N", () => {
@@ -289,7 +289,7 @@ describe("a page stored before 0396: untouched saves, a changed film holds, by n
   it("a stored video whose link is blanked still holds (it has no id left to match by)", () => {
     const stored = { type: "video", youtube_id: ID, title: "Old" };
     const blanked = { ...stored, youtube_id: "" };
-    expect(savedBlockAtRisk([blanked], [stored])).toBe("Changes not saved — add a YouTube link.");
+    expect(savedBlockAtRisk([blanked], [stored])).toBe("Changes not saved: add a YouTube link.");
   });
 
   it("a NEW film still being written is held back as before, never holding the save", () => {

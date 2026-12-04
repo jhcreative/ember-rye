@@ -166,7 +166,7 @@ export function BlogScorePanel({ content, itemSlug }: ModuleItemAsideProps) {
               ))}
             </ul>
           </section>
-          <p className={styles.foot}>Advisory only — it never blocks publishing.</p>
+          <p className={styles.foot}>Advisory only: it never blocks publishing.</p>
         </div>
       ) : null}
     </aside>

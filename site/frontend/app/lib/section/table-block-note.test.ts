@@ -32,7 +32,7 @@ describe("a cell's note", () => {
     const t = setCellNote(named(), 0, 1, emptyCellNote());
     expect(countNotes(t)).toBe(1);
     expect(isTableComplete(t)).toBe(false);
-    expect(heldBackReason(t)).toBe("Not saved yet — give every side panel a label and a title.");
+    expect(heldBackReason(t)).toBe("Not saved yet: give every side panel a label and a title.");
   });
 
   it("is complete once it has a label and a title", () => {
@@ -44,13 +44,13 @@ describe("a cell's note", () => {
 
   it("a caption or a column still comes first in the reason", () => {
     const t = setCellNote(emptyTableBlock(), 0, 1, emptyCellNote());
-    expect(heldBackReason(t)).toBe("Not saved yet — add a caption and name every column.");
+    expect(heldBackReason(t)).toBe("Not saved yet: add a caption and name every column.");
   });
 
   it("a saved table given a blank note is held, never pruned", () => {
     const saved = [named()];
     const now = [setCellNote(named(), 0, 1, emptyCellNote())];
-    expect(savedBlockAtRisk(now, saved)).toBe("Changes not saved — give every side panel a label and a title.");
+    expect(savedBlockAtRisk(now, saved)).toBe("Changes not saved: give every side panel a label and a title.");
   });
 
   it("editing the cell's own words keeps its note", () => {

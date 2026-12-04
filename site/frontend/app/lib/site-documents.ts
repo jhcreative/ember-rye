@@ -58,12 +58,12 @@ export async function uploadDocument(
     });
     if (res.ok) {
       const value = (await res.json()) as SiteDocument;
-      return { ok: true, message: `Uploaded — ${value.url}`, value };
+      return { ok: true, message: `Uploaded: ${value.url}`, value };
     }
     const err = await errorOf(res, `Not uploaded (HTTP ${res.status}).`);
     return { ok: false, message: err.message };
   } catch {
-    return { ok: false, message: "Not uploaded — check your connection and try again." };
+    return { ok: false, message: "Not uploaded: check your connection and try again." };
   }
 }
 
@@ -74,12 +74,12 @@ export async function deleteDocument(id: string): Promise<DocumentResult<null>> 
       headers: { accept: "application/json" },
     });
     if (res.ok) return { ok: true, message: "Deleted." };
-    const err = await errorOf(res, "Not deleted — try again.");
+    const err = await errorOf(res, "Not deleted: try again.");
     if (err.code === "DOCUMENT_IN_USE") {
       return { ok: false, message: err.message, referrers: err.details?.referrers ?? [] };
     }
     return { ok: false, message: err.message };
   } catch {
-    return { ok: false, message: "Not deleted — check your connection and try again." };
+    return { ok: false, message: "Not deleted: check your connection and try again." };
   }
 }

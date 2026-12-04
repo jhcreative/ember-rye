@@ -303,7 +303,7 @@ export function messageForPaymentError(
   status: number,
 ): string {
   if (status === 0) {
-    return "We could not reach the shop to start payment. Your order is saved — try again in a moment.";
+    return "We could not reach the shop to start payment. Your order is saved. Try again in a moment.";
   }
   switch (code) {
     case "PAYMENTS_NOT_CONFIGURED":
@@ -321,7 +321,7 @@ export function messageForPaymentError(
       // merchants, reads like an accusation, and often names a reason the bank did not
       // actually give. The buyer gets what happened, what is still true (the order is
       // held), and what to do — in that order, blame-free.
-      return "That payment was declined. Your order is still held — try another card, or check the details and try again.";
+      return "That payment was declined. Your order is still held. Try another card, or check the details and try again.";
     case "PAYMENT_IN_PROGRESS":
       // DOD-3 M-2. Another attempt on this order — most often a second tab — is being charged
       // right now, and the shop refused this one at once rather than queue it. THIS attempt
@@ -445,7 +445,7 @@ export function doneCopy(input: {
   // On a gift the address is the recipient's, so their name never thanks the buyer.
   const first = input.gift ? null : greetingFor(input.shippingName);
   const header = first ? `Thank you, ${first}` : "Thank you";
-  const line1 = `Your order is in — ${input.totalDisplay}, order ${input.number}.`;
+  const line1 = `Your order is in: ${input.totalDisplay}, order ${input.number}.`;
   let notes: string[];
   if (input.paidState === "paid") {
     notes = paragraphsOf(input.paidLine);
@@ -465,7 +465,7 @@ export function doneCopy(input: {
 // support email about an order that will quietly expire (John, 2026-09-21: "if you can't
 // reach the shop the order is NOT in and id is meaningless … more like 'Hang on, John'").
 export const CARD_FORM_UNAVAILABLE =
-  "We couldn't load the card form, so nothing was charged. Try again — if it keeps happening, let the shop know.";
+  "We couldn't load the card form, so nothing was charged. Try again, and if it keeps happening, let the shop know.";
 
 export interface BlockedCopy {
   header: string;

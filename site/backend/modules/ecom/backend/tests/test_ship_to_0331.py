@@ -179,7 +179,7 @@ async def test_the_greeting_is_cleaned_like_the_address(
     token = f"tok-{uuid.uuid4().hex}"
     rec = EcomRecognition(
         id=uuid.uuid4(), token_hash=_hash_token(token), tenant_id="default",
-        normalized_email="buyer@example.com", greeting_name=stored,
+        greeting_name=stored,
         expires_at=datetime.now(UTC) + timedelta(days=30),
     )  # fmt: skip
     db_session.add(rec)

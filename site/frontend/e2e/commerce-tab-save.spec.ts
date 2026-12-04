@@ -105,7 +105,7 @@ test.describe("the Commerce tab's save", () => {
 
     await expect(sku).toHaveAttribute("aria-invalid", "true", { timeout: 10000 });
     await expect(page.getByText("That SKU is already used by another product.")).toBeVisible();
-    await expect(toasts(page)).toContainText("Not saved — check the highlighted fields.");
+    await expect(toasts(page)).toContainText("Not saved: check the highlighted fields.");
   });
 
   test("a server failure is LOUD: the toast states the status, nothing claims 'Saved'", async ({ page }) => {
@@ -116,7 +116,7 @@ test.describe("the Commerce tab's save", () => {
     const sku = await openCommerce(page);
     await sku.fill(`E2E-FAIL-${Date.now()}`);
 
-    await expect(toasts(page)).toContainText("Not saved — the server said 500.", { timeout: 10000 });
+    await expect(toasts(page)).toContainText("Not saved: the server said 500.", { timeout: 10000 });
     // Case-sensitive: "Not saved" never contains "Saved"; a success toast would.
     await expect(toasts(page)).not.toContainText("Saved");
   });

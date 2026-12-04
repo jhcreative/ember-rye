@@ -1,4 +1,4 @@
-# Ember and Rye (er-v1110b) — local-dev compose
+# Ember and Rye (er-v1111) — local-dev compose
 #
 # Layered on top of docker-compose.yml. Run from the instance directory:
 #
@@ -68,7 +68,7 @@ services:
     # production (nothing else is touching this slug's data).
     #
     # `!override` moves the mount OUTSIDE the scaffolded tree entirely, to a location keyed
-    # by slug AND the instance's path — `${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1110b-0d2fdb99`,
+    # by slug AND the instance's path — `${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1111-7b79854f`,
     # where the key is `<slug>-<8 hex of sha256(absolute instance path)>` (BACKLOG-0164).
     # Rescaffolding bih-28 IN PLACE regenerates its code directory as before; the path is the
     # same, so the key is the same and `docker compose up` on the fresh scaffold reconnects
@@ -80,7 +80,7 @@ services:
     # An instance scaffolded before the key changed keeps its data under the bare slug;
     # spinup.sh names the move (`ADOPT_LOCAL_DB=1` performs it) rather than guessing.
     volumes: !override
-      - "${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1110b-0d2fdb99:/var/lib/postgresql/data"
+      - "${LOCAL_DB_DATA_DIR:-$HOME/.tailor-local-db}/er-v1111-7b79854f:/var/lib/postgresql/data"
 
   migrate:
     image: !reset null

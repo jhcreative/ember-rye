@@ -29,7 +29,7 @@ from modules.email.backend import credentials
 from modules.email.backend.mailchimp import MailchimpProvider
 from modules.email.backend.provider import ProviderRefusedError, ProviderTransientError
 
-_KEY = "abc123def456abc123def456abc123de-us7"
+_KEY = "test-not-a-key-us7"
 _AUDIENCE = "bb8e45c717"
 _EMAIL = "Subscriber@Example.TEST"
 

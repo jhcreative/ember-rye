@@ -103,7 +103,7 @@ export function ImageBlockEditor({
     // The picker gates alt on confirm, so an image chosen here always has alt; this mirrors a
     // legacy / edge block that still lacks it (the publish gate is the authority).
     const altError =
-      hasMedia && alt.length === 0 ? "Alt text is required — set it in the image panel." : undefined;
+      hasMedia && alt.length === 0 ? "Alt text is required: set it in the image panel." : undefined;
 
     return (
       <div className="tlr-image-block-editor" role="group" aria-label="Image block">
@@ -266,7 +266,7 @@ export function ImageBlockEditor({
           </ul>
         ) : (
           <p className="tlr-admin-hint">
-            No galleries yet — create one in the Images tab, then choose it here.
+            No galleries yet: create one in the Images tab, then choose it here.
           </p>
         )}
       </SidePanel>

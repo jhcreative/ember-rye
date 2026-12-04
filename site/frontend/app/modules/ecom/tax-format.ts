@@ -48,17 +48,17 @@ export function parseRate(raw: string): RateParse {
   const trimmed = raw.trim().replace(/%$/, "").trim();
   if (trimmed === "") return { ok: false, error: "Enter a rate, or 0 if nothing is charged." };
   if (trimmed.includes(",")) {
-    return { ok: false, error: "Use a decimal point, not a comma — 5.75" };
+    return { ok: false, error: "Use a decimal point, not a comma: 5.75" };
   }
   // Anchored: `Number()` happily accepts "0x10", "1e3" and " 5 ", none of which anyone typed
   // on purpose in a tax field.
   if (!/^\d+(\.\d+)?$/.test(trimmed)) {
-    return { ok: false, error: "Rates are digits and an optional decimal point — 5.75" };
+    return { ok: false, error: "Rates are digits and an optional decimal point: 5.75" };
   }
 
   const decimals = trimmed.split(".")[1]?.length ?? 0;
   if (decimals > 3) {
-    return { ok: false, error: "Three decimal places at most — 5.750" };
+    return { ok: false, error: "Three decimal places at most: 5.750" };
   }
 
   // Scale BEFORE rounding, and round rather than truncate: 5.75 * 1000 is 5749.999999999999 in

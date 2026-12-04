@@ -76,7 +76,7 @@ export function formatEventDate(startIso: string, endIso: string): string {
     const right = sameMonth
       ? `${weekday(e)}, ${MONTHS[e.mo - 1]} ${e.d}`
       : `${weekday(e)}, ${MONTHS[e.mo - 1]} ${e.d}`;
-    return `${left} – ${right}, ${e.y}`;
+    return `${left} to ${right}, ${e.y}`;
   }
   return `${weekday(s)}, ${MONTHS[s.mo - 1]} ${s.d}, ${s.y} · ${clockOf(s)}`;
 }

@@ -120,7 +120,7 @@ export function moduleApiFetchFor(
     const method = (init?.method ?? "GET").toUpperCase();
     if (!MODULE_FETCH_METHODS.has(method)) {
       throw new Error(
-        `[ADR-0046] ctx.apiFetch is read-only (GET/HEAD) — refused ${method} "${path}". ` +
+        `[ADR-0046] ctx.apiFetch is read-only (GET/HEAD): refused ${method} "${path}". ` +
           `A page render must never mutate.`,
       );
     }
@@ -129,7 +129,7 @@ export function moduleApiFetchFor(
     // the forwarded session cookie off this instance's backend.
     if (!path.startsWith("/") || path.startsWith("//")) {
       throw new Error(
-        `[ADR-0046] ctx.apiFetch takes a same-backend absolute path ("/api/…") — refused "${path}".`,
+        `[ADR-0046] ctx.apiFetch takes a same-backend absolute path ("/api/…"): refused "${path}".`,
       );
     }
     const url = new URL(`${apiUrl}${path}`);
@@ -139,7 +139,7 @@ export function moduleApiFetchFor(
     // this pins the route to the module's own namespace.
     if (!url.pathname.startsWith(scope)) {
       throw new Error(
-        `[ADR-0046] ctx.apiFetch is scoped to "${scope}*" — refused "${path}" ` +
+        `[ADR-0046] ctx.apiFetch is scoped to "${scope}*": refused "${path}" ` +
           `(resolved to "${url.pathname}"). A module reads only its own namespace.`,
       );
     }
@@ -302,7 +302,7 @@ export async function moduleBodyFor(
     if (claimed !== null) {
       throw new Error(
         `[ADR-0046] page body claim collision on "${page.slug}": modules ` +
-          `"${claimedBy}" and "${key}" both returned a body. A page's body is singular — ` +
+          `"${claimedBy}" and "${key}" both returned a body. A page's body is singular: ` +
           `at most one installed module may own it. This is a scaffold-config error.`,
       );
     }

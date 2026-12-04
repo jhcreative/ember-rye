@@ -20,15 +20,15 @@ type HeldReason = { reason: "name" | "images" | "alt"; label: string; missing: n
 // Every word the author reads about a held gallery save. Proposed copy; Lisa finalises (BP-4).
 export const GALLERY_SAVE_COPY = {
   altOne: (n: number, label: string) =>
-    `Not saved yet — add alt text to ${n} ${n === 1 ? "image" : "images"} in ${label}.`,
+    `Not saved yet: add alt text to ${n} ${n === 1 ? "image" : "images"} in ${label}.`,
   altMany: (n: number, galleries: number) =>
-    `Not saved yet — add alt text to ${n} images in ${galleries} galleries.`,
-  nameOne: (label: string) => `Not saved yet — ${label} needs a name.`,
-  nameMany: (galleries: number) => `Not saved yet — ${galleries} galleries need a name.`,
-  imagesOne: (label: string) => `Not saved yet — add images to ${label}.`,
-  imagesMany: (galleries: number) => `Not saved yet — add images to ${galleries} galleries.`,
+    `Not saved yet: add alt text to ${n} images in ${galleries} galleries.`,
+  nameOne: (label: string) => `Not saved yet: ${label} needs a name.`,
+  nameMany: (galleries: number) => `Not saved yet: ${galleries} galleries need a name.`,
+  imagesOne: (label: string) => `Not saved yet: add images to ${label}.`,
+  imagesMany: (galleries: number) => `Not saved yet: add images to ${galleries} galleries.`,
   mixed: (galleries: number) =>
-    `Not saved yet — ${galleries} galleries still need a name, images or alt text.`,
+    `Not saved yet: ${galleries} galleries still need a name, images or alt text.`,
 };
 
 export function galleryDisplayLabel(g: { name?: string; title?: string }, index: number): string {

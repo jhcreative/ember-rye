@@ -289,7 +289,7 @@ function Probes({ data }: { data: NotFoundResponse }) {
               <ol className={l.probes}>
                 {data.scanner_top.slice(0, 10).map((p) => (
                   <li key={p.rule_id}>
-                    {p.label} — {num(p.count)}
+                    {p.label}: {num(p.count)}
                   </li>
                 ))}
               </ol>

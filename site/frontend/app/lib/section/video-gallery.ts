@@ -77,14 +77,14 @@ export function completeFilms(block: { items?: VideoGalleryFilm[] | null }): Vid
 /** Why the whole gallery is held back, or null when it saves (with its persisting films). */
 export function galleryHeldBackReason(block: VideoGalleryBlock): string | null {
   if (charCount(block.title) > MAX_VIDEO_TITLE_LEN) {
-    return `Not saved yet — shorten the title to ${MAX_VIDEO_TITLE_LEN} characters.`; // the block's own: the gallery's
+    return `Not saved yet: shorten the title to ${MAX_VIDEO_TITLE_LEN} characters.`; // the block's own: the gallery's
   }
   if (completeFilms(block).length > 0) return null;
   const reasons = (Array.isArray(block.items) ? block.items : []).filter(isFilmComplete).map(filmHeldBackReason);
   if (reasons.length === 0) return NEEDS_LINK;
-  if (reasons.includes(NEEDS_DESCRIPTION)) return "Not saved yet — give each film a description.";
-  if (reasons.includes(NEEDS_UPLOAD_DATE)) return "Not saved yet — give each film an upload date.";
-  return "Not saved yet — shorten a film's title or caption.";
+  if (reasons.includes(NEEDS_DESCRIPTION)) return "Not saved yet: give each film a description.";
+  if (reasons.includes(NEEDS_UPLOAD_DATE)) return "Not saved yet: give each film an upload date.";
+  return "Not saved yet: shorten a film's title or caption.";
 }
 
 /** The block as the PUT carries it: incomplete films pruned (PQ-21). Never called on a gallery

@@ -29,7 +29,7 @@ export function rssAlternates(tags: readonly PageTag[] | undefined): RssLinkDesc
     rel: "alternate",
     type: "application/rss+xml",
     href: `/rss/tag/${encodeURIComponent(t.slug)}`,
-    title: `${t.name} — RSS`,
+    title: `${t.name} • RSS`,
   }));
 }
 

@@ -36,7 +36,7 @@ export function WidthHandle({
       // 2× pointer gain: the column is CENTRED, so its right edge moves half the width
       // change — 2× pins the edge (and this handle) to the cursor (John, 2026-06-26).
       gain={2}
-      ariaValueText={(w) => `${Math.round(w)} pixels — ${BAND_LABEL[band]} layout`}
+      ariaValueText={(w) => `${Math.round(w)} pixels: ${BAND_LABEL[band]} layout`}
       // The live width·device rides the stitched rail itself (John, 2026-07-03) — the
       // handle describes what it does, and the top-right badge retires.
       readout={(w) => `${Math.round(w)}px · ${BAND_LABEL[bandForWidth(w)]}`}

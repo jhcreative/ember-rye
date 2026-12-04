@@ -16,7 +16,7 @@ describe("savedBlockAtRisk — never prune a block the last save persisted", () 
   it("a saved table whose header is blanked is at risk, with an honest reason", () => {
     const saved = [complete()];
     const now = [setColumnLabel(complete(), 1, "")];
-    expect(savedBlockAtRisk(now, saved)).toBe("Changes not saved — add a caption and name every column.");
+    expect(savedBlockAtRisk(now, saved)).toBe("Changes not saved: add a caption and name every column.");
   });
 
   it("a saved table whose caption is blanked (whitespace) is at risk", () => {
@@ -25,7 +25,7 @@ describe("savedBlockAtRisk — never prune a block the last save persisted", () 
 
   it("a saved callout whose title is cleared is at risk", () => {
     const saved = [{ ...emptyCalloutBlock(), title: "Steps" }];
-    expect(savedBlockAtRisk([emptyCalloutBlock()], saved)).toBe("Changes not saved — add a title.");
+    expect(savedBlockAtRisk([emptyCalloutBlock()], saved)).toBe("Changes not saved: add a title.");
   });
 
   it("a NEVER-saved incomplete block is not at risk (it is simply held back)", () => {

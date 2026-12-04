@@ -43,7 +43,7 @@ export function TagsBlockEditor({
       />
       {assigned.length === 0 ? (
         <p className="tlr-admin-hint">
-          This page has no tags yet. Assign tags in the Content tab — they’ll appear here as
+          This page has no tags yet. Assign tags in the Content tab. They’ll appear here as
           chips, and on the public page they link to each tag’s hub.
         </p>
       ) : (

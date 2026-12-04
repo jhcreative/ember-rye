@@ -154,7 +154,7 @@ export async function postOrderAction(
       ok: false,
       message:
         payload.error?.message ??
-        `That did not go through — the server said ${res.status}.`,
+        `That did not go through: the server said ${res.status}.`,
     };
   } catch {
     return {

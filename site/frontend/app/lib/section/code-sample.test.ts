@@ -22,9 +22,9 @@ describe("code sample — the add panel (AC-4)", () => {
 
 describe("code sample — the save boundary (PQ-21)", () => {
   it("an empty or blank sample is held back, with the reason", () => {
-    expect(heldBackReason(emptyCodeSampleBlock())).toBe("Not saved yet — add the code.");
+    expect(heldBackReason(emptyCodeSampleBlock())).toBe("Not saved yet: add the code.");
     const blank = { ...emptyCodeSampleBlock(), code: " \n\t" };
-    expect(heldBackReason(blank)).toBe("Not saved yet — add the code.");
+    expect(heldBackReason(blank)).toBe("Not saved yet: add the code.");
   });
 
   it("a NUL holds it back rather than 422-ing the whole page", () => {

@@ -739,7 +739,7 @@ export function FeedsEditor<T extends FeedHostForm>({
                   {editing.records.length > 0
                     ? `${editing.records.length} ${editing.feed_type === "reviews" ? "review" : "record"}${
                         editing.records.length === 1 ? "" : "s"
-                      } loaded — open Display on the row to edit.`
+                      } loaded: open Display on the row to edit.`
                     : "Upload a file to add this feed."}
                 </p>
                 {editing.feed_type === "reviews" && editFeed !== null ? (

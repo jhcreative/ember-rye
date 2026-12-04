@@ -137,7 +137,7 @@ export function draftProblem(draft: VariantsDraft, counted: boolean): string | n
       return `“${row.price}” is not a price (${combo.join(" · ")}).`;
     }
     if (counted && (row == null || row.count == null)) {
-      return `Give ${combo.join(" · ")} a count — every combination is counted on its own.`;
+      return `Give ${combo.join(" · ")} a count: every combination is counted on its own.`;
     }
   }
   return null;

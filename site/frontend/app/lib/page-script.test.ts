@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isAdminSurface } from "./alterations";
 import { GATED_PREFIXES } from "./auth";
 import {
+  barrierLoad,
+  installTraverseGuard,
+  traversePop,
   PAGE_SCRIPT_MARK,
   SCRIPT_BARRED_PREFIXES,
   bootNonce,
@@ -263,5 +266,54 @@ describe("the barred paths ignore case, as the router does (Orly's N1, v1.1.10)"
       expect(mustLoadDocument("/house-band", p, true), p).toBe(true);
     }
     expect(isScriptBarredPath("/Login-help")).toBe(false);
+  });
+});
+
+// BACKLOG-0586 — the barrier's full load matches the router's own action. A blocked POP (the browser's back or forward)
+// that loaded with `assign` added an entry, so history held the barred page twice and the next back seemed to do nothing.
+describe("barrierLoad: the full load keeps the history the visitor made (BACKLOG-0586)", () => {
+  it("a PUSH adds the entry, a REPLACE takes its place, a POP traverses to the entry that exists", () => {
+    expect(barrierLoad("PUSH")).toBe("assign");
+    expect(barrierLoad("REPLACE")).toBe("replace");
+    expect(barrierLoad("POP")).toBe("traverse");
+  });
+
+  it("a POP waits for the router's step back, then steps to the target and loads it before the router hears", () => {
+    const listeners: ((e: { stopImmediatePropagation(): void }) => void)[] = [];
+    const state = { idx: 1 }; // the target (the Workbench, index 1); the code page the visitor left is index 2
+    const calls: string[] = [];
+    const win = {
+      history: {
+        get state() {
+          return state;
+        },
+        go: (d: number) => calls.push(`go(${d})`),
+      },
+      location: { reload: () => calls.push("reload") },
+      addEventListener: (_t: string, fn: never) => listeners.push(fn),
+    } as unknown as Window;
+    installTraverseGuard(win);
+    installTraverseGuard(win); // once per document
+    const router = (e: { stopImmediatePropagation(): void }) => calls.push("router");
+    const fire = () => {
+      let stopped = false;
+      for (const fn of [...listeners.slice(0, 1), router, ...listeners.slice(1)]) {
+        if (stopped) break;
+        fn({ stopImmediatePropagation: () => (stopped = true) });
+      }
+    };
+    vi.useFakeTimers();
+    traversePop(win, 1);
+    expect(calls).toEqual([]); // the router's step back has not landed
+    state.idx = 2;
+    fire(); // the step back: the idle guard lets the router hear it
+    vi.runAllTimers();
+    expect(calls).toEqual(["router", "go(-1)"]);
+    state.idx = 1;
+    fire(); // the traversal: stopped by the guard, before the router, and loaded fresh
+    expect(calls).toEqual(["router", "go(-1)", "reload"]);
+    fire(); // idle again: the next popstate is the router's
+    expect(calls).toEqual(["router", "go(-1)", "reload", "router"]);
+    vi.useRealTimers();
   });
 });

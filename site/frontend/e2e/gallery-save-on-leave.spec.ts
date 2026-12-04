@@ -73,7 +73,7 @@ async function openItem(page: Page) {
     .getByRole("button", { name: /^Edit image: / })
     .first()
     .click();
-  return page.getByLabel("Alt — describe the image (≠ caption)");
+  return page.getByLabel("Alt: describe the image (≠ caption)");
 }
 
 test.describe("BACKLOG-0264: gallery edits survive leaving and mid-save typing", () => {

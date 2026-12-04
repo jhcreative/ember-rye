@@ -269,8 +269,8 @@ export function SeamBand({
             onToggle={toggle}
             ariaLabel={
               open
-                ? `${label} panel width — drag or arrow keys to resize, Enter to close`
-                : `Open the ${label} panel — Enter, arrow keys, or drag it in from the right`
+                ? `${label} panel width: drag or arrow keys to resize, Enter to close`
+                : `Open the ${label} panel: Enter, arrow keys, or drag it in from the right`
             }
             ariaValueText={(v) => (v <= 0 ? `${label} closed` : `${label} ${Math.round(v)} pixels wide`)}
           />

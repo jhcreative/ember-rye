@@ -95,5 +95,7 @@ def test_the_focal_budget_holds_one_focal_points_working_set() -> None:
     """Pinned like VARIANTS_PER_MEDIA: a new aspect, width, format or quality token changes the
     working set, fails the number here, and must be checked against the budget out loud."""
     working = getattr(media_router, "CROP_FOCAL_WORKING_SET", None)
-    assert working == 5 * 2 * 2 * 2 == 40  # aspects x widths x formats x quality tokens
+    # (4 aspects x 2 widths + 4x5 x 4 widths, BACKLOG-0594's hero rungs) x formats x quality tokens:
+    # 48, exactly the budget. A hero, its card and its cover share the hero's focal point.
+    assert working == (4 * 2 + 4) * 2 * 2 == 48
     assert media_router.CROP_FOCAL_BUDGET >= working

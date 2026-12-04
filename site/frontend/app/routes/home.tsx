@@ -62,6 +62,7 @@ export default function Home({ loaderData: data }: Route.ComponentProps) {
       heroMediaId={loaderData.heroMediaId}
       heroFocalX={loaderData.heroFocalX}
       heroFocalY={loaderData.heroFocalY}
+      heroPreview={loaderData.heroPreview}
       heroText={loaderData.heroText}
       heroCode={loaderData.heroCode}
     />

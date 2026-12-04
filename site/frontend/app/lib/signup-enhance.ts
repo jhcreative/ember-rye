@@ -21,13 +21,13 @@ const STATUS_CLASS = "tlr-signup-status";
 const STATUS_OK_CLASS = "tlr-signup-status-ok";
 
 function messageFor(status: number): string {
-  if (status === 429) return "That was quick — give it a minute and try again.";
+  if (status === 429) return "That was quick. Give it a minute and try again.";
   // The block this form came from is no longer a signup on a published page (BACKLOG-0429):
   // the page changed under the visitor. Reloading fetches the form as it is now.
-  if (status === 404) return "This form has changed — reload the page and try again.";
+  if (status === 404) return "This form has changed. Reload the page and try again.";
   if (status === 409) return "Signups aren't set up on this site yet.";
   if (status === 422) return "That doesn't look like a valid email address.";
-  return "Something went wrong — please try again.";
+  return "Something went wrong. Please try again.";
 }
 
 /** Gate the submit on a VALID address, not merely a non-empty one (John, 2026-07-31).
@@ -177,7 +177,7 @@ export function enhanceSignups(root: Document): () => void {
       if (status) {
         status.textContent =
           (res.status === 202 && (await res.json().catch(() => null))?.message) ||
-          "Thanks — check your inbox to confirm.";
+          "Thanks. Check your inbox to confirm.";
         // The ONE state that changes voice. Note the copy is still "check your inbox", never
         // "subscribed" — green marks that we accepted the address, not that the subscription
         // is complete, which it is not until they confirm (ADR-0056 §9).

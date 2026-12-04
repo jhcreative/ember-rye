@@ -489,8 +489,8 @@ async function handleProviderToken(response: unknown): Promise<void> {
     // is broken. Found live on 2026-08-02, when a mismatched client key produced E_WC_21 and
     // this code told the buyer to check their card.
     state.error = isProviderConfigFailure(response)
-      ? "This shop's card payments are not set up correctly, so we could not take payment. Your order is recorded and nothing has been charged — please contact the shop."
-      : "We could not read the card details. Your order is recorded and nothing has been charged — please check the details and try again.";
+      ? "This shop's card payments are not set up correctly, so we could not take payment. Your order is recorded and nothing has been charged. Please contact the shop."
+      : "We could not read the card details. Your order is recorded and nothing has been charged. Please check the details and try again.";
     renderDrawer();
     return;
   }

@@ -237,7 +237,7 @@ async function blogPageBody(
  * always returns a descriptor for a blog mount — the per-tag feeds are core's `rssAlternates`.
  */
 function blogFeedAlternate(view: ModuleFeedAlternateView): ModuleFeedAlternate {
-  return { href: "/rss/blog", title: `${view.title} — RSS` };
+  return { href: "/rss/blog", title: `${view.title} • RSS` };
 }
 
 export const blogModule: ModuleEntry = {

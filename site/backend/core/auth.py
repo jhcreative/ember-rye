@@ -121,7 +121,8 @@ MAX_PASSWORD_BYTES = 72
 #
 # Note what this floor is NOT: it is not a strength guarantee. 800-63B pairs a low
 # floor with breach screening (core/password_screening.py) precisely because length
-# alone says nothing — `Password1234!` clears this bar by five characters.
+# alone says nothing: the breached password the screening tests use (`_BREACHED` in
+# tests/test_password_screening.py) clears this bar by five characters.
 MIN_PASSWORD_LENGTH = 8
 
 # The COMPOSITION classes a newly chosen password must contain (John, 2026-08-08).

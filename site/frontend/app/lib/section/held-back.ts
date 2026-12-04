@@ -63,9 +63,9 @@ export function heldBackReason(b: { type: string }): string | null {
     const hasMedia = (img.media_id ?? "").trim().length > 0;
     const hasGallery = (img.gallery_name ?? "").trim().length > 0;
     // neither (empty add) or both → incomplete
-    if (hasMedia === hasGallery) return "Not saved yet — choose an image or a gallery.";
+    if (hasMedia === hasGallery) return "Not saved yet: choose an image or a gallery.";
     if (hasMedia && (img.alt ?? "").trim().length === 0) {
-      return "Not saved yet — describe the image (alt text)."; // inline needs alt
+      return "Not saved yet: describe the image (alt text)."; // inline needs alt
     }
     return null;
   }
@@ -73,7 +73,7 @@ export function heldBackReason(b: { type: string }): string | null {
     // A media block is a feed placement (the embed path retired — ADR-0035/BLOCKS-12).
     // It persists once it references a feed; an empty add is held out of the PUT.
     const m = b as unknown as { feed_name?: string | null };
-    return (m.feed_name ?? "").trim().length > 0 ? null : "Not saved yet — choose a feed.";
+    return (m.feed_name ?? "").trim().length > 0 ? null : "Not saved yet: choose a feed.";
   }
   if (b.type === "video") {
     // A video persists once it carries a valid 11-char YouTube id (BLOCKS-12 / PQ-21), within the
@@ -92,7 +92,7 @@ export function heldBackReason(b: { type: string }): string | null {
     // A just-added, unfilled quote is held in editor state but dropped from the PUT so
     // autosave never 422s on `quote` min_length; attribution/source are optional.
     const q = b as unknown as { quote?: string | null };
-    return (q.quote ?? "").trim().length > 0 ? null : "Not saved yet — add the quote.";
+    return (q.quote ?? "").trim().length > 0 ? null : "Not saved yet: add the quote.";
   }
   if (b.type === "signup") {
     // A signup persists once it carries a TITLE (ECOM-FRESH-M1b / PQ-21; renamed from
@@ -106,7 +106,7 @@ export function heldBackReason(b: { type: string }): string | null {
     // time on the ADR-0085 rename: the helper moved to `title` and this copy silently kept
     // reading `heading`, so every signup was pruned from every save — one unit test caught
     // it, and one is not many for a defect that would delete an author's block on save.
-    return isSignupComplete(b as unknown as SignupBlock) ? null : "Not saved yet — add a title.";
+    return isSignupComplete(b as unknown as SignupBlock) ? null : "Not saved yet: add a title.";
   }
   if (b.type === "table") {
     // A content table persists once it has a caption and every column is named (0340) — the
@@ -114,12 +114,12 @@ export function heldBackReason(b: { type: string }): string | null {
     // BACKLOG-0374: and once every cell note has a label and a title (its button's name and
     // its dialog's), which the backend refuses blank. The caption and columns are named first.
     const table = b as unknown as TableBlock;
-    if (!isTableNamed(table)) return "Not saved yet — add a caption and name every column.";
-    return areNotesComplete(table) ? null : "Not saved yet — give every side panel a label and a title.";
+    if (!isTableNamed(table)) return "Not saved yet: add a caption and name every column.";
+    return areNotesComplete(table) ? null : "Not saved yet: give every side panel a label and a title.";
   }
   if (b.type === "callout") {
     // A callout persists once it has a title — its aside's accessible name (0340).
-    return isCalloutComplete(b as unknown as CalloutBlock) ? null : "Not saved yet — add a title.";
+    return isCalloutComplete(b as unknown as CalloutBlock) ? null : "Not saved yet: add a title.";
   }
   if (b.type === "facts") {
     // Facts persist once every row has a label and every value some text, links safe (0506).
@@ -208,8 +208,8 @@ function waitingIn(blocks: { type: string }[]): Waiting[] {
 function waitingMessage(waiting: Waiting[]): string {
   const say = (group: Waiting[], what: string) =>
     group.length === 1
-      ? `Not saved — ${group[0].name} needs ${what}.`
-      : `Not saved — ${group.length} films need ${what}.`;
+      ? `Not saved: ${group[0].name} needs ${what}.`
+      : `Not saved: ${group.length} films need ${what}.`;
   const describe = waiting.filter((w) => filmHeldBackReason(w.film) === NEEDS_DESCRIPTION);
   if (describe.length > 0) return say(describe, "a description");
   const date = waiting.filter((w) => filmHeldBackReason(w.film) === NEEDS_UPLOAD_DATE);
@@ -221,8 +221,8 @@ function waitingMessage(waiting: Waiting[]): string {
 export function riskMessage(b: { type: string }): string {
   const reason = heldBackReason(b) ?? "";
   if (b.type === "video") {
-    if (reason === NEEDS_DESCRIPTION) return "Not saved — this video needs a description.";
-    if (reason === NEEDS_UPLOAD_DATE) return "Not saved — this video needs an upload date.";
+    if (reason === NEEDS_DESCRIPTION) return "Not saved: this video needs a description.";
+    if (reason === NEEDS_UPLOAD_DATE) return "Not saved: this video needs an upload date.";
   }
   if (b.type === "video_gallery") {
     const waiting = waitingIn([b]);
@@ -287,8 +287,8 @@ function savedVideoAtRisk(current: { type: string }[], lastSaved: { type: string
   if (atRisk.length === 0) return null;
   const say = (group: Dropped[], what: string) =>
     group.length === 1
-      ? `Not saved — ${group[0].name} needs ${what}.`
-      : `Not saved — ${group.length} ${group.every((d) => d.video) ? "videos" : "films"} need ${what}.`;
+      ? `Not saved: ${group[0].name} needs ${what}.`
+      : `Not saved: ${group.length} ${group.every((d) => d.video) ? "videos" : "films"} need ${what}.`;
   const describe = atRisk.filter((d) => d.reason === NEEDS_DESCRIPTION);
   if (describe.length > 0) return say(describe, "a description");
   const date = atRisk.filter((d) => d.reason === NEEDS_UPLOAD_DATE);
@@ -298,5 +298,5 @@ function savedVideoAtRisk(current: { type: string }[], lastSaved: { type: string
 
 /** BlockStack's notice: a gallery that persists may still hold the save, for its waiting films. */
 export function galleryHoldsTheSave(b: { type: string }, atRisk: string): boolean {
-  return b.type === "video_gallery" && atRisk.startsWith("Not saved —") && waitingIn([b]).length > 0;
+  return b.type === "video_gallery" && atRisk.startsWith("Not saved:") && waitingIn([b]).length > 0;
 }

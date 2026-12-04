@@ -380,7 +380,7 @@ describe("heldBackReason — BACKLOG-0098: the notice and the save boundary are 
   ];
 
   it.each(held)("names why a %s is not saved yet, and the save drops it", (_n, block, reason) => {
-    expect(heldBackReason(block)).toMatch(/^Not saved yet — /);
+    expect(heldBackReason(block)).toMatch(/^Not saved yet: /);
     expect(heldBackReason(block)).toMatch(reason);
     expect(dropIncompleteOuterBlocks([block])).toEqual([]);
   });

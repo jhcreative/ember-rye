@@ -220,7 +220,7 @@ test.describe("BACKLOG-0340 — the Workbench editors, keyboard only", () => {
     await addBlock(page, /^table\b.*cite/i);
     const editor = page.locator(".tlr-table-editor");
     await expect(editor).toBeVisible();
-    await expect(page.getByText("Not saved yet — add a caption and name every column.")).toBeVisible();
+    await expect(page.getByText("Not saved yet: add a caption and name every column.")).toBeVisible();
     await page.getByRole("textbox", { name: /table caption/i }).focus();
     await page.keyboard.type("Options at a glance");
     await page.keyboard.press("Tab");
@@ -234,7 +234,7 @@ test.describe("BACKLOG-0340 — the Workbench editors, keyboard only", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("textbox", { name: "Column 2 label" })).toBeFocused();
     await page.keyboard.type("Evidence");
-    await expect(page.getByText("Not saved yet — add a caption and name every column.")).toHaveCount(0);
+    await expect(page.getByText("Not saved yet: add a caption and name every column.")).toHaveCount(0);
 
     // A cell opens with Enter, takes the caret, and Escape hands focus back to it.
     await press(page, page.getByRole("button", { name: "Edit row 1, Option" }));
@@ -339,7 +339,7 @@ test.describe("BACKLOG-0340 review — a saved block is never deleted by an inco
     await page.keyboard.press("Backspace");
     await expect(label).toHaveValue("");
     // Honest, on the block and in the save toast: the save is held, not the block dropped.
-    await expect(page.getByText("Changes not saved — add a caption and name every column.").first()).toBeVisible();
+    await expect(page.getByText("Changes not saved: add a caption and name every column.").first()).toBeVisible();
     await page.waitForTimeout(2500); // well past the 900 ms autosave debounce
     expect(puts, "no PUT may go out while a saved block is incomplete").toEqual([]);
 

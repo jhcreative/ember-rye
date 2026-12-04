@@ -655,7 +655,6 @@ async def create_checkout(
             id=uuid.uuid4(),
             token_hash=_hash_token(token),
             tenant_id=_TENANT,
-            normalized_email=normalized,
             # A gift or a cart with no ship-to names no one; the device's earlier name stands.
             greeting_name=(
                 order_extras.greeting_for(shipping, is_gift=transaction.is_gift)

@@ -20,9 +20,9 @@ describe("small print — the add panel", () => {
 
 describe("small print — the save boundary (PQ-21)", () => {
   it("held back until it carries visible text; then saved as is", () => {
-    expect(heldBackReason(emptySmallprintBlock())).toBe("Not saved yet — add the fine print.");
+    expect(heldBackReason(emptySmallprintBlock())).toBe("Not saved yet: add the fine print.");
     const blank = { ...emptySmallprintBlock(), inlines: [text("   ")] };
-    expect(heldBackReason(blank)).toBe("Not saved yet — add the fine print.");
+    expect(heldBackReason(blank)).toBe("Not saved yet: add the fine print.");
     const done = { ...emptySmallprintBlock(), inlines: [text("Not advice.")] };
     expect(heldBackReason(done)).toBeNull();
     expect(dropIncompleteOuterBlocks([emptySmallprintBlock(), done])).toEqual([done]);

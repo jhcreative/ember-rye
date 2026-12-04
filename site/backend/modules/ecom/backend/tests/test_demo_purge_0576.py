@@ -108,7 +108,6 @@ async def test_the_roll_deletes_every_signup_order_and_hold_and_says_how_many(
         EcomRecognition(
             token_hash=uuid.uuid4().hex,
             tenant_id="default",
-            normalized_email="paid@example.test",
             expires_at=datetime.now(UTC) + timedelta(days=30),
         )
     )
@@ -134,7 +133,7 @@ async def test_the_roll_deletes_every_signup_order_and_hold_and_says_how_many(
     audit = (
         await db_session.execute(select(AuditLog).where(AuditLog.action == "ecom.demo_purge"))
     ).scalar_one()
-    assert audit.detail == {"sandbox_signups": 1, "orders": 2, "recognitions": 1}
+    assert audit.detail == {"sandbox_signups": 1, "sandbox_jobs": 1, "orders": 2, "recognitions": 1}
     # The page sells again: nothing the purge touched was the catalogue.
     assert await _count(db_session, SellableExt) == 1
 
@@ -178,3 +177,61 @@ async def test_an_editor_may_not_purge(
     editor = await make_role_client(db_session, "editor", "editor-0576@example.test")
     res = await editor.post(PURGE)
     assert res.status_code == 403, res.text
+
+
+async def test_the_purge_counts_the_consent_rows_and_the_jobs_apart(
+    anon_client: AsyncClient,
+    admin_client: AsyncClient,
+    db_session: AsyncSession,
+    pushes: list[uuid.UUID],
+    inline_keys: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """BACKLOG-0587: a sign-up is the consent row; its job is the handoff. A consent with no job
+    (a retried or dropped handoff) is still a sign-up deleted, so the two are counted apart, in
+    the response and the audit row."""
+    _deploy(monkeypatch, sandbox_list=True, authnet_env="sandbox")
+    page = await _shop(db_session, "sandbox")
+    paid_id = await _order(anon_client, page, "one@example.test", "checkout-sandbox-v2")
+
+    async def _charge(**kw: Any) -> payments.ChargeOutcome:
+        return payments.ChargeOutcome(
+            ok=True, provider_ref="60000000010", amount_cents=int(kw["amount_cents"])
+        )
+
+    monkeypatch.setattr(authnet.AuthnetProvider, "charge", staticmethod(_charge))
+    paid = await anon_client.post(  # the paid order records a consent and its job
+        f"/api/modules/ecom/transactions/{paid_id}/pay", json={"token": "desc|value"}
+    )
+    assert paid.status_code == 200, paid.text
+    now = datetime.now(UTC)
+    db_session.add(
+        EmailConsent(
+            tenant_id="default",
+            contact_ref="sandbox:two",
+            email="two@example.test",
+            normalized_email="two@example.test",
+            consent=True,
+            consent_text="Send me the nights.",
+            consent_version="checkout-sandbox-v2",
+            provider="sandbox",
+            list_ref="sandbox",
+            source_surface="signup",
+            occurred_at=now - timedelta(minutes=1),
+            created_at=now - timedelta(minutes=1),
+        )
+    )
+    await db_session.commit()
+    seeded = (await _count(db_session, EmailConsent), await _count(db_session, EmailMirrorJob))
+    assert seeded == (2, 1)
+
+    res = await admin_client.post(PURGE)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert (body["sandbox_signups"], body["sandbox_jobs"]) == (2, 1)
+    audit = (
+        await db_session.execute(select(AuditLog).where(AuditLog.action == "ecom.demo_purge"))
+    ).scalar_one()
+    assert audit.detail is not None
+    assert audit.detail["sandbox_signups"] == 2
+    assert audit.detail["sandbox_jobs"] == 1

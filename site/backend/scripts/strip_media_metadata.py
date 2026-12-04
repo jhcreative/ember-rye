@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Strip camera metadata from every original already in this site's library (BACKLOG-0514).
+"""Strip camera metadata from every original in this site's library and its icon set (0514, 0525).
 
 DRY RUN BY DEFAULT. It reads every original and prints what it would change; nothing is
 written until you pass --apply:
@@ -9,6 +9,9 @@ written until you pass --apply:
 
 Running --apply on a live site is John's go (OPS-5). Take a backup first (scripts/backup.sh):
 each changed original moves to a fresh key and the old file is deleted with its renditions.
+
+The site's current header mark and uploaded .ico are in the same pass (BACKLOG-0525): each
+changed file moves to a fresh site/ key and the old one is deleted with its renditions.
 
 Idempotent: a stripped original strips to itself, so a second run reports every row clean.
 Exit code 0 when the pass completed, including rows reported missing or refused; 1 only if the
@@ -31,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.config import get_settings
 from core.db import async_session_factory
 from core.media_metadata_backfill import strip_library
+from core.site_icon_backfill import strip_site_icons
 from core.storage import get_storage
 
 
@@ -48,7 +52,9 @@ async def main(argv: list[str]) -> int:
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     async with async_session_factory() as session:
-        report = await strip_library(session, get_storage(get_settings()), apply=args.apply)
+        storage = get_storage(get_settings())
+        report = await strip_library(session, storage, apply=args.apply)
+        report += await strip_site_icons(session, storage, apply=args.apply)
     for o in report:
         if o.action == "clean":
             continue

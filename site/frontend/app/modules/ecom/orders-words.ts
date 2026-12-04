@@ -45,7 +45,7 @@ export const ORDERS_WORDS = {
   // packing instruction (the buyer was promised "prices and your receipt stay out of the box").
   giftBadge: "Gift",
   giftOnly: "Gift only",
-  giftCaption: "Gift — write a card",
+  giftCaption: "Gift (write a card)",
   giftInstruction: "Leave prices and the receipt out of the box.",
   /** On Shipping & Tax, the shop's offer. */
   giftOffer: "Offer a handwritten gift card at checkout",

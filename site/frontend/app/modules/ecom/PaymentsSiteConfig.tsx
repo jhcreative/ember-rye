@@ -77,7 +77,7 @@ export function PaymentsSiteConfig() {
               {surface.configured ? null : (
                 // Installed but not configured is a REAL and quiet failure state: the shop
                 // renders a payment step that cannot take money. It is named, not implied.
-                <span className={styles.warn}> — not configured</span>
+                <span className={styles.warn}> (not configured)</span>
               )}
             </>
           ) : (
@@ -95,7 +95,7 @@ export function PaymentsSiteConfig() {
                 // AC-M6b.03 — a shop that believes it is taking money and is not is the worst
                 // version of fake status. Sandbox is stated in the panel, not left to be
                 // inferred from an env file nobody opens.
-                <span className={styles.warn}>Sandbox — no real payment is taken</span>
+                <span className={styles.warn}>Sandbox: no real payment is taken</span>
               )}
             </dd>
           </>

@@ -1,4 +1,4 @@
-# Ember and Rye (er-v1110b) — production compose
+# Ember and Rye (er-v1111) — production compose
 #
 # This file is COPIED INTO each generated instance with token substitution
 # at scaffold time (S1-02). Operators run it from the instance directory:
@@ -66,14 +66,14 @@ services:
       # POSTGRES_USER / POSTGRES_DB are token-substituted at scaffold time.
       # POSTGRES_PASSWORD comes from .env (env_file) — passed through verbatim
       # so the password's $ chars don't trigger Compose variable interpolation.
-      POSTGRES_USER: "er-v1110b_user"
-      POSTGRES_DB: "er-v1110b"
+      POSTGRES_USER: "er-v1111_user"
+      POSTGRES_DB: "er-v1111"
     volumes:
       - ./postgres-data:/var/lib/postgresql/data
     # Postgres is NEVER exposed publicly in production (T-S3, T-T3 isolation).
     # Container-internal only; backend reaches it via the docker network.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U er-v1110b_user -d er-v1110b"]
+      test: ["CMD-SHELL", "pg_isready -U er-v1111_user -d er-v1111"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -93,7 +93,7 @@ services:
     # heads — one per branch (core + one per table-owning module: own-tables /
     # extension-table; ADR-0038). `heads` resolves them all. Backward-compatible — a
     # no-module instance has exactly one head, so `heads == head`.
-    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-backend:main}
+    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1111-backend:main}
     env_file: .env
     # Then the app role (BACKLOG-0237): run as the OWNER, every deploy, idempotent — a restored
     # database (`pg_restore --no-privileges`) and a module's new tables get their grants back
@@ -105,7 +105,7 @@ services:
     restart: "no"
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-backend:main}
+    image: ${BACKEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1111-backend:main}
     restart: unless-stopped
     env_file: .env
     # The running app holds ONLY its own least-privilege DSN (BACKLOG-0237). The owner's
@@ -145,7 +145,7 @@ services:
       start_period: 20s
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1110b-frontend:main}
+    image: ${FRONTEND_IMAGE:-ghcr.io/johnhiemstracreative/er-v1111-frontend:main}
     restart: unless-stopped
     env_file: .env
     # The frontend never talks to Postgres; it holds no database credential at all (BACKLOG-0237).
@@ -165,7 +165,7 @@ volumes:
   # directory, so it is not covered by a plain `tar` of the instance folder —
   # back it up explicitly (docs/runbooks/disaster-recovery.md):
   #
-  #   docker run --rm -v er-v1110b_media-data:/data -v "$PWD:/backup" alpine \
+  #   docker run --rm -v er-v1111_media-data:/data -v "$PWD:/backup" alpine \
   #     tar czf /backup/media.tar.gz -C /data .
   #
   # `docker compose down -v` DELETES it. Use plain `down` on a live instance.

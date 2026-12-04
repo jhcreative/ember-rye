@@ -86,8 +86,8 @@ async function authorThreeKinds(page: Page) {
   await page.keyboard.type("A paragraph of body prose");
   // BACKLOG-0157 — every entry is addressable BY ITS SECTION, not by position: the section's
   // headline text is in each control's accessible name, kept in step as it is typed.
-  await expect(page.getByLabel("Section paragraph — My Headline")).toBeVisible();
-  await expect(page.getByLabel("Section subheading — My Headline")).toBeVisible();
+  await expect(page.getByLabel("Section paragraph: My Headline")).toBeVisible();
+  await expect(page.getByLabel("Section subheading: My Headline")).toBeVisible();
   return lines;
 }
 

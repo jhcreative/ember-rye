@@ -101,7 +101,7 @@ function RedirectForm({
         }}
         options={pages
           .filter((p) => p.path !== from)
-          .map((p) => ({ value: p.path, label: `${p.title} — ${p.path}` }))}
+          .map((p) => ({ value: p.path, label: `${p.title} (${p.path})` }))}
       />
       <TextInput
         label="or type a path"

@@ -47,7 +47,7 @@ describe("the next free feature-N", () => {
 });
 
 describe("an untouched starter is held back (AC-5, PQ-21)", () => {
-  const reason = "Not saved yet — add your code to the starter.";
+  const reason = "Not saved yet: add your code to the starter.";
   const held = (b: CodeBlock) => heldBackReason(b);
 
   it("the starter as inserted is held back, with the note", () => {
@@ -82,7 +82,7 @@ describe("an untouched starter is held back (AC-5, PQ-21)", () => {
   it("a saved block reverted to its starter holds the save rather than deleting it", () => {
     const saved = { ...starterCodeBlock(1), html: '<div class="feature-1">Hi</div>' };
     expect(savedBlockAtRisk([starterCodeBlock(1)], [saved])).toBe(
-      "Changes not saved — add your code to the starter.",
+      "Changes not saved: add your code to the starter.",
     );
   });
 });

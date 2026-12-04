@@ -193,7 +193,7 @@ test("BACKLOG-0098 — an untitled Signup says it is not saved; a titled one sur
   await page.getByRole("tab", { name: "Audience" }).click(); // BACKLOG-0349
   await page.getByRole("button", { name: /^signup/i }).click();
 
-  const notice = page.getByText("Not saved yet — add a title.");
+  const notice = page.getByText("Not saved yet: add a title.");
   await expect(notice, "an untitled Signup must say it is not saved").toBeVisible();
 
   await page.getByLabel("Signup title").fill(HEADING);
@@ -241,7 +241,7 @@ test("BACKLOG-0098 / 0340 — an untitled Signup that replaces a saved one holds
   await page.getByRole("button", { name: /\+\s*panel/i }).first().click();
   await page.getByRole("tab", { name: "Audience" }).click(); // BACKLOG-0349
   await page.getByRole("button", { name: /^signup/i }).click();
-  await expect(page.getByText("Changes not saved — add a title.").first()).toBeVisible();
+  await expect(page.getByText("Changes not saved: add a title.").first()).toBeVisible();
   await page.waitForTimeout(2500); // well past the 900 ms autosave debounce
   expect(puts, "no PUT may go out while the replacement is untitled").toEqual([]);
   const held = await (await request.get(`/api/pages/${SLUG}?preview=1`)).json();

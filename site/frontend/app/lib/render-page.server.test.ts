@@ -3260,7 +3260,7 @@ describe("ECOM-PDP-01 reviews anchor", () => {
         new Request("https://clienttest.example/shop/blk?review=sent"),
       );
       expect(r.html).toContain(
-        '<p class="tlr-review-form-sent" role="status">Thanks — your review is waiting to be read.</p>',
+        '<p class="tlr-review-form-sent" role="status">Thanks, your review is waiting to be read.</p>',
       );
       expect(r.html).not.toContain("<form class=\"tlr-review-form\"");
       expect(r.html).toContain("Add your review"); // the link stays — someone else may review

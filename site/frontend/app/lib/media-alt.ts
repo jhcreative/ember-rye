@@ -42,8 +42,8 @@ export async function updateMediaAlt(
     const body = (await res.json().catch(() => null)) as {
       error?: { message?: string };
     } | null;
-    return { ok: false, alt, message: body?.error?.message ?? "Not saved — try again." };
+    return { ok: false, alt, message: body?.error?.message ?? "Not saved: try again." };
   } catch {
-    return { ok: false, alt, message: "Not saved — check your connection and try again." };
+    return { ok: false, alt, message: "Not saved: check your connection and try again." };
   }
 }

@@ -483,7 +483,11 @@ describe("the post-purchase drawer copy — BACKLOG-0176 / BACKLOG-0180", () => 
   it("AC-0176.1/.2 — paid: first name, total + number together, the merchant's paragraphs as blocks, then the email on its own line without parentheses", () => {
     const c = doneCopy({ ...base, paidState: "paid", error: null });
     expect(c.header).toBe("Thank you, Heather");
-    expect(c.line1).toBe("Your order is in — $75.00, order 1D4CFD26.");
+    // BACKLOG-0592: a colon, not a dash (PQ-34); every state's copy carries no em or en dash.
+    expect(c.line1).toBe("Your order is in: $75.00, order 1D4CFD26.");
+    for (const state of [{ paidState: "paid" as const, error: null }, { paidState: "unpaid" as const, error: null }, { paidState: "unpaid" as const, error: "That card was declined." }]) {
+      expect(JSON.stringify(doneCopy({ ...base, ...state }))).not.toMatch(/[\u2013\u2014]/);
+    }
     expect(c.notes).toEqual([
       "We just emailed your receipt!",
       "If you are a new customer, you'll get a second email inviting you to join our VIP list for customers only.",

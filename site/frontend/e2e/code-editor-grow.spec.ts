@@ -144,7 +144,7 @@ for (const vp of [
       const html = block.locator(".monaco-editor").first();
       await expect(html).toBeVisible();
       await expect.poll(() => editorText(html)).toContain('<div class="feature-3">');
-      await expect(page.getByText("Not saved yet — add your code to the starter.")).toBeVisible();
+      await expect(page.getByText("Not saved yet: add your code to the starter.")).toBeVisible();
       await expect.poll(() => boxHeight(block)).toBe(168);
 
       // The caret is in the HTML editor, on the blank line inside the container. (Monaco 0.57 takes
@@ -152,12 +152,12 @@ for (const vp of [
       await expect.poll(() => html.evaluate((el) => el.contains(document.activeElement))).toBe(true);
       await page.keyboard.type("Hi");
       await expect.poll(() => editorText(html)).toMatch(/<div class="feature-3">\n\s+Hi\n<\/div>/);
-      await expect(page.getByText("Not saved yet — add your code to the starter.")).toHaveCount(0);
+      await expect(page.getByText("Not saved yet: add your code to the starter.")).toHaveCount(0);
 
       // Undo back to the starter: held back again.
       await page.keyboard.press("Backspace");
       await page.keyboard.press("Backspace");
-      await expect(page.getByText("Not saved yet — add your code to the starter.")).toBeVisible();
+      await expect(page.getByText("Not saved yet: add your code to the starter.")).toBeVisible();
       await expectNoSeriousA11yViolations(page, ".tlr-code-block-editor");
       await page.screenshot({ path: `test-results/0437-starter-${vp.width}.png`, fullPage: true });
 

@@ -619,6 +619,10 @@ async def test_a_returning_buyer_on_their_own_device_is_greeted_and_prefilled(
     assert token, "consent was given, so a token should have been issued"
 
     stored = (await db_session.execute(select(EcomRecognition))).scalars().one()
+    # BACKLOG-0589: the row keeps no address. The token binds to its orders (0528), not to an email.
+    assert "normalized_email" not in EcomRecognition.__table__.columns
+    row = (await db_session.execute(select(EcomRecognition.__table__))).mappings().one()
+    assert not [k for k, v in row.items() if isinstance(v, str) and "@" in v], dict(row)
     # Stored HASHED — a database read yields nothing replayable.
     assert stored.token_hash != token
     assert stored.token_hash == _hash_token(token)
@@ -658,7 +662,6 @@ async def test_an_expired_token_is_not_recognised(
         EcomRecognition(
             token_hash=_hash_token("expired-token"),
             tenant_id="default",
-            normalized_email="regular@example.com",
             greeting_name="John",
             expires_at=datetime.now(UTC) - timedelta(days=1),
         )

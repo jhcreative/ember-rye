@@ -60,7 +60,7 @@ describe("months: a statement's address and the list's strings", () => {
 
 describe("the statement's title block", () => {
   it("prints the period in UTC, and a partial first month says when recording began (§5.2)", () => {
-    expect(periodLine(october())).toBe("October 1–31, 2026 (UTC)");
+    expect(periodLine(october())).toBe("October 1 to 31, 2026 (UTC)");
     const partial = october({
       coverage: {
         first_line: "2026-10-03T09:00:00Z",
@@ -69,7 +69,7 @@ describe("the statement's title block", () => {
         complete: false,
       },
     });
-    expect(periodLine(partial)).toBe("October 3–31, 2026 (UTC). Recording began October 3.");
+    expect(periodLine(partial)).toBe("October 3 to 31, 2026 (UTC). Recording began October 3.");
   });
 
   it("repeats the stamp's fact in text, with the minute and the classification (D-44)", () => {

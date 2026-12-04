@@ -23,7 +23,7 @@ export const MAILTO_PREFIX = "mailto:";
 // Verbatim core/href.py `_MSG_MAILTO`, so the field speaks the server's sentence.
 export const MSG_MAILTO =
   "a mailto: link is 'mailto:' (lowercase) and one plain address, such as " +
-  "mailto:name@example.com — no ?subject/cc/bcc, no second recipient, no %-escapes or spaces";
+  "mailto:name@example.com (no ?subject/cc/bcc, no second recipient, no %-escapes or spaces)";
 
 const MAX_ADDRESS = 254;
 const LOCAL_RE = /^[A-Za-z0-9._+-]{1,64}$/;

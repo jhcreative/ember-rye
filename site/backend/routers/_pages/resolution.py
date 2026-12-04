@@ -14,6 +14,7 @@ from sqlalchemy import Select, asc, delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.errors import AppError
+from core.hero_preview import page_preview
 from core.image_alt import image_alt
 from core.media_dimensions import media_dimensions_for
 from core.media_meta import media_credit
@@ -455,6 +456,8 @@ async def _to_read(
         hero_media_id=page.hero_media_id,
         hero_focal_x=page.hero_focal_x,
         hero_focal_y=page.hero_focal_y,
+        # BACKLOG-0594: the photo hero's first frame, once its renditions are rendered.
+        hero_preview=await page_preview(session, page),
         # HERO-02 — revalidated on the way OUT, exactly like blocks/galleries above:
         # the column is opaque jsonb, so the schema is the only thing that guarantees
         # the shape the frontend types promise.

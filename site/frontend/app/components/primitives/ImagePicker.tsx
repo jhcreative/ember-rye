@@ -243,7 +243,7 @@ function ImagePickerPanel({ open, request, allImages, upload, onChoose, onClose 
         upload.onUploaded(media);
         results.push({ file: file.name, ok: true, media });
       } catch {
-        results.push({ file: file.name, ok: false, reason: "Network error — not uploaded" });
+        results.push({ file: file.name, ok: false, reason: "Network error: not uploaded" });
       }
     }
     setUploading(false);
@@ -268,13 +268,13 @@ function ImagePickerPanel({ open, request, allImages, upload, onChoose, onClose 
     if (selectedIds.length === 1 && altTrim.length === 0) {
       altError =
         metadata === "full"
-          ? "Required — describe image for screen readers & search."
-          : "Alt text is required — describe the image for screen readers and search.";
+          ? "Required: describe image for screen readers & search."
+          : "Alt text is required: describe the image for screen readers and search.";
     } else if (altTrim.length > MAX_IMAGE_ALT_LEN) {
       altError = `Alt text is too long (${altTrim.length}/${MAX_IMAGE_ALT_LEN} characters).`;
     } else if (metadata === "full" && altCaptionConflict(altTrim, captionTrim)) {
       altError =
-        "Alt and caption should differ — the caption shows on the page; alt describes the image for screen readers.";
+        "Alt and caption should differ: the caption shows on the page; alt describes the image for screen readers.";
     }
   }
   const titleError =
@@ -422,7 +422,7 @@ function ImagePickerPanel({ open, request, allImages, upload, onChoose, onClose 
                   type="button"
                   className={styles.singleCover}
                   onClick={() => toggleSelect(chosenImg.id)}
-                  title="Selected — click to choose a different image"
+                  title="Selected: click to choose a different image"
                 >
                   <img className={styles.singleCoverImg} src={chosenImg.url} alt="" />
                   <span className={styles.singleCoverName}>{chosenImg.filename}</span>
@@ -447,7 +447,7 @@ function ImagePickerPanel({ open, request, allImages, upload, onChoose, onClose 
               />
               <Textarea
                 id="tlr-picker-caption"
-                label="Caption (optional — shows below image)"
+                label="Caption (optional, shows below image)"
                 value={caption}
                 onChange={setCaption}
                 error={captionError}
@@ -491,7 +491,7 @@ function ImagePickerPanel({ open, request, allImages, upload, onChoose, onClose 
                         image={m}
                         selected={selected}
                         onClick={() => toggleSelect(m.id)}
-                        title={collapseToChosen ? "Selected — click to choose a different image" : undefined}
+                        title={collapseToChosen ? "Selected: click to choose a different image" : undefined}
                       />
                     </li>
                   );

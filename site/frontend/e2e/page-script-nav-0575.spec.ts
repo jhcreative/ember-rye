@@ -143,4 +143,36 @@ test.describe("BACKLOG-0575 — page scripts on client navigation", () => {
       await context?.close();
     });
   }
+
+  // BACKLOG-0586: a BACK into the Workbench from a code page is a full load that keeps the history the visitor made.
+  // The page before the Workbench, the Workbench, then A by a client navigation: back lands on a fresh Workbench, and
+  // back again lands on the page before it (the blocked POP used to add an entry, so the second back returned to A).
+  test("back into /workbench from a code page, then back again, leaves the visitor where they were", async ({ page }) => {
+    await page.goto(`/${B}`);
+    await expect(page.locator(`#${B}-here`)).toBeVisible();
+    await page.goto("/workbench");
+    await page.waitForFunction(() => "__reactRouterDataRouter" in window);
+    await stamp(page);
+    await page.evaluate(async (href) => {
+      await (window as unknown as { __reactRouterDataRouter: { navigate(to: string): Promise<void> } })
+        .__reactRouterDataRouter.navigate(href);
+    }, `/${A}`);
+    await expect(page.locator(`#${A}-here`)).toBeVisible();
+    expect(await sameDocument(page), "the Workbench to A must be a client navigation for this test").toBe(true);
+    await expect.poll(() => runs(page)).toBe(1);
+
+    await page.goBack();
+    await page.waitForURL((url) => url.pathname.startsWith("/workbench"));
+    await page.waitForLoadState("load");
+    // Polled through the load: a read that lands mid-navigation is not an answer.
+    await expect
+      .poll(() => sameDocument(page).catch(() => null), { message: "the Workbench shared a window with A's script" })
+      .toBe(false);
+    await page.waitForLoadState("load");
+    expect(await runs(page)).toBe(0);
+
+    await page.goBack();
+    await page.waitForURL((url) => url.pathname === `/${B}`);
+    await expect(page.locator(`#${B}-here`)).toBeVisible();
+  });
 });

@@ -94,7 +94,7 @@ const STEP_TITLES: Record<NonNullable<BlockChoice["secondary"]>, string> = {
   image: "Image or Gallery",
   video: "Video or Gallery",
   feed: "Choose a feed",
-  panel: "CTA Stay — choose a feed",
+  panel: "CTA Stay: choose a feed",
 };
 
 interface BlockStackProps {
@@ -702,7 +702,7 @@ export function BlockStack({
                     {galleries.length === 0 ? (
                       <li>
                         <p className="tlr-admin-hint">
-                          No galleries yet — create one in the Images tab to select here.
+                          No galleries yet: create one in the Images tab to select here.
                         </p>
                       </li>
                     ) : null}
@@ -713,7 +713,7 @@ export function BlockStack({
                      in sync with the first, and they answer the identical question. */
                   feedNames.length === 0 ? (
                     <p className="tlr-admin-hint">
-                      No feeds yet — create one in this page's Feeds tab, or in the site-wide
+                      No feeds yet: create one in this page's Feeds tab, or in the site-wide
                       Feeds settings, then a panel trigger can open it.
                     </p>
                   ) : (
@@ -747,7 +747,7 @@ export function BlockStack({
                   )
                 ) : feedNames.length === 0 ? (
                   <p className="tlr-admin-hint">
-                    No feeds yet — create one in this page's Feeds tab, or in the site-wide
+                    No feeds yet: create one in this page's Feeds tab, or in the site-wide
                     Feeds settings, then add a Feed block.
                   </p>
                 ) : (

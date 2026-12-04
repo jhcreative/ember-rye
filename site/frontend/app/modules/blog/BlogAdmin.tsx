@@ -199,7 +199,7 @@ export function BlogAdmin({ pillarSlug }: ModuleEditorProps) {
           searchable
           countUnit="post"
           // AC-MA1.11 honest empty state — a post-less blog says so, with the +action.
-          emptyMessage="No posts yet — write your first."
+          emptyMessage="No posts yet: write your first."
           // EDITING an existing post opens its CONTENT (John, 2026-07-28) — you came here to
           // write, not to adjust settings. A NEW post is the exception and still lands on the
           // settings tab (see `onAdd`): it has no content yet, and its title/meta/focus are the

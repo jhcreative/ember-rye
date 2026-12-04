@@ -39,7 +39,7 @@ describe("gallerySaveAck (BACKLOG-0317)", () => {
     const result = ack([row(), fresh], [row()]);
     expect(result).toEqual({
       kind: "held",
-      message: "Not saved yet — add alt text to 4 images in Rooms and Finishes.",
+      message: "Not saved yet: add alt text to 4 images in Rooms and Finishes.",
     });
   });
 
@@ -47,7 +47,7 @@ describe("gallerySaveAck (BACKLOG-0317)", () => {
     const fresh = row({ name: "rooms", title: "Rooms", items: noAlt(1) });
     expect(ack([fresh], [])).toEqual({
       kind: "held",
-      message: "Not saved yet — add alt text to 1 image in Rooms.",
+      message: "Not saved yet: add alt text to 1 image in Rooms.",
     });
   });
 
@@ -55,16 +55,16 @@ describe("gallerySaveAck (BACKLOG-0317)", () => {
     const partial = row({ items: [...row().items, ...noAlt(2)] });
     expect(ack([partial], [])).toEqual({
       kind: "held",
-      message: "Not saved yet — add alt text to 2 images in Summit 2025.",
+      message: "Not saved yet: add alt text to 2 images in Summit 2025.",
     });
   });
 
   it("falls back to the Title-Cased name, then to the row number, for the gallery's label", () => {
     expect(ack([row({ title: "", name: "rooms", items: noAlt(2) })], [])).toMatchObject({
-      message: "Not saved yet — add alt text to 2 images in Rooms.",
+      message: "Not saved yet: add alt text to 2 images in Rooms.",
     });
     expect(ack([row(), row({ name: "", title: "" })], [row()])).toMatchObject({
-      message: "Not saved yet — Gallery 2 needs a name.",
+      message: "Not saved yet: Gallery 2 needs a name.",
     });
   });
 
@@ -73,21 +73,21 @@ describe("gallerySaveAck (BACKLOG-0317)", () => {
     const b = row({ name: "b", title: "B", items: noAlt(3) });
     expect(ack([a, b], [])).toEqual({
       kind: "held",
-      message: "Not saved yet — add alt text to 5 images in 2 galleries.",
+      message: "Not saved yet: add alt text to 5 images in 2 galleries.",
     });
   });
 
   it("a named gallery with no images is held until it has one", () => {
     expect(ack([row({ title: "Rooms", items: [] })], [])).toEqual({
       kind: "held",
-      message: "Not saved yet — add images to Rooms.",
+      message: "Not saved yet: add images to Rooms.",
     });
   });
 
   it("a wrong-shaped name is held, since the row is dropped", () => {
     expect(ack([row({ name: "Rooms", title: "" })], [])).toMatchObject({
       kind: "held",
-      message: "Not saved yet — Rooms needs a name.",
+      message: "Not saved yet: Rooms needs a name.",
     });
   });
 
@@ -96,7 +96,7 @@ describe("gallerySaveAck (BACKLOG-0317)", () => {
     const altless = row({ name: "b", items: noAlt(2) });
     expect(ack([unnamed, altless], [])).toEqual({
       kind: "held",
-      message: "Not saved yet — 2 galleries still need a name, images or alt text.",
+      message: "Not saved yet: 2 galleries still need a name, images or alt text.",
     });
   });
 

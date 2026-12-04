@@ -102,7 +102,7 @@ export function buildLlmsTxt(site: AeoSite): string {
 
 /** AGENTS.md — how an agent should read this site. */
 export function buildAgentsMd(site: AeoSite): string {
-  const out: string[] = [`# AGENTS.md — ${site.name}`, ""];
+  const out: string[] = [`# AGENTS.md: ${site.name}`, ""];
   if (site.summary) out.push(site.summary, "");
   out.push(
     "This site is server-rendered and safe to crawl. Content lives at clean,",

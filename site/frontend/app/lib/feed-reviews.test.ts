@@ -253,7 +253,7 @@ describe("ECOM-REV-01 renderReviewsBlock(addReview) + renderReviewForm", () => {
 
   it("sent=true renders the thank-you in the mount and no form", () => {
     const html = renderReviewForm("p-1", "r", true);
-    expect(html).toContain('<p class="tlr-review-form-sent" role="status">Thanks — your review is waiting to be read.</p>');
+    expect(html).toContain('<p class="tlr-review-form-sent" role="status">Thanks, your review is waiting to be read.</p>');
     expect(html).not.toContain("<form");
   });
 });

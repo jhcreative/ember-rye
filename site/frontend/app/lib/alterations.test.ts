@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { alterationsMayRender, isAdminSurface } from "./alterations";
+import { alterationsMayRender, BARRED_PREFIXES, isAdminSurface } from "./alterations";
+import { isScriptBarredPath, SCRIPT_BARRED_PREFIXES } from "./page-script";
 import { buildIife, buildSiteIife } from "./scope-client";
 
 // ADR-0076 — the admin surface is not alterable. This is the pure half of that guarantee;
@@ -64,5 +65,35 @@ describe("isAdminSurface ignores case, as the router does (Orly's N1, v1.1.10)",
       expect(alterationsMayRender(p), p).toBe(false);
     }
     expect(alterationsMayRender("/Logins")).toBe(true);
+  });
+});
+
+// BACKLOG-0584 — one list. The site layer (CSS and JS) stayed on /ops*, /forgot-password and /reset-password, where a
+// reset token sits in the URL, while 0575 already barred page scripts there. Both now read the same prefixes.
+describe("the site layer renders on none of the barred surfaces (BACKLOG-0584)", () => {
+  it("refuses /workbench*, /login, /ops*, /forgot-password and /reset-password, in any letter case", () => {
+    for (const p of [
+      "/ops",
+      "/ops/design",
+      "/OPS/Design",
+      "/forgot-password",
+      "/Forgot-Password",
+      "/reset-password",
+      "/reset-password/",
+      "/RESET-PASSWORD",
+      "/login",
+      "/Workbench/pages",
+    ]) {
+      expect(isAdminSurface(p), p).toBe(true);
+      expect(alterationsMayRender(p), p).toBe(false);
+    }
+    for (const p of ["/operations", "/reset-passwords", "/forgot-passwords-guide"]) {
+      expect(alterationsMayRender(p), p).toBe(true);
+    }
+  });
+
+  it("is the same list page scripts are barred from", () => {
+    expect([...SCRIPT_BARRED_PREFIXES].sort()).toEqual([...BARRED_PREFIXES].sort());
+    for (const p of BARRED_PREFIXES) expect(isScriptBarredPath(p) && isAdminSurface(p), p).toBe(true);
   });
 });

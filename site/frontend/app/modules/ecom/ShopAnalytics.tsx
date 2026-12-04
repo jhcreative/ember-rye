@@ -234,7 +234,7 @@ function Funnel({ data }: { data: Data }) {
       <p className={s.note}>
         {np.total === 0
           ? "Every submitted order was paid."
-          : `Not paid: ${n0(np.total)} — ${n0(np.declined)} declined, ${n0(np.left)} left, ${n0(np.open)} still open.`}
+          : `Not paid: ${n0(np.total)} (${n0(np.declined)} declined, ${n0(np.left)} left, ${n0(np.open)} still open).`}
       </p>
     </section>
   );

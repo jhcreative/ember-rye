@@ -156,7 +156,7 @@ test.describe("BACKLOG-0434 — drag to reorder, one item panel", () => {
     await panel.getByRole("button", { name: "Move to top" }).click();
 
     // The alt field is the panel's width less its gutters, not TextInput's lone-field 300px.
-    const alt = panel.getByLabel("Alt — describe the image (≠ caption)");
+    const alt = panel.getByLabel("Alt: describe the image (≠ caption)");
     const w = (await alt.boundingBox())!.width;
     expect(w, "the alt field spans the panel").toBeGreaterThan(360);
     await expectNoSeriousA11yViolations(page, "dialog[open]");

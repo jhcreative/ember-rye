@@ -12,9 +12,15 @@ import {
 import { readHistoryIndex, resolveDirection } from "./nav-direction";
 import {
   authoredCodeHasRun,
+  barrierLoad,
   mustLoadDocument,
+  installTraverseGuard,
   reloadsOnArrival,
+  traversePop,
 } from "./page-script";
+
+// BACKLOG-0586: added at module load, before the router adds its own popstate listener (see traversePop).
+if (typeof window !== "undefined") installTraverseGuard(window);
 
 // useLayoutEffect on the client (runs before paint, so the attribute is set in time for the
 // transition the router opened around this navigation), useEffect on the server (SSR has no
@@ -62,21 +68,34 @@ export function useNavDirection(animated: boolean) {
 // loader's or an action's redirect) and reloads at once. The one blocker in the app: a router
 // keeps one at a time, so a second `useBlocker` must fold into this one.
 export function useAuthoredCodeBarrier(pathname: string) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    mustLoadDocument(
-      currentLocation.pathname,
-      nextLocation.pathname,
-      authoredCodeHasRun(),
-    ),
+  // The router's action for the navigation it stopped (BACKLOG-0586): the blocker reports the
+  // target, not how the visitor asked for it, so the predicate keeps it for the load below.
+  const action = useRef<"POP" | "PUSH" | "REPLACE">("PUSH");
+  const target = useRef(0);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation, historyAction }) => {
+      action.current = historyAction;
+      // On a POP the browser is already on the target entry while this runs: keep its index.
+      target.current = readHistoryIndex();
+      return mustLoadDocument(
+        currentLocation.pathname,
+        nextLocation.pathname,
+        authoredCodeHasRun(),
+      );
+    },
   );
   useEffect(() => {
-    if (blocker.state === "blocked")
-      window.location.assign(createPath(blocker.location));
+    if (blocker.state !== "blocked") return;
+    const to = createPath(blocker.location);
+    const how = barrierLoad(action.current);
+    if (how === "traverse") traversePop(window, target.current);
+    else if (how === "replace") window.location.replace(to);
+    else window.location.assign(to);
   }, [blocker]);
   // The path this document showed before, null on its first render. A document LOADED on a
-  // barred path is already the full load rule 6 asks for: /reset-password and /forgot-password
-  // carry the site's JS layer (ADR-0076 bars only /workbench and /login), so reloading on arrival
-  // reloaded for ever (Tier 3, 2026-12-02). Only an arrival by client navigation reloads.
+  // barred path is already the full load rule 6 asks for: before BACKLOG-0584 /reset-password and
+  // /forgot-password carried the site's JS layer, so reloading on arrival reloaded for ever (Tier 3,
+  // 2026-12-02). Only an arrival by client navigation reloads.
   const previous = useRef<string | null>(null);
   useEffect(() => {
     const from = previous.current;

@@ -122,7 +122,7 @@ gathered for it.
 
 | If you want to see | Open | What's inside |
 |---|---|---|
-| The code a client gets | [`site/`](site) | The live site's full source, Tailor 1.1.10: the FastAPI backend, the React frontend, the Docker Compose stack, the Caddy edge and the scripts that deploy, back up and restore it. [`site/tailor.json`](site/tailor.json) names the Tailor commit it came from |
+| The code a client gets | [`site/`](site) | The live site's full source, Tailor 1.1.11: the FastAPI backend, the React frontend, the Docker Compose stack, the Caddy edge and the scripts that deploy, back up and restore it. [`site/tailor.json`](site/tailor.json) names the Tailor commit it came from |
 | Every word on the site | [`content/copy.md`](content/copy.md) | The five December nights, the six past nights, Our Story, the House Band lines, the shirts, every page and the footer |
 | The same words as data | [`content/seed-copy.json`](content/seed-copy.json) | Keyed by slug; the seed loads the site's copy from it |
 | The pictures | [`content/images/`](content/images) | Web-sized copies, each carrying its credit line |

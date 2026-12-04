@@ -62,5 +62,5 @@ export function isUntouchedStarter(block: CodeBlock): boolean {
 
 /** PQ-21 (AC-5): a block still equal to its starter is held back at save, like an empty block. */
 export function codeBlockHeldBackReason(block: CodeBlock): string | null {
-  return isUntouchedStarter(block) ? "Not saved yet — add your code to the starter." : null;
+  return isUntouchedStarter(block) ? "Not saved yet: add your code to the starter." : null;
 }

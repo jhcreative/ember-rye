@@ -89,7 +89,7 @@ export function galleryNameError(name: string): string | undefined {
   const trimmed = (name ?? "").trim();
   if (!trimmed) return undefined;
   if (!isValidSlug(trimmed)) {
-    return "Lowercase letters, numbers, and hyphens only — must start with a letter or number.";
+    return "Lowercase letters, numbers, and hyphens only: must start with a letter or number.";
   }
   return undefined;
 }

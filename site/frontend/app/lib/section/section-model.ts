@@ -843,7 +843,7 @@ export function insertFigure(input: FigureInsert): FigureInsertResult {
   }
   const alt = (input.alt ?? "").trim();
   if (alt.length === 0) {
-    return { ok: false, message: "Alt text is required — describe the image before inserting." };
+    return { ok: false, message: "Alt text is required: describe the image before inserting." };
   }
   if (alt.length > MAX_FIGURE_ALT_LEN) {
     return {

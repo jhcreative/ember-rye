@@ -325,8 +325,8 @@ export function VerifyPanel({ headless = false }: { headless?: boolean } = {}) {
                 auditable: "verified against 0 alterations" is visibly not a pass. */}
             <span className="tlr-admin-hint">
               {" "}
-              — compared against {result.compared_against}{" "}
-              {result.compared_against === 1 ? "alteration" : "alterations"}
+              (compared against {result.compared_against}{" "}
+              {result.compared_against === 1 ? "alteration" : "alterations"})
             </span>
           </p>
           {result.note ? <p className="tlr-admin-hint">{result.note}</p> : null}

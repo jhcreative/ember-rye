@@ -26,7 +26,7 @@ export function smallprintHeldBackReason(block: SmallprintBlock): string | null 
   const hasText = (block.inlines ?? []).some(
     (run) => run.type !== "cite" && (run.text ?? "").trim() !== "",
   );
-  return hasText ? null : "Not saved yet — add the fine print.";
+  return hasText ? null : "Not saved yet: add the fine print.";
 }
 
 export function smallprintAsSection(block: SmallprintBlock): SectionBlock {

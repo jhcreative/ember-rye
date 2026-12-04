@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tailor-backend"
 version = "0.1.0"
-description = "Tailor-generated instance backend (er-v1110b)."
+description = "Tailor-generated instance backend (er-v1111)."
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
 authors = [{ name = "JHC" }]

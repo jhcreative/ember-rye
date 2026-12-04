@@ -39,6 +39,7 @@ from core.alteration_apply import stamp_applied_alterations
 from core.audit import record_event
 from core.db import async_session_factory
 from core.documents import PDF_CONTENT_TYPE, STORAGE_KEY_RE, is_pdf, is_valid_name
+from core.hero_warm import start_import_warm
 from core.images import sniff_image
 from core.media_meta import MEDIA_TEXT_MAX, media_text_problem
 from core.modules import INSTALLED_MODULES
@@ -1071,6 +1072,7 @@ async def _main(argv: list[str] | None = None) -> int:
         )
 
     print(f"imported schema v{export['schema_version']} ← {src}")
+    print(start_import_warm())  # BACKLOG-0594, detached: the import sits in deploy-box's outage
     for name, count in sorted(written.items()):
         print(f"  {name}: {count}")
 

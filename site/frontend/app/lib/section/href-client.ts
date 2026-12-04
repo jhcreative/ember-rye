@@ -37,7 +37,7 @@ export type HrefResult =
 // Verbatim messages mirror core/href.py's ValueError strings so the field speaks
 // the same language as the server (no two-message drift, PQ-5 honest).
 const MSG_PROTOCOL_RELATIVE =
-  "href cannot be protocol-relative (//…) — use https:// or a relative path";
+  "href cannot be protocol-relative (//…). Use https:// or a relative path";
 const MSG_ALLOWLIST =
   "href must be https:// or a site-relative path ('/…' or '#…')";
 

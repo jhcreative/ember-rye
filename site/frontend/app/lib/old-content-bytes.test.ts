@@ -49,7 +49,9 @@ const CASES: Array<[string, () => string, string]> = [
   // now the server's ar=4x3 crop at 400/900, as every other aspect is its own; the logo strip is not.
   ["gallery, slide", () => renderGallery(gallery("slide")), "125524fddb565ea7"],
   ["gallery, grid", () => renderGallery(gallery("grid")), "01fed66357738e6c"],
-  ["gallery, logos", () => renderGallery(gallery("logos")), "f6073bdbe3924dab"],
+  // Re-recorded for BACKLOG-0473 (PQ-34): the logo strip's aria-label reads "Logo strip: activate to pause or resume
+  // the scrolling", a colon where the dash was. Nothing else in the strip moved.
+  ["gallery, logos", () => renderGallery(gallery("logos")), "4a956e0805e84d89"],
   ["gallery, slide, lightbox off", () => renderGallery(gallery("slide", { lightbox: false })), "76292c3772281083"],
   ["inline image, cover", () => renderInlineImage(MID, "Alt", "Title", "Cap", "cover"), "a699359f9da4e825"],
   [

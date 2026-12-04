@@ -138,10 +138,10 @@ test.describe("BACKLOG-0414 — the Workbench editor", () => {
 
     const editor = page.locator(".tlr-smallprint-editor");
     await expect(editor).toBeVisible();
-    await expect(page.getByText("Not saved yet — add the fine print.")).toBeVisible();
+    await expect(page.getByText("Not saved yet: add the fine print.")).toBeVisible();
     await editor.locator('[contenteditable="true"]').first().focus();
     await page.keyboard.type("Not medical advice.");
-    await expect(page.getByText("Not saved yet — add the fine print.")).toHaveCount(0);
+    await expect(page.getByText("Not saved yet: add the fine print.")).toHaveCount(0);
     // No foot offers: one paragraph, nothing to add beside it.
     await expect(editor.getByRole("button", { name: /^\+ (paragraph|list|subheading)/i })).toHaveCount(0);
     await page.screenshot({ path: "test-results/0414-editor.png", fullPage: true });

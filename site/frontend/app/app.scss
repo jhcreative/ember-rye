@@ -6324,3 +6324,12 @@ a.tlr-tag-chip:focus-visible {
 .tlr-gallery[data-layout="logos"] {
   content-visibility: visible;
 }
+// NOR IS A GALLERY THAT MAY START IN THE FIRST SCREEN (BACKLOG-0568, 2026-12-03). The rule above assumes every
+// gallery is below the fold. On Ember & Rye's The Band Sessions at 390 the gallery starts at y=356: the first frame
+// laid it out at the 213px placeholder, about 40ms later at its real 1011px, and the footer was pushed out of view
+// (CLS 0.21 on every cold load). The page's FIRST media block, when it is a gallery, carries `data-first-screen`
+// (render-page-blocks-body.server.ts) and is laid out from the first frame. Every later gallery keeps 0112's
+// deferral, so the saving that remains is every gallery but the first per page.
+.tlr-gallery[data-first-screen] {
+  content-visibility: visible;
+}

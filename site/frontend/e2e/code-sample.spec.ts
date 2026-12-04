@@ -156,11 +156,11 @@ test.describe("BACKLOG-0417 — the Workbench editor", () => {
 
     const editor = page.locator(".tlr-code-sample-editor");
     await expect(editor).toBeVisible();
-    await expect(page.getByText("Not saved yet — add the code.")).toBeVisible();
+    await expect(page.getByText("Not saved yet: add the code.")).toBeVisible();
 
     await editor.getByRole("textbox", { name: "Code", exact: true }).focus();
     await page.keyboard.type("for (const x of xs) {\n  console.log(x);\n}");
-    await expect(page.getByText("Not saved yet — add the code.")).toHaveCount(0);
+    await expect(page.getByText("Not saved yet: add the code.")).toHaveCount(0);
     await page.keyboard.press("Tab"); // Tab leaves the code field (PQ-10), it does not indent
     await expect(editor.getByRole("textbox", { name: "Language" })).toBeFocused();
     await page.keyboard.type("JavaScript");

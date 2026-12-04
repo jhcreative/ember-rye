@@ -140,7 +140,7 @@ export function buildInlineImage(input: InlineImageInput): ImageBuildResult {
   }
   const alt = (input.alt ?? "").trim();
   if (alt.length === 0) {
-    return { ok: false, message: "Alt text is required — describe the image before inserting." };
+    return { ok: false, message: "Alt text is required: describe the image before inserting." };
   }
   if (alt.length > MAX_IMAGE_ALT_LEN) {
     return {
@@ -168,7 +168,7 @@ export function buildInlineImage(input: InlineImageInput): ImageBuildResult {
     return {
       ok: false,
       message:
-        "Alt text and caption should differ — the caption is shown on the page; the alt describes the image for screen readers and search.",
+        "Alt text and caption should differ: the caption is shown on the page; the alt describes the image for screen readers and search.",
     };
   }
   // xor by construction: media_id only, gallery_name omitted (AC-5).

@@ -87,8 +87,8 @@ export async function updateMediaCredit(
       };
     }
     const err = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-    return { ok: false, message: err?.error?.message ?? "Not saved — try again." };
+    return { ok: false, message: err?.error?.message ?? "Not saved: try again." };
   } catch {
-    return { ok: false, message: "Not saved — check your connection and try again." };
+    return { ok: false, message: "Not saved: check your connection and try again." };
   }
 }

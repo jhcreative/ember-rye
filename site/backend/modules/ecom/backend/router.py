@@ -39,6 +39,7 @@ from . import orders
 from .routes import (
     analytics,
     checkout,
+    checkout_terms,
     commerce_words,
     coupon_admin,
     demo_purge,
@@ -69,6 +70,7 @@ for _surface in (
     checkout,
     commerce_words,
     payment,
+    checkout_terms,  # BACKLOG-0588: moved from inpage_payment, registered where it was
     inpage_payment,
     hold_release,  # BACKLOG-0369: appended after the payment routes; a new path, no collision
     payment_evidence,

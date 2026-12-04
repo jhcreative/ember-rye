@@ -50,17 +50,25 @@ SANDBOX = "sandbox"
 
 
 class DemoPurgeOut(BaseModel):
-    """How many of each the purge deleted (0576 #2): the roll prints these."""
+    """How many of each the purge deleted (0576 #2): the roll prints these.
+
+    `sandbox_signups` counts the CONSENT rows deleted, which is what a sign-up is; `sandbox_jobs`
+    counts their mirror jobs, the handoff to the list (BACKLOG-0587). One job per consent today,
+    by construction; a retried job or a consent whose job never ran would part them, and the
+    count must say what was deleted (PQ-5a).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     sandbox_signups: int
+    sandbox_jobs: int
     orders: int
     recognitions: int
     before: datetime
 
 
-async def _is_demo_shop(session: AsyncSession) -> bool:
+async def is_demo_shop(session: AsyncSession) -> bool:
+    """All three demo conditions (module docstring); the route and the CLI (0590) ask this."""
     if not email_specs.sandbox_enabled() or authnet.payment_env() != SANDBOX:
         return False
     provider = (
@@ -78,23 +86,12 @@ async def _count_delete(session: AsyncSession, model: Any, *where: Any) -> int:
     return n
 
 
-@router.post(
-    "/demo/purge",
-    response_model=DemoPurgeOut,
-    responses={409: {"description": "Not a demo shop: nothing is deleted."}},
-)
-async def purge_demo(
-    request: Request,
-    claims: dict[str, Any] = _ACCOUNT_MANAGER_DEP,
-    session: AsyncSession = _SESSION_DEP,
-) -> DemoPurgeOut:
-    """Delete every sandbox sign-up, order and recognition token older than now (0576)."""
-    if not await _is_demo_shop(session):
-        raise AppError(
-            "NOT_A_DEMO_SHOP",
-            status=status.HTTP_409_CONFLICT,
-            message="Only a demo shop (sandbox list and sandbox payments) can be purged.",
-        )
+async def purge_demo_data(session: AsyncSession) -> DemoPurgeOut:
+    """Delete every sandbox sign-up, order and recognition token older than now, and commit.
+
+    The caller has already asked `is_demo_shop`. Shared by `POST /demo/purge` and the in-process
+    reset (BACKLOG-0590), so the two can never delete different things.
+    """
     before = datetime.now(UTC)
     # The job references its consent row, so jobs go first.
     jobs = await _count_delete(
@@ -104,7 +101,7 @@ async def purge_demo(
         EmailMirrorJob.provider == SANDBOX,
         EmailMirrorJob.created_at < before,
     )
-    await _count_delete(
+    signups = await _count_delete(
         session,
         EmailConsent,
         EmailConsent.tenant_id == _TENANT,
@@ -126,9 +123,43 @@ async def purge_demo(
         EcomRecognition.created_at < before,
     )
     await session.commit()
-    out = DemoPurgeOut(
-        sandbox_signups=jobs, orders=orders, recognitions=recognitions, before=before
+    return DemoPurgeOut(
+        sandbox_signups=signups,
+        sandbox_jobs=jobs,
+        orders=orders,
+        recognitions=recognitions,
+        before=before,
     )
+
+
+def audit_detail(out: DemoPurgeOut) -> dict[str, int]:
+    """The audit row's counts: numbers only, never an address (0590 #5)."""
+    return {
+        "sandbox_signups": out.sandbox_signups,
+        "sandbox_jobs": out.sandbox_jobs,
+        "orders": out.orders,
+        "recognitions": out.recognitions,
+    }
+
+
+@router.post(
+    "/demo/purge",
+    response_model=DemoPurgeOut,
+    responses={409: {"description": "Not a demo shop: nothing is deleted."}},
+)
+async def purge_demo(
+    request: Request,
+    claims: dict[str, Any] = _ACCOUNT_MANAGER_DEP,
+    session: AsyncSession = _SESSION_DEP,
+) -> DemoPurgeOut:
+    """Delete every sandbox sign-up, order and recognition token older than now (0576)."""
+    if not await is_demo_shop(session):
+        raise AppError(
+            "NOT_A_DEMO_SHOP",
+            status=status.HTTP_409_CONFLICT,
+            message="Only a demo shop (sandbox list and sandbox payments) can be purged.",
+        )
+    out = await purge_demo_data(session)
     await record_event(
         session,
         action="ecom.demo_purge",
@@ -136,6 +167,6 @@ async def purge_demo(
         actor_ip=client_ip(request) or None,
         tenant=_TENANT,
         request_id=request_id_of(request),
-        detail={"sandbox_signups": jobs, "orders": orders, "recognitions": recognitions},
+        detail=audit_detail(out),
     )
     return out

@@ -144,6 +144,12 @@ export async function assembleBlocksBody(
   // a page may open with a hero, an image or a gallery, and the lead panel is still the first
   // section after it. A page with no section has none, and nothing renders differently.
   const leadSectionIndex = blocks.findIndex((b) => b.type === "section");
+  // BACKLOG-0568 — the page's FIRST media block. When it is a gallery it may start in the first screen, where 0112's
+  // `content-visibility: auto` lays it out at a 213px placeholder for a frame and then shifts the page; it is
+  // marked so app.scss keeps it visible. Every later gallery keeps the deferral.
+  const firstMediaIndex = blocks.findIndex(
+    (b) => b.type === "image" || b.type === "video" || b.type === "video_gallery",
+  );
   // Where the lead section landed in `htmlParts` — NOT `leadSectionIndex`, which indexes
   // BLOCKS. A block can push more than one part (a feed pushes a title and a list), so the
   // two sequences drift apart the moment a page opens with anything but a section.
@@ -199,7 +205,9 @@ export async function assembleBlocksBody(
             );
             break;
           }
-          htmlParts.push(renderGallery(g, siteBindings.mediaDimensions));
+          htmlParts.push(
+            renderGallery(g, siteBindings.mediaDimensions, { firstScreen: i === firstMediaIndex }),
+          );
           const ld = imageGalleryJsonLd(g, origin);
           if (ld) jsonLd.push(ld);
         } else if (block.media_id) {

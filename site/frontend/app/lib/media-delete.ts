@@ -48,7 +48,7 @@ export async function deleteMedia(id: string): Promise<DeleteMediaResult> {
         details?: { referrers?: MediaReferrer[] };
       };
     } | null;
-    const message = body?.error?.message ?? "Not deleted — try again.";
+    const message = body?.error?.message ?? "Not deleted: try again.";
     if (body?.error?.code === "MEDIA_IN_USE") {
       return {
         ok: false,
@@ -60,7 +60,7 @@ export async function deleteMedia(id: string): Promise<DeleteMediaResult> {
   } catch {
     return {
       ok: false,
-      message: "Not deleted — check your connection and try again.",
+      message: "Not deleted: check your connection and try again.",
     };
   }
 }

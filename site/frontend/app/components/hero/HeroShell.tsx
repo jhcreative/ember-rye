@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NavLink, useRouteLoaderData } from "react-router";
 
 import type { loader as rootLoader } from "../../root";
+import type { HeroPhoto } from "../../lib/hero-photo";
 import { markSrc } from "../../lib/icon-mark";
 import { SETTLE_VH } from "../../lib/hero-settle";
 import { Pointer } from "../primitives/Pointer";
@@ -34,6 +35,7 @@ export function HeroShell({
   label,
   centreClassName,
   variant,
+  photo = null,
   children,
 }: {
   /** Widescreen hero background; null renders the brand-gradient ground. */
@@ -54,6 +56,12 @@ export function HeroShell({
    * unchanged from before the extraction.
    */
   variant?: string;
+  /**
+   * BACKLOG-0594 — the photo's preview and rungs (lib/hero-photo). Present → the root carries
+   * `data-hero-photo` and the preview custom properties, and the photo is drawn by the rung rules
+   * instead of `--hero-img`. Absent → this markup is byte for byte what it was.
+   */
+  photo?: HeroPhoto | null;
   children: ReactNode;
 }) {
   const root = useRouteLoaderData<typeof rootLoader>("root");
@@ -89,7 +97,9 @@ export function HeroShell({
     "--hero-settle-vh": String(SETTLE_VH * 100),
   } as React.CSSProperties;
 
-  const imgStyle = image
+  const imgStyle = photo
+    ? ({ ...settleStyle, ...photo.vars } as React.CSSProperties)
+    : image
     ? ({
         ...settleStyle,
         "--hero-img": `url("${image}")`,
@@ -106,6 +116,10 @@ export function HeroShell({
       className={variant ? `tlr-hero tlr-hero--${variant}` : "tlr-hero"}
       aria-label={label}
       style={imgStyle}
+      // "" until the reveal runs; it then holds "wait", "in" or "now" (lib/hero-photo), which a
+      // hydrating React must leave alone.
+      data-hero-photo={photo ? "" : undefined}
+      suppressHydrationWarning={photo ? true : undefined}
     >
       {/* reserves the first viewport so content starts below the arrival and there is
           scroll distance to drive the settle */}
@@ -114,8 +128,8 @@ export function HeroShell({
       {/* full-bleed hero image — fades OUT on settle (opacity only; the image is NEVER
           resized per frame, so no repaint storm — smooth with any photo, BP-3) */}
       <div className="tlr-hero__image" aria-hidden="true" />
-      {/* the settled glass band — a fixed 50px strip that fades IN. PROTOTYPE: a blurred
-          strip of the hero stands in for the cheap precomputed LQIP bitmap (John's call) */}
+      {/* the settled glass band — a fixed 50px strip that fades IN. With a photo hero it is the
+          precomputed preview (BACKLOG-0594), never a second download of the photo. */}
       <div className="tlr-hero__band" aria-hidden="true" />
 
       {/* THE IDENTITY IS A LINK HOME, at rest and docked alike (John, 2026-08-11). It was a

@@ -69,11 +69,11 @@ const KIND_OPTIONS: SelectOption[] = [
 ];
 
 const CURRENCY_OPTIONS: SelectOption[] = [
-  { label: "USD — US dollar", value: "USD" },
-  { label: "CAD — Canadian dollar", value: "CAD" },
-  { label: "EUR — Euro", value: "EUR" },
-  { label: "GBP — Pound sterling", value: "GBP" },
-  { label: "AUD — Australian dollar", value: "AUD" },
+  { label: "USD (US dollar)", value: "USD" },
+  { label: "CAD (Canadian dollar)", value: "CAD" },
+  { label: "EUR (Euro)", value: "EUR" },
+  { label: "GBP (Pound sterling)", value: "GBP" },
+  { label: "AUD (Australian dollar)", value: "AUD" },
 ];
 
 // The author sets the RAW SIGNAL, never a display string. "In stock" is DERIVED (the
@@ -329,7 +329,7 @@ function CommerceFields({ pageId, read }: { pageId: string; read: SellableRead |
     { label: "None", value: "" },
     ...addonRows
       .filter((r) => r.kind === "physical_good" && r.pageId !== pageId)
-      .map((r) => ({ label: r.status === "published" ? r.title : `${r.title} (draft — not shown until published)`, value: r.pageId })),
+      .map((r) => ({ label: r.status === "published" ? r.title : `${r.title} (draft, not shown until published)`, value: r.pageId })),
   ];
 
   // The live form state, readable from an async/unmount closure (the save-on-navigate
@@ -408,7 +408,7 @@ function CommerceFields({ pageId, read }: { pageId: string; read: SellableRead |
         tone: "error",
         message:
           anchored > 0
-            ? "Not saved — check the highlighted fields."
+            ? "Not saved: check the highlighted fields."
             : result.message,
       });
     },
@@ -607,7 +607,7 @@ function CommerceFields({ pageId, read }: { pageId: string; read: SellableRead |
               <p className="tlr-admin-hint">
                 {siteZone
                   ? `Times are this site's local clock (${siteZone}).`
-                  : "No site timezone is set, so these use your browser's clock — set one on the Site tab."}{" "}
+                  : "No site timezone is set, so these use your browser's clock: set one on the Site tab."}{" "}
                 Leave the end blank if the event has no stated finish.
               </p>
 

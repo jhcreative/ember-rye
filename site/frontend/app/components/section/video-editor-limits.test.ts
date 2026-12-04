@@ -79,7 +79,7 @@ describe("VideoGalleryEditor — the text bounds (V-1)", () => {
   });
 
   it("an over-long film (arrived another way) says why in its panel, and its tile is flagged", () => {
-    expect(film({ caption: "x".repeat(301) })).toContain("Not saved yet — shorten the caption to 300 characters.");
+    expect(film({ caption: "x".repeat(301) })).toContain("Not saved yet: shorten the caption to 300 characters.");
     expect(gallery(null, [{ youtube_id: ID, caption: "x".repeat(301) }])).toContain(">Too long<");
   });
 

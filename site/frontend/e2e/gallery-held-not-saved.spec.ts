@@ -66,7 +66,7 @@ test("BACKLOG-0317: a gallery whose images lack alt is held, kept, then saved on
     expect((await heldPut).ok()).toBeTruthy();
 
     // AC-1: held, not "Saved", and nothing stored.
-    const held = `Not saved yet — add alt text to 2 images in ${title}.`;
+    const held = `Not saved yet: add alt text to 2 images in ${title}.`;
     await expect(toasts(page)).toContainText(held);
     await expect(toasts(page)).not.toContainText("Saved");
     await expect(toasts(page).getByRole("button", { name: "Undo" })).toHaveCount(0);
@@ -88,7 +88,7 @@ test("BACKLOG-0317: a gallery whose images lack alt is held, kept, then saved on
     const alts = [`first alt ${stamp}`, `second alt ${stamp}`];
     for (const alt of alts) {
       await page.getByRole("button", { name: "Edit image, alt needed" }).first().click();
-      await page.getByLabel("Alt — describe the image (≠ caption)").fill(alt);
+      await page.getByLabel("Alt: describe the image (≠ caption)").fill(alt);
       await page.keyboard.press("Escape");
     }
     await expect

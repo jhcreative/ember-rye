@@ -62,7 +62,11 @@ const THUMB_SIZES = `${MQ_MOBILE} 92vw, 360px`;
 const UNCROPPED_WIDTHS = [300, 400, 600, 900] as const;
 
 /** How a caller asks for one gallery. `uncropped`: the whole file, never an `ar=` crop. */
-export type GalleryRenderOptions = { uncropped?: boolean };
+export type GalleryRenderOptions = {
+  uncropped?: boolean;
+  /** BACKLOG-0568: the page's first media block. Stamped `data-first-screen`, which app.scss never defers. */
+  firstScreen?: boolean;
+};
 
 function responsiveImg(
   mediaId: string,
@@ -389,7 +393,7 @@ export function renderGallery(
   // regression traded for a nicer look.
   const marquee =
     `<div class="tlr-logo-marquee" tabindex="0" role="button" aria-pressed="false"` +
-    ` aria-label="Logo strip — activate to pause or resume the scrolling">` +
+    ` aria-label="Logo strip: activate to pause or resume the scrolling">` +
     `<div class="tlr-logo-marquee-track">` +
     `<ul class="tlr-gallery-grid">${logoLis(LOGO_EAGER_COUNT)}</ul>` +
     `<ul class="tlr-gallery-grid" aria-hidden="true">${logoLis(0)}</ul>` +
@@ -403,7 +407,7 @@ export function renderGallery(
         ? marquee
         : sliderRail(track, "Previous images", "Next images");
   return (
-    `<section class="tlr-gallery" data-gallery="${escapeHtml(g.name)}" data-layout="${layout}" data-lightbox="${lightbox}"${aspectAttr(aspect)}${label}>` +
+    `<section class="tlr-gallery" data-gallery="${escapeHtml(g.name)}" data-layout="${layout}" data-lightbox="${lightbox}"${aspectAttr(aspect)}${label}${opts.firstScreen ? ' data-first-screen=""' : ""}>` +
     heading +
     body +
     `</section>`

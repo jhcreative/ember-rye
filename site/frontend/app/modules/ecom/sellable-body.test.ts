@@ -485,7 +485,7 @@ describe("a sellable with option sets", () => {
 
   it("disables a sold-out value and says so in its own label — AC-M2g.06", () => {
     const out = buildSellableBody({ html, read: SIZED, blocksHtml: BLOCKS });
-    expect(out).toContain("Small — unavailable");
+    expect(out).toContain("Small (unavailable)");
     // The reason is in the LABEL, not only in styling: a visual strike-through that reads
     // the same to a screen reader would be a cue only some buyers get.
     expect(out).toMatch(/<option value="Small" disabled>/);
@@ -581,7 +581,7 @@ describe("a sellable with option sets", () => {
       read: { ...physical, addon: chain },
       blocksHtml: BLOCKS,
     });
-    expect(out).toContain("add a sterling chain? — Out of stock");
+    expect(out).toContain("add a sterling chain? (Out of stock)");
     expect(out).toMatch(/tlr-sellable__addon-input" disabled/);
     expect(out).not.toContain("data-tlr-addon");
   });

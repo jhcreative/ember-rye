@@ -103,7 +103,7 @@ export function SellableFold() {
       <div className="tlr-admin-field-stack tlr-item-fold-beside">
         <Label>Pitch</Label>
         <p className="tlr-admin-hint">
-          Set the price and type on the Commerce tab first — the pitch and the product gallery
+          Set the price and type on the Commerce tab first: the pitch and the product gallery
           live with them.
         </p>
       </div>
@@ -221,7 +221,7 @@ function FoldEditor({ pageId, initial }: { pageId: string; initial: FoldWrite })
               </ul>
             ) : (
               <p className="tlr-admin-hint">
-                No images in this gallery yet — the cover image shows instead.
+                No images in this gallery yet: the cover image shows instead.
               </p>
             )}
             {/* The same two verbs as the cover control above it: Change, and remove. */}
@@ -290,7 +290,7 @@ function FoldEditor({ pageId, initial }: { pageId: string; initial: FoldWrite })
           </ul>
         ) : (
           <p className="tlr-admin-hint">
-            No galleries yet — create one on the Images tab, then choose it here.
+            No galleries yet: create one on the Images tab, then choose it here.
           </p>
         )}
       </SidePanel>

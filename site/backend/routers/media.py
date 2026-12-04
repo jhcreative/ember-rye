@@ -61,6 +61,8 @@ from core.auth import ROLES_EDITOR_TIER, require_editor, require_user
 from core.config import get_settings
 from core.db import get_session
 from core.errors import AppError
+from core.hero_preview import FOCAL_QUANTUM, quantize_focal  # one focal grid (0594)
+from core.hero_warm import crop_widths, get_or_render_width
 from core.images import (
     ALLOWED_VARIANT_HEIGHTS,
     ALLOWED_VARIANT_WIDTHS,
@@ -246,10 +248,10 @@ async def get_or_render_height_variant(
 # it enters the variant key, so a caller passing arbitrary fx/fy cannot flood the cache.
 # The per-media bound is COMPUTED below (CROP_VARIANTS_PER_MEDIA, VARIANTS_PER_MEDIA) from
 # every multiplier that reaches a key: aspect × width × focal grid² × quality token (`?use=
-# hero` or not) × format (AVIF/WebP, from Accept). Today 5 × 2 × 11² × 2 × 2 = 4,840 crops,
-# 4,880 variants in all. That is the KEY space, and 4,880 files of up to 193 KB was the disk
+# hero` or not) × format (AVIF/WebP, from Accept). Today (4×2 + 1×4) × 11² × 2 × 2 = 5,808 crops
+# (0594: the 4:5 hero rungs), 5,860 variants: the KEY space. 4,880 files of 193 KB was the disk
 # bound until BACKLOG-0534 (0.3–0.5 GB an image, mintable anonymously). What PERSISTS is smaller:
-# the centre's 40 crops, plus at most CROP_FOCAL_BUDGET focal crops per media, oldest out first
+# the centre's 48 crops, plus at most CROP_FOCAL_BUDGET focal crops per media, oldest out first
 # (`_prune_focal_crops`). (726 here until 0117 was wrong); `test_the_per_media_variant_ceiling_
 # is_computed_not_asserted` pins it, so a changed allowlist restates it. Non-hero images ask
 # for the centre (0.5,0.5), a single focal bucket in practice. The aspects:
@@ -275,29 +277,24 @@ CROP_ASPECTS: dict[str, tuple[int, int]] = {
     "16x9": (16, 9),
 }
 CROP_VARIANT_WIDTHS = (400, 900)  # 1x-ish and 2x-ish renditions (each aspect)
-FOCAL_QUANTUM = 0.1  # focal snapped to the nearest 10% before keying + cropping
+CROP_WIDTHS = crop_widths(CROP_ASPECTS, CROP_VARIANT_WIDTHS)  # + the hero's 4:5 rungs (0594)
+_quantize_focal = quantize_focal  # the route's name for it, kept for its callers
 FOCAL_BUCKETS = round(1 / FOCAL_QUANTUM) + 1  # 0.0 … 1.0 inclusive, per axis
 _QUALITY_TOKENS = 2  # the default quality, or the hero's (`?use=hero`) — `qtag` in each key
 _FORMATS = 2  # AVIF or WebP, chosen from the Accept header — `ext` in each key
-CROP_VARIANTS_PER_MEDIA = (
-    len(CROP_ASPECTS) * len(CROP_VARIANT_WIDTHS) * FOCAL_BUCKETS**2 * _QUALITY_TOKENS * _FORMATS
+CROP_VARIANTS_PER_MEDIA = sum(map(len, CROP_WIDTHS.values())) * (
+    FOCAL_BUCKETS**2 * _QUALITY_TOKENS * _FORMATS
 )
 VARIANTS_PER_MEDIA = CROP_VARIANTS_PER_MEDIA + _QUALITY_TOKENS * _FORMATS * (
     len(ALLOWED_VARIANT_WIDTHS) + len(ALLOWED_VARIANT_HEIGHTS)
 )
 # Focal crops (any fx/fy but the centre) kept per media: a hero, a card and a cover, each in two
-# aspects, two widths and both formats, with room to spare (design: docs/plans/2026-12-02-0534-…).
+# aspects, two widths and both formats (design: docs/plans/2026-12-02-0534-…). Since 0594 it equals
+# the working set below (48), with no room to spare (Orly L3, v1.1.11: the budget is backlog).
 CROP_FOCAL_BUDGET = 48
 # One focal point's working set (every crop at one fx/fy): the budget must hold it or a page's crops
 # evict each other. Pinned in test_the_focal_budget_holds_one_focal_points_working_set.
-CROP_FOCAL_WORKING_SET = len(CROP_ASPECTS) * len(CROP_VARIANT_WIDTHS) * _FORMATS * _QUALITY_TOKENS
-
-
-def _quantize_focal(v: float | None) -> float:
-    """Snap a 0..1 focal coord to the fixed grid — the crop-variant cache bound."""
-    if v is None:
-        return 0.5
-    return round(min(1.0, max(0.0, v)) / FOCAL_QUANTUM) * FOCAL_QUANTUM
+CROP_FOCAL_WORKING_SET = sum(map(len, CROP_WIDTHS.values())) * _FORMATS * _QUALITY_TOKENS
 
 
 def _prune_focal_crops(storage: Any, source_key: str, keep: str) -> None:
@@ -883,7 +880,7 @@ async def serve_media(
     # width render a focal-point-aware rendition at that aspect. The focal point is
     # QUANTIZED before it enters the key, so arbitrary fx/fy can't flood the cache (bound
     # documented at CROP_ASPECTS). A miss (undecodable / over the decode cap) serves the original.
-    if ar in CROP_ASPECTS and w is not None and w in CROP_VARIANT_WIDTHS:
+    if ar in CROP_ASPECTS and w is not None and w in CROP_WIDTHS[ar]:
         aspect_w, aspect_h = CROP_ASPECTS[ar]
         qfx = _quantize_focal(fx)
         qfy = _quantize_focal(fy)
@@ -906,12 +903,10 @@ async def serve_media(
         # a live instance stays valid and is not re-encoded on upgrade.
         qtag = "" if quality == default_quality else f"-q{quality}"
         variant_key = f"{source_key}@{w}{qtag}.{ext}"
-        # Cache-or-render off the event loop, with same-key collapse + a global
-        # render bound (see get_or_render_variant). On a miss that produces nothing
-        # (source already <= w, or undecodable / over the decode cap) serve the
-        # original — never upscale, never 500.
-        produced = await get_or_render_variant(
-            storage, source_key, variant_key, w, quality, fmt
+        # Cache-or-render off the event loop, same-key collapse + a global render bound. A miss
+        # that produces nothing serves the original, never 500; a hero rung never does (0594).
+        produced = await get_or_render_width(
+            storage, source_key, variant_key, w, quality, fmt, hero=use == "hero"
         )
         return _stream_variant(produced, variant_key, content_type, source_key, source_type)
 

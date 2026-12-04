@@ -120,7 +120,7 @@ export function FeedComposer({
       setResult(r);
       inspectedUrl.current = u;
       if (r.status === "error")
-        setError("Couldn't read that feed — check the URL.");
+        setError("Couldn't read that feed. Check the URL.");
     } catch {
       setError("Couldn't reach the feed.");
       setResult(null);
@@ -219,8 +219,8 @@ export function FeedComposer({
                   className={f.populated ? styles.chip : styles.chipEmpty}
                   title={
                     f.populated
-                      ? `${f.label} — e.g. ${f.example}  (click to copy ${token})`
-                      : `${f.label} — not provided by this feed`
+                      ? `${f.label}: e.g. ${f.example}  (click to copy ${token})`
+                      : `${f.label}: not provided by this feed`
                   }
                   onClick={() => void navigator.clipboard?.writeText(token)}
                 >

@@ -183,7 +183,7 @@ export function EcomCouponsConfig() {
       valueError = "Enter a percent between 0 and 100, like 10 or 12.5.";
     const doesNothing =
       draft.kind === "none" && !draft.freeShipping
-        ? "A free-shipping coupon needs the box ticked — otherwise it does nothing."
+        ? "A free-shipping coupon needs the box ticked. Otherwise it does nothing."
         : "";
     const from = fromLocalInput(draft.activeFrom);
     const to = fromLocalInput(draft.activeTo);

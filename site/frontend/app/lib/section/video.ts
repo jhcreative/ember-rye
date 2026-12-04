@@ -37,13 +37,13 @@ export function overLengthReason(v: {
   description?: string | null;
 }): string | null {
   if (charCount(v.title) > MAX_VIDEO_TITLE_LEN) {
-    return `Not saved yet — shorten the title to ${MAX_VIDEO_TITLE_LEN} characters.`;
+    return `Not saved yet: shorten the title to ${MAX_VIDEO_TITLE_LEN} characters.`;
   }
   if (charCount(v.caption) > MAX_VIDEO_CAPTION_LEN) {
-    return `Not saved yet — shorten the caption to ${MAX_VIDEO_CAPTION_LEN} characters.`;
+    return `Not saved yet: shorten the caption to ${MAX_VIDEO_CAPTION_LEN} characters.`;
   }
   if (charCount(v.description) > MAX_VIDEO_DESCRIPTION_LEN) {
-    return `Not saved yet — shorten the description to ${MAX_VIDEO_DESCRIPTION_LEN} characters.`;
+    return `Not saved yet: shorten the description to ${MAX_VIDEO_DESCRIPTION_LEN} characters.`;
   }
   return null;
 }
@@ -62,9 +62,9 @@ export function overLengthReason(v: {
 type AnswerEngineFields = { description?: string | null; upload_date?: string | null };
 const has = (s: string | null | undefined) => (s ?? "").trim().length > 0;
 
-export const NEEDS_LINK = "Not saved yet — add a YouTube link.";
-export const NEEDS_DESCRIPTION = "Not saved yet — add a description.";
-export const NEEDS_UPLOAD_DATE = "Not saved yet — add an upload date.";
+export const NEEDS_LINK = "Not saved yet: add a YouTube link.";
+export const NEEDS_DESCRIPTION = "Not saved yet: add a description.";
+export const NEEDS_UPLOAD_DATE = "Not saved yet: add an upload date.";
 
 /** Today, as the upload-date field writes it: the author's own calendar day, YYYY-MM-DD. */
 export function todayIso(now: Date = new Date()): string {

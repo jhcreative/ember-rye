@@ -82,7 +82,7 @@ const RETURN_OPTIONS = [
 function policyErrors(p: PolicyDraft): { shipsTo: string; days: string; returnsPath: string } {
   const shipsTo =
     p.shipsTo.trim() !== "" && !/^[A-Za-z]{2}$/.test(p.shipsTo.trim())
-      ? "Two letters — US, CA, GB."
+      ? "Two letters: US, CA, GB."
       : "";
   let days = "";
   if (p.category === "finite") {
@@ -91,7 +91,7 @@ function policyErrors(p: PolicyDraft): { shipsTo: string; days: string; returnsP
   }
   const returnsPath =
     p.returnsPath.trim() !== "" && !/^\/[A-Za-z0-9._~/%-]*$/.test(p.returnsPath.trim())
-      ? "A page on this site, starting with / — like /shipping-returns."
+      ? "A page on this site, starting with / (like /shipping-returns)."
       : "";
   return { shipsTo, days, returnsPath };
 }
@@ -196,7 +196,7 @@ export function EcomShippingConfig() {
       else if (from !== null && upTo < from)
         upToError = `Must be ${from} or more.`;
     } else if (draft.upTo.trim() !== "") {
-      upToError = "The last band covers every larger order — leave this blank.";
+      upToError = "The last band covers every larger order: leave this blank.";
     }
     const price =
       inputToCents(draft.price) === null
@@ -207,7 +207,7 @@ export function EcomShippingConfig() {
 
   const freeOverError =
     freeOver.trim() !== "" && inputToCents(freeOver) === null
-      ? "Enter an order value like 150 — or leave it blank for no free-shipping line."
+      ? "Enter an order value like 150, or leave it blank for no free-shipping line."
       : "";
   const policyError = policyErrors(policy);
   const valid =
@@ -312,7 +312,7 @@ export function EcomShippingConfig() {
       <div className={styles.panel}>
         <p className="tlr-admin-hint">
           Services and events never count toward a band. Until a band exists, physical goods
-          cannot be bought — the checkout refuses rather than guessing a rate.
+          cannot be bought: the checkout refuses rather than guessing a rate.
         </p>
 
         {drafts.length === 0 ? (
@@ -426,7 +426,7 @@ export function EcomShippingConfig() {
         </div>
         <p className="tlr-admin-hint">
           Product pages tell search engines what one item costs to ship and your return policy
-          — only what you state here. Leave the country blank and they say nothing about either.
+          (only what you state here). Leave the country blank and they say nothing about either.
         </p>
 
         {/* BACKLOG-0325 — the buyer may mark a parcel as a gift and write the card; the owner
